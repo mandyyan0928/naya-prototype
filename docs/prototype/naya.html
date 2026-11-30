@@ -617,6 +617,7 @@ function badge(role,key){
   return 0;
 }
 function bell(){
+  if(['admin','insurer','remit','fpa'].includes(S.role))return '';
   const k=ctx(), ns=S.notes.filter(n=>n.to===k), un=ns.filter(n=>!n.read).length;
   return `<div class="bell" style="position:relative"><button class="btn s" data-act="bell" aria-label="Notifications">Notifications ${un?`<span class="cnt">${un}</span>`:''}</button>
   ${bellOpen?`<div class="drawer"><div class="list">${ns.length?ns.slice(0,12).map(n=>`<div><span class="dot" style="${n.read?'background:var(--line)':''}"></span><div><p>${esc(n.text)}</p><p class="sm mut">${n.at?fmtTs(n.at)+' · '+agoTxt(n.at):fmt(n.d)}${!n.read?'<span class="newtag">New</span>':''}</p></div></div>`).join(''):'<div class="empty">No notifications</div>'}</div></div>`:''}</div>`;
