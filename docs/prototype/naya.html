@@ -1381,7 +1381,8 @@ function empAuth(){
     <label class="f">Verification code<input id="eo" class="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
     ${a.err?`<div class="note r" style="margin-bottom:12px">Wrong code. Check your email and try again.</div>`:''}
     <div class="note" style="margin-bottom:14px">Demo: the code is <b>123456</b>. <button class="link" data-act="fillOtp" data-k="eo">Fill it in</button></div>
-    <button class="btn p" style="width:100%" data-act="empOtp">Verify email</button>${back('signup','Back')}`);
+    <button class="btn p" style="width:100%" data-act="empOtp">Verify email</button>
+    <p class="sm mut" style="text-align:center;margin-top:12px">Didn’t get the code? <button class="link" data-act="empResend">Resend code</button></p>${back('signup','Back')}`);
   if(a.stage==='login')return wrap(`<h1 style="font-size:22px">Log in</h1><p class="mut" style="margin:6px 0 18px">Use the email and password you registered with.</p>
     <label class="f">Email<input id="le3" type="email" value="${esc(a.email||'')}" autocomplete="email"></label>
     <label class="f">Password<input id="lp3" type="password" autocomplete="current-password"></label>
@@ -1874,6 +1875,7 @@ const A={
     if(e)Object.assign(e,{pendingSignup:false,pass:a.pass,phone:a.phone});
     else{e={id:'E'+(S.employers.length+1),name:'',email:a.email,phone:a.phone,pass:a.pass,country:CTRY[a.cc]||'',at:nowTs()};S.employers.push(e)}
     notify('admin',`New employer account: ${eName(e)}`);S.employerId=e.id;S.empAuth={stage:'welcome'};S.tab.employer='workers';MS={};toast('Email verified. Your account is ready.')},
+  empResend:()=>{S.empAuth.err=0;toast('New code sent to '+S.empAuth.email+'. The old code no longer works.')},
   empLogin:()=>{const e=val('le3').trim(),pw=val('lp3'),x=empByEmail(e);if(!x||(x.pass||'demo1234')!==pw){S.empAuth={stage:'login',email:e,err:1};return}S.employerId=x.id;S.empAuth={stage:'welcome'};S.tab.employer='workers';MS={};toast('Logged in as '+eName(x))},
   empFillLogin:d=>{const a=document.getElementById('le3'),b=document.getElementById('lp3');if(a)a.value=d.k;if(b)b.value='demo1234';return false},
   empForgot:()=>{const e=val('efe').trim();S.empAuth.email=e;if(!empByEmail(e)){S.empAuth.err=1;return}S.empAuth.err=0;S.empAuth.stage='esent'},
