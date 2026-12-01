@@ -1,10 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:1px solid #dadce0;background:#fff;color:#1f1f1f;border-radius:14px;min-height:52px;font-weight:700;font-size:16px;margin-top:10px}
-.gbtn svg{width:20px;height:20px}
-.ordiv{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px;margin:14px 0}.ordiv:before,.ordiv:after{content:'';flex:1;height:1px;background:var(--line)}
-.gacct{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:14px 4px;font-size:15px}
-.gacct .gav{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#1a73e8;color:#fff;font-weight:700}
-.alinks{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px}
-</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -339,6 +333,12 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 @media (max-width:760px){.awrev{grid-template-columns:1fr}.awrev .docpane{display:none}.awrev .docpane.show{display:block}.mobonly{display:inline-flex}.awrow{grid-template-columns:1fr}}
 .awrows .pill{white-space:normal;text-align:left}
 .segc .tdot{display:inline-block;width:7px;height:7px;border-radius:99px;background:var(--red);margin-left:6px;vertical-align:middle}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:1px solid #dadce0;background:#fff;color:#1f1f1f;border-radius:14px;min-height:52px;font-weight:700;font-size:16px;margin-top:10px}
+.gbtn svg{width:20px;height:20px}
+.ordiv{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px;margin:14px 0}.ordiv:before,.ordiv:after{content:'';flex:1;height:1px;background:var(--line)}
+.gacct{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:14px 4px;font-size:15px}
+.gacct .gav{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#1a73e8;color:#fff;font-weight:700}
+.alinks{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
