@@ -1541,7 +1541,7 @@ function appScreen(){
   if(!(S.users[a.email]||{}).kyc){const em=a.email||'';
     const hdU=`<div class="apphd"><div class="who2"><span class="av">${esc((em[0]||'?').toUpperCase())}</span><div><small>${t('hi')}</small><b>${esc(em.split('@')[0])}</b></div></div><div class="row" style="gap:8px">${langT()}</div></div>`;
     const sheet=a.unv?`<div style="position:absolute;inset:0;background:rgba(9,16,32,.55);display:flex;align-items:flex-end;z-index:5" data-act="unvClose"><div class="acard" style="margin:0;width:100%;border-radius:24px 24px 0 0;padding:24px 20px 28px" data-act="noop"><div class="aic amber" style="width:52px;height:52px;border-radius:16px;margin-bottom:12px">${svg('lock')}</div><h2 style="font-size:20px">${t('nv_t')}</h2><p class="sub2" style="margin-top:6px">${t('nv_s')}</p><button class="abtn" data-act="appStage" data-k="kyc">${t('nv_go')}</button><button class="abtn ghost" data-act="unvClose">${t('nv_later')}</button></div></div>`:'';
-    return `<div class="scr">${hdU}${a.tab==='acc'?unvAcc(em):unvHome()}</div>${tabsU}${sheet}`}
+    return `<div class="scr">${hdU}${a.tab==='acc'?unvAcc(em):unvHome()}</div>${tabsU}`}
   const w=W_(a.wid);
   const tabs=`<nav class="tabs">${[['home','t_home'],['salary','t_salary'],['shield','t_shield'],['pay','t_pay'],['acc','t_acc']].map(([k,l])=>`<button class="${a.tab===k&&!a.notif?'on':''}" data-act="appTab" data-k="${k}"><i>${svg(k)}</i>${t(l)}</button>`).join('')}</nav>`;
   if(!w)return sc(`<div class="back"><span style="flex:1"></span>${langT()}</div><div class="acard">${t('nolink')}</div>`)+tabs;
@@ -1550,7 +1550,7 @@ function appScreen(){
   const c=a.notif?appNotifs(ns):{home:appHome,salary:appSalary,shield:appShield,pay:appPayslips,acc:appAcc}[a.tab](w);
   return `<div class="scr">${hd}${c}</div>${tabs}`;
 }
-function unvHome(){const ph=(i,l)=>`<button class="acard" data-act="unvTap" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;color:var(--ink)"><span class="aic">${svg(i)}</span><div style="flex:1"><b>${t(l)}</b><p class="sm mut">— — —</p></div>${svg('lock').replace('<svg','<svg style="width:16px;height:16px;opacity:.5"')}</button>`;
+function unvHome(){const ph=(i,l)=>`<div class="acard" style="display:flex;align-items:center;gap:12px"><span class="aic">${svg(i)}</span><div style="flex:1"><b>${t(l)}</b><p class="sm mut">— — —</p></div>${svg('lock').replace('<svg','<svg style="width:16px;height:16px;opacity:.5"')}</div>`;
   return `<div class="acard" style="margin-top:0;background:var(--sa)"><div class="row" style="gap:12px;flex-wrap:nowrap;align-items:flex-start"><span class="aic amber">${svg('lock')}</span><div><b>${t('nv_banner')}</b></div></div><button class="abtn" style="margin-top:12px" data-act="appStage" data-k="kyc">${t('nv_go')}</button></div>
   ${ph('cal','lk_1')}${ph('shield','lk_2')}${ph('pay','lk_3')}`}
 function unvAcc(em){const u=S.users[em]||{},row=(i,c,l,v,btn='')=>`<div class="mrow"><span class="aic ${c}">${svg(i)}</span><div class="m"><span>${l}</span><b>${v}</b></div>${btn}</div>`;
@@ -2001,7 +2001,7 @@ const A={
   phSend:()=>{const ph=S.appS.ph,n=val('pno').replace(/\D/g,'');ph.cc=val('pcc');ph.num=val('pno');if(n.length<7){ph.err=1;return}ph.err=0;ph.step='code';ph.via='wa'},
   phSms:()=>{S.appS.ph.via='sms';S.appS.ph.err=0},
   phVerify:()=>{const ph=S.appS.ph;if(val('pco')!==OTP){ph.err=1;return}S.users[S.appS.email].phone=ph.cc+' '+ph.num;S.appS.ph=null;toast(t('ph_ok'))},
-  appTab:d=>{const u=S.users[S.appS.email]||{};if(!u.kyc&&['salary','shield','pay'].includes(d.k)){S.appS.unv=true;return}S.appS.tab=d.k;S.appS.pct=null;S.appS.notif=false},
+  appTab:d=>{const u=S.users[S.appS.email]||{};S.appS.tab=d.k;S.appS.pct=null;S.appS.notif=false},
   unvTap:()=>{S.appS.unv=true},
   noop:()=>false,
   unvClose:()=>{S.appS.unv=false},
