@@ -683,6 +683,7 @@ const GUIDE=[
  ['Naya approves the agency','Naya Admin · Agency approvals','admin','agencies'],
  ['Agency adds a worker','PRA · Workers · Add placement · upload signed contracts, check details','pra','workers'],
  ['Naya reviews the placements','Naya Admin · Placement review','admin','wverify'],
+ ['Employer signs up','Employer · email, contact number, password, OTP · invite emails open the same page','employer','workers','signup'],
  ['Agency requests Naya Shield','PRA · Insurance · pick insurer, plan, workers','pra','insurance','','pins:buy'],
  ['Insurer approves or rejects','Insurer · Applications','insurer','applications'],
  ['Agency pays, policy issued','PRA · Insurance · Applications & payment','pra','insurance','','pins:apps'],
@@ -868,14 +869,17 @@ const WORKER_ACCTS=[
 function acctCheck(list,idKey,id,email){if(!String(id||'').trim()||!EMAIL_OK(email))return {st:null};
   const byId=list.find(x=>x[idKey]&&normId(x[idKey])===normId(id)),byEm=list.find(x=>(x.email||'').toLowerCase()===String(email).trim().toLowerCase());
   if(byId&&byEm&&byId===byEm)return {st:'found',rec:byId};if(byId&&byEm)return {st:'both',rec:byId};if(byId)return {st:'idOther',rec:byId};if(byEm)return {st:'emailOther',rec:byEm};return {st:'new'}}
-const acctOf=(kind,o)=>kind==='e'?acctCheck(S.employers,'regId',o.regId,o.email):acctCheck(WORKER_ACCTS,'psn',o.psn,o.email);
+const acctOf=(kind,o)=>{if(kind!=='e')return acctCheck(WORKER_ACCTS,'psn',o.psn,o.email);
+  const r=acctCheck(S.employers,'regId',o.regId,o.email);
+  if(r.st==='emailOther'&&!r.rec.regId)return {st:'found',rec:r.rec,noId:1}; // signed up before any placement: no Registered ID yet
+  return r};
 function awMatch(m){const r=acctOf('e',m);return r.st==='found'?r.rec:false}
 function acctHtml(kind,o){const r=acctOf(kind,o),W=kind==='w',who=W?'worker':'employer',idl=W?'PhilSys number':'Registered ID';
   const demo=(()=>{const l=W?WORKER_ACCTS:S.employers,own=l.find(x=>x[W?'psn':'regId']&&normId(x[W?'psn':'regId'])===normId(W?o.psn:o.regId)),other=l.find(x=>x!==own&&x.email);
     const b=(em,t)=>`<button class="link" data-act="awFillEm" data-k="${esc(em)}">${t}</button>`;
     return `<p class="sm mut" style="margin-top:6px">Demo: ${[own?b(own.email,'matching email'):'',own?b('new.'+who+'@gmail.com','different email'):'',other?b(other.email,'email of another account'):'',!own?b('new.'+who+'@gmail.com','new email'):''].filter(Boolean).join(' · ')}</p>`})();
   let h;
-  if(r.st==='found')h=`<div class="note g"><b>${W?'Worker':'Employer'} account found</b> · ${esc(r.rec.name)}. Naya links ${W?'this placement':'these placements'} to this account after Admin approval.</div>`;
+  if(r.st==='found')h=`<div class="note g"><b>${W?'Worker':'Employer'} account found</b> · ${esc(W?r.rec.name:eName(r.rec))}. Naya links ${W?'this placement':'these placements'} to this account after Admin approval.${r.noId?' The Registered ID and company details from the contract are saved to the account then.':''}</div>`;
   else if(r.st==='both')h=`<div class="note r"><b>⛔ This ${idl} and email belong to different accounts.</b> This placement can’t be sent. Contact Naya Admin.</div>`;
   else if(r.st==='idOther')h=`<div class="note r"><b>⛔ This ${idl} is already registered with a different email.</b> Use the email on that account, or contact Naya Admin.</div>`;
   else if(r.st==='emailOther')h=`<div class="note r"><b>⛔ This email is already used by another ${who} account.</b> Use a different email, or contact Naya Admin.</div>`;
@@ -1138,10 +1142,10 @@ function linkInfo(w){const e=E_(w.employerId),wOk=!w.signupEmail||acctOf('w',{ps
 function decidedPill(w){if(w.docStatus==='rejected')return pill('Needs Changes','red');const l=linkInfo(w);return l.active?pill('Active','green'):pill('Approved – Waiting for Sign-up ('+l.miss+')','amber')}
 function wAcctPill(w){if(!w.signupEmail)return '<span class="sm mut">—</span>';const st=acctOf('w',{psn:w.psn,email:w.signupEmail}).st;
   return st==='found'?pill('Account found','green'):st==='new'?pill('New account · invite after approval','blue'):pill('⚠ '+({idOther:'ID registered with a different email',emailOther:'Email used by another account',both:'ID and email belong to different accounts'})[st],'amber')}
-const eAcctPill=e=>e.pendingSignup?pill('New employer · invite after approval','blue'):pill('Employer account found','green');
+const eAcctPill=e=>e.pendingSignup?pill('New employer · invite after approval','blue'):pill(e.regId?'Employer account found':'Employer account found · ID saved on approval','green');
 const REJ_REASONS=['Contract not signed by both parties','Details don’t match the contract','Contract is unreadable','Other'];
 function decideW(w,k,rs){w.docStatus=k;w.decidedAt=nowTs();WVSEL.delete(w.id);
-  if(k==='approved'){w.shield='none';w.reject=null;w.verifiedOn=S.date;const l=linkInfo(w);
+  if(k==='approved'){w.shield='none';w.reject=null;w.verifiedOn=S.date;{const e=E_(w.employerId);if(e.pendingCo&&!e.regId){Object.assign(e,e.pendingCo);delete e.pendingCo}}const l=linkInfo(w);
     notify('pra:'+w.praId,l.active?`${w.name}'s placement approved — Active`:`${w.name}'s placement approved — waiting for ${l.miss} sign-up. Invite sent.`);
     if(l.eOk)notify('employer:'+w.employerId,`New placement linked: ${w.name}`);notify('fpa',`New worker placed: ${w.name}`)}
   else{w.reject=rs;notify('pra:'+w.praId,`${w.name}'s placement needs changes — ${rs}`)}}
@@ -1248,7 +1252,7 @@ function admRecon(){
 function admPartners(){
   const g=(title,items)=>`<div class="card"><h2 style="margin-bottom:8px">${title}</h2>${items.map(i=>`<div class="idrow"><span class="row" style="gap:10px;flex-wrap:nowrap">${PROV.find(p=>p.name===i[0])?provLogo(PROV.find(p=>p.name===i[0]),32):''}<span><b>${esc(i[0])}</b><br><span class="sm mut">${esc(i[1])}</span></span></span>${pill('Active','green')}</div>`).join('')}</div>`;
   return head('Partners','Insurers, remittance, employers and foreign agencies are invited by Naya.',`<button class="btn p" data-act="inviteOpen">Invite a partner</button>`)+
-  `<div class="grid k2">${g('Insurance companies',S.insurers.map(i=>[i.name,'Unpaid Salary Protection']))}${g('Remittance providers',PROV.map(p=>[p.name,(p.fee?usd(p.fee)+' fee':'No fee')+' · $1 = ₱'+p.rate.toFixed(2)+' · '+p.eta]))}${g('Employers',S.employers.map(e=>[e.name,e.country+' · synced from contracts']))}${g('Foreign placement agencies',[['Gulf Talent Partners FZ-LLC','UAE · Saudi Arabia']])}</div>`;
+  `<div class="grid k2">${g('Insurance companies',S.insurers.map(i=>[i.name,'Unpaid Salary Protection']))}${g('Remittance providers',PROV.map(p=>[p.name,(p.fee?usd(p.fee)+' fee':'No fee')+' · $1 = ₱'+p.rate.toFixed(2)+' · '+p.eta]))}${g('Employers',S.employers.filter(e=>!e.pendingSignup).map(e=>[eName(e),(e.country||'—')+(e.name?' · synced from contracts':' · signed up, no contract yet')]))}${g('Foreign placement agencies',[['Gulf Talent Partners FZ-LLC','UAE · Saudi Arabia']])}</div>`;
 }
 
 /* =========================================================
@@ -1354,9 +1358,55 @@ function trModal(){
    EMPLOYER
    ========================================================= */
 function empView(){
-  const e=E_(S.employerId);
+  S.empAuth=S.empAuth||{stage:'welcome'};
+  const e=S.employers.find(x=>x.id===S.employerId&&!x.pendingSignup);
+  if(!e)return empAuth();
   const v={workers:empWorkers,payroll:empPayroll,methods:empMethods,payslips:empPayslips,company:empCompany}[tab()]();
-  return portal('employer',e.name,'Employer · '+e.country,v,`<label class="sm mut">Demo: view as<select class="inp" data-act="empPick" style="margin-top:4px">${S.employers.map(x=>`<option value="${x.id}" ${x.id===S.employerId?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`);
+  return portal('employer',eName(e),'Employer'+(e.country?' · '+e.country:''),v,`<p class="mut">${esc(e.email)}</p><button class="link" data-act="empLogout" ${cf('Log out?','You will return to the employer sign-in screen.','Log out')}>Log out</button>`);
+}
+const eName=e=>e.name||e.email||'—';
+const EMP_ACCTS=()=>S.employers.filter(x=>!x.pendingSignup&&x.email);
+const empByEmail=m=>EMP_ACCTS().find(x=>x.email.toLowerCase()===String(m||'').trim().toLowerCase());
+const empInvites=()=>[...S.employers.filter(x=>x.pendingSignup&&x.email).map(x=>[x.email,'Placement approved for '+x.name]),...(S.empInvites||[]).map(m=>[m,'Invited by Naya Admin'])];
+const CTRY={'+63':'Philippines','+971':'UAE','+65':'Singapore','+966':'Saudi Arabia','+974':'Qatar','+852':'Hong Kong'};
+function empAuth(){
+  const a=S.empAuth;
+  const wrap=c=>`<div class="auth"><div class="card"><img class="lg" src="${LOGO}" alt="Naya">${c}</div></div>`;
+  const back=(k,l)=>`<p class="sm mut" style="margin-top:12px;text-align:center"><button class="link" data-act="empStage" data-k="${k}">${l}</button></p>`;
+  const errs={email:'Enter a valid email.',taken:'An account already uses this email. Log in instead.',ph:'Enter a valid contact number.',short:'Use at least 8 characters.'};
+  if(a.stage==='signup')return wrap(`<h1 style="font-size:22px">Create your employer account</h1><p class="mut" style="margin:6px 0 18px">${a.invited?'You were invited to Naya. Create your account to continue.':'Use your work email. We’ll send a code to confirm it.'}</p>
+    <label class="f">Email<input id="ee" type="email" value="${esc(a.email||'')}" placeholder="name@company.com" autocomplete="email" ${a.invited?'readonly':''}>${a.invited?'<span class="fhint">Your invite was sent to this email. To use a different email, contact Naya Admin.</span>':''}</label>
+    ${phoneField('ecc','eph',a.phone||'+65 ')}
+    <label class="f">Password<input id="ep" type="password" autocomplete="new-password"><span class="fhint">At least 8 characters.</span></label>
+    ${a.err?`<div class="note r" style="margin-bottom:12px">${errs[a.err]}${a.err==='taken'?` <button class="link" data-act="empStage" data-k="login">Log in</button>`:''}</div>`:''}
+    <button class="btn p" style="width:100%" data-act="empSignup">Create account</button>${back('welcome','Back')}`);
+  if(a.stage==='otp')return wrap(`<h1 style="font-size:22px">Check your email</h1><p class="mut" style="margin:6px 0 18px">Enter the 6-digit code we sent to <b>${esc(a.email)}</b>.</p>
+    <label class="f">Verification code<input id="eo" class="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+    ${a.err?`<div class="note r" style="margin-bottom:12px">Wrong code. Check your email and try again.</div>`:''}
+    <div class="note" style="margin-bottom:14px">Demo: the code is <b>123456</b>. <button class="link" data-act="fillOtp" data-k="eo">Fill it in</button></div>
+    <button class="btn p" style="width:100%" data-act="empOtp">Verify email</button>${back('signup','Back')}`);
+  if(a.stage==='login')return wrap(`<h1 style="font-size:22px">Log in</h1><p class="mut" style="margin:6px 0 18px">Use the email and password you registered with.</p>
+    <label class="f">Email<input id="le3" type="email" value="${esc(a.email||'')}" autocomplete="email"></label>
+    <label class="f">Password<input id="lp3" type="password" autocomplete="current-password"></label>
+    ${a.err?`<div class="note r" style="margin-bottom:12px">Email or password is incorrect.</div>`:''}
+    <button class="btn p" style="width:100%" data-act="empLogin">Log in</button>
+    <p style="text-align:center;margin-top:12px"><button class="link" data-act="empStage" data-k="forgot">Forgot password?</button></p>
+    <div class="note" style="margin-top:16px">Demo accounts, password <b>demo1234</b>:<br>${EMP_ACCTS().map(x=>`<button class="link" data-act="empFillLogin" data-k="${esc(x.email)}">${esc(x.email)}</button>`).join('<br>')}</div>${back('welcome','Back')}`);
+  if(a.stage==='forgot')return wrap(`<h1 style="font-size:22px">Forgot password</h1><p class="mut" style="margin:6px 0 18px">Enter the email you registered with. We will send you a reset link.</p>
+    <label class="f">Email<input id="efe" type="email" value="${esc(a.email||'')}" autocomplete="email"></label>
+    ${a.err?`<div class="note r" style="margin-bottom:12px">No NAYA account uses this email.</div>`:''}
+    <button class="btn p" style="width:100%" data-act="empForgot">Send reset link</button>${back('login','Back to log in')}`);
+  if(a.stage==='esent')return wrap(`<h1 style="font-size:22px">Check your email</h1><p class="mut" style="margin:6px 0 18px">We sent a reset link to <b>${esc(a.email)}</b>. The link works once and expires in 30 minutes.</p>
+    <button class="btn" style="width:100%" data-act="empStage" data-k="ereset">Open reset link (demo)</button>${back('login','Back to log in')}`);
+  if(a.stage==='ereset')return wrap(`<h1 style="font-size:22px">Set a new password</h1><p class="mut" style="margin:6px 0 18px">${esc(a.email)}</p>
+    <label class="f">New password<input id="er1" type="password"></label><label class="f">Confirm new password<input id="er2" type="password"></label>
+    ${a.err?`<div class="note r" style="margin-bottom:12px">${a.err==='short'?'Use at least 8 characters.':'Passwords don’t match.'}</div>`:''}
+    <button class="btn p" style="width:100%" data-act="empReset">Save password</button>`);
+  const inv=empInvites();
+  return wrap(`<h1 style="font-size:24px;text-align:center">Employer portal</h1><p class="mut" style="text-align:center;margin:6px 0 22px">Pay your Filipino workers’ salaries through Naya.</p>
+    <button class="btn p" style="width:100%" data-act="empStage" data-k="login">Log in</button>
+    <button class="btn" style="width:100%;margin-top:10px" data-act="empStage" data-k="signup">Create employer account</button>
+    <div class="note" style="margin-top:16px">Demo: invite emails open this same sign-up page.<br>${inv.length?inv.map(([m,why])=>`<button class="link" data-act="empInvite" data-k="${esc(m)}">Open invite for ${esc(m)}</button> <span class="sm mut">· ${esc(why)}</span>`).join('<br>'):'<span class="sm mut">No invites yet. Send one from Naya Admin → Partners, or approve a placement for a new employer.</span>'}</div>`);
 }
 const remLeft=c=>r2(Math.max(0,c.remitDue-(c.remitSent||0)));
 const payable=c=>['open','claim','shortfall'].includes(c.status)&&remLeft(c)>0;
@@ -1365,7 +1415,7 @@ const empWs=()=>S.workers.filter(w=>w.employerId===S.employerId&&w.docStatus==='
 function nextPayFor(w){let k=ym(S.date);for(let i=0;i<3;i++){const d=payIn(k,w.payday);if(d>=S.date&&d>=w.start)return d;k=nextYm(k)}return null}
 function empWorkers(){
   return head('Workers','Added automatically when an agency’s contract with you is verified.')+
-  tbl(['Worker','Agency','Base salary','Next payday','Salary split'],empWs().map(w=>`<tr><td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(w.position)}</span></td><td>${esc(P_(w.praId).name)}</td><td class="r">${mw(w,w.salary)}</td><td class="nw">${fmt(nextPayFor(w))}</td><td class="sm">${w.app?`${w.app.remitPct}% to PH · ${100-w.app.remitPct}% cash`:'100% to PH (default)'}</td></tr>`),'No workers linked yet.');
+  tbl(['Worker','Agency','Base salary','Next payday','Salary split'],empWs().map(w=>`<tr><td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(w.position)}</span></td><td>${esc(P_(w.praId).name)}</td><td class="r">${mw(w,w.salary)}</td><td class="nw">${fmt(nextPayFor(w))}</td><td class="sm">${w.app?`${w.app.remitPct}% to PH · ${100-w.app.remitPct}% cash`:'100% to PH (default)'}</td></tr>`),'No workers linked yet. Your agency links your workers to this account when it adds your contract.');
 }
 function empPayroll(){
   const ids=empWs().map(w=>w.id), cs=S.cycles.filter(c=>ids.includes(c.wid)).sort((a,b)=>b.due.localeCompare(a.due));
@@ -1481,7 +1531,7 @@ function empPayslips(){
   return head('Payslips','Payslips with overtime and deductions. Separate from Naya Shield, which covers base salary only.',`<button class="btn p" data-act="slipNew" ${empWs().length?'':'disabled'}>Create payslip</button>`)+
   tbl(['Worker','Month','Net pay','Sent'],ps.map(p=>`<tr class="click" data-act="slipView" data-id="${p.id}"><td>${esc(W_(p.wid).name)}</td><td class="nw">${monShort(p.ym)}</td><td class="r b">${mw(W_(p.wid),slipNet(p))}</td><td class="nw">${fmt(p.sent)}</td></tr>`),'No payslips sent yet.');
 }
-function empCompany(){const e=E_(S.employerId);return head('Company','Taken from employment contracts verified on Naya.')+`<div class="card"><dl class="dl"><dt>Registered legal name</dt><dd>${esc(e.name)}</dd><dt>Business address</dt><dd>${esc(e.address)}</dd><dt>Authorized representative</dt><dd>${esc(e.rep)}</dd><dt>Contact</dt><dd>${esc(e.contact)}</dd><dt>Workers on Naya</dt><dd>${empWs().length}</dd></dl></div>`}
+function empCompany(){const e=E_(S.employerId),d=x=>x?esc(x):'<span class="mut">Added when an agency links your contract</span>';return head('Company','Login details from sign-up. Company details are taken from employment contracts verified on Naya.')+`<div class="card"><dl class="dl"><dt>Login email</dt><dd>${esc(e.email||'—')}</dd><dt>Contact number</dt><dd>${esc(e.phone||'—')}</dd><dt>Registered legal name</dt><dd>${d(e.name)}</dd><dt>Business address</dt><dd>${d(e.address)}</dd><dt>Authorized representative</dt><dd>${d(e.rep)}</dd><dt>Contact</dt><dd>${d(e.contact)}</dd><dt>Workers on Naya</dt><dd>${empWs().length}</dd></dl></div>`}
 
 /* =========================================================
    FPA
@@ -1808,7 +1858,8 @@ const A={
   go:d=>{const g=GUIDE[+d.i];S.role=g[2];
     if(g[2]==='pra'){if(g[4]==='signup'){S.praId=null;S.praAuth={stage:'welcome'}}else if(!S.praId||P_(S.praId).status!=='approved'){S.praId=S.lastPra&&P_(S.lastPra).status==='approved'?S.lastPra:'P1'}S.tab.pra=g[3]}
     if(g[2]==='worker'){if(g[3]==='salary'&&S.appS.stage==='home')S.appS.tab='salary';else if(S.appS.stage==='home')S.appS.tab='home'}
-    else if(g[2]!=='pra')S.tab[g[2]]=g[3]; if(g[5]){const[k,v]=g[5].split(':');S.sub=S.sub||{};S.sub[k]=v} modal=null},
+    if(g[2]==='employer'){if(g[4]==='signup'){S.employerId=null;S.empAuth={stage:'welcome'}}else if(!EMP_ACCTS().some(x=>x.id===S.employerId))S.employerId='E1'}
+    if(g[2]!=='pra'&&g[2]!=='worker')S.tab[g[2]]=g[3]; if(g[5]){const[k,v]=g[5].split(':');S.sub=S.sub||{};S.sub[k]=v} modal=null},
   adv:d=>{S.date=d.k==='pay'?nextPayday():addDays(S.date,+d.k);engine();toast('Demo date: '+fmt(S.date))},
   reset:()=>{S=seed();MS={};modal=null;toast('Demo reset')},
   ovclose:(d,el,e)=>{if(e.target===el)closeM();return false},
@@ -1816,6 +1867,22 @@ const A={
   fillOtp:d=>{const i=document.getElementById(d.k);if(i)i.value=OTP;return false},
   // PRA auth
   praStage:d=>{S.praAuth.stage=d.k;S.praAuth.err=0},
+  empStage:d=>{S.empAuth=Object.assign(S.empAuth||{},{stage:d.k,err:0});if(d.k==='welcome')S.empAuth={stage:'welcome'}},
+  empInvite:d=>{S.empAuth={stage:'signup',email:d.k,invited:1}},
+  empSignup:()=>{const a=S.empAuth,e=val('ee').trim(),cc=val('ecc'),ph=val('eph').trim(),pw=val('ep');Object.assign(a,{email:e,phone:cc+' '+ph});
+    if(!EMAIL_OK(e)){a.err='email';return}if(empByEmail(e)){a.err='taken';return}if(!PH_OK(ph)){a.err='ph';return}if(pw.length<8){a.err='short';return}
+    Object.assign(a,{stage:'otp',pass:pw,cc,err:0});toast('Code sent to '+e)},
+  empOtp:()=>{const a=S.empAuth;if(val('eo')!==OTP){a.err=1;return}
+    let e=S.employers.find(x=>x.pendingSignup&&x.email.toLowerCase()===a.email.toLowerCase());
+    if(e)Object.assign(e,{pendingSignup:false,pass:a.pass,phone:a.phone});
+    else{e={id:'E'+(S.employers.length+1),name:'',email:a.email,phone:a.phone,pass:a.pass,country:CTRY[a.cc]||'',at:nowTs()};S.employers.push(e)}
+    S.empInvites=(S.empInvites||[]).filter(m=>m.toLowerCase()!==a.email.toLowerCase());
+    notify('admin',`New employer account: ${eName(e)}`);S.employerId=e.id;S.empAuth={stage:'welcome'};S.tab.employer='workers';MS={};toast('Email verified. Your account is ready.')},
+  empLogin:()=>{const e=val('le3').trim(),pw=val('lp3'),x=empByEmail(e);if(!x||(x.pass||'demo1234')!==pw){S.empAuth={stage:'login',email:e,err:1};return}S.employerId=x.id;S.empAuth={stage:'welcome'};S.tab.employer='workers';MS={};toast('Logged in as '+eName(x))},
+  empFillLogin:d=>{const a=document.getElementById('le3'),b=document.getElementById('lp3');if(a)a.value=d.k;if(b)b.value='demo1234';return false},
+  empForgot:()=>{const e=val('efe').trim();S.empAuth.email=e;if(!empByEmail(e)){S.empAuth.err=1;return}S.empAuth.err=0;S.empAuth.stage='esent'},
+  empReset:()=>{const a=val('er1'),b=val('er2'),x=empByEmail(S.empAuth.email);if(a.length<8){S.empAuth.err='short';return}if(a!==b){S.empAuth.err='match';return}x.pass=a;S.empAuth={stage:'login',email:x.email,err:0};toast('Password updated. Please log in.')},
+  empLogout:()=>{S.employerId=null;S.empAuth={stage:'welcome'};MS={}},
   praForgot:()=>{const e=val('pfe').trim().toLowerCase(),p=S.pras.find(x=>x.email.toLowerCase()===e);S.praAuth.email=e;if(!p){S.praAuth.err=1;return}S.praAuth.err=0;S.praAuth.stage='psent'},
   praReset:()=>{const a=val('pr1'),b=val('pr2'),p=S.pras.find(x=>x.email.toLowerCase()===S.praAuth.email);if(a.length<8){S.praAuth.err='short';return}if(a!==b){S.praAuth.err='match';return}p.pass=a;S.praAuth={stage:'login',email:p.email,err:0};toast('Password updated. Please log in.')},
   praResubmit:()=>{const p=P_(S.praId),f=MS.files||{};if(!PH_OK(val('rph'))){MS.err='ph';return}MS.err=0;if(!f.rdoc){toast('Upload the replacement document');return false}
@@ -1864,6 +1931,7 @@ const A={
     let e=awMatch(m);
     if(!e){const cty={AED:'UAE',SGD:'Singapore',SAR:'Saudi Arabia'}[MS.ws[0].cur]||'—';
       e={id:'E'+(S.employers.length+1),name:m.name.trim(),type:m.type,regId:m.regId.trim(),email:m.email.trim(),address:m.address,rep:m.rep,contact:m.contact,country:cty,pendingSignup:true};S.employers.push(e)}
+    else if(!e.regId)e.pendingCo={name:m.name.trim(),type:m.type,regId:m.regId.trim(),address:m.address,rep:m.rep,contact:m.contact};
     const bid='B-'+Date.now().toString().slice(-6);
     for(const w of MS.ws){const id='W'+(S.seq.w++);
       S.workers.push({at:nowTs(),id,batch:bid,praId:S.praId,signupEmail:w.email.trim(),name:w.name,psn:w.psn,passport:w.passport,position:w.position,employerId:e.id,salary:+w.salary,cur:w.cur,payday:+w.payday,start:w.start,end:w.end,addedOn:S.date,docStatus:'pending',docs:[w.src||'Employment contract.pdf'],shield:'none',insurerId:null,plan:null,premium:null,policy:null,pStart:null,pEnd:null,app:null,reject:null,payout:w.pt+' •••• '+(String(w.pa).replace(/\D/g,'').slice(-4)||'0000'),dob:w.dob,benef:w.benef,ppExp:w.ppExp,verifiedOn:null})}
@@ -1972,7 +2040,7 @@ const A={
     if(st!==c.collection){c.collection=st;c.timeline.push([S.date,'Collections: '+st])}
     if(amt>0){const w=W_(c.wid);c.recovered+=amt;S.tx.push({id:'TX-'+(S.seq.tx++),d:S.date,type:'recovery',praId:c.praId,insurerId:c.insurerId,amount:uw(w,amt),lc:mw(w,amt),wids:[c.wid],claimId:c.id});c.timeline.push([S.date,`Recovered ${mw(w,amt)} from employer`]);notify('insurer:'+c.insurerId,`${mw(w,amt)} recovered on ${c.id}`)}
     notify('pra:'+c.praId,`Recovery update on ${c.id}: ${st}`);toast('Recovery updated')},
-  invite:()=>{const m=val('pmail');if(!/\S+@\S+\.\S+/.test(m)){toast('Enter a work email');return false}modal=null;MS={};toast(`Invite sent to ${m} (demo)`)},
+  invite:()=>{const m=val('pmail');if(!/\S+@\S+\.\S+/.test(m)){toast('Enter a work email');return false}if(val('ptype')==='Employer'&&!empByEmail(m)){S.empInvites=S.empInvites||[];if(!S.empInvites.includes(m))S.empInvites.push(m)}modal=null;MS={};toast(`Invite sent to ${m} (demo)`)},
   // insurer
   insPick:(d,el)=>{S.insurerId=el.value},
   review:d=>{openM(reviewModal,{id:d.id,wide:1});return false},
