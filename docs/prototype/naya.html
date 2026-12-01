@@ -420,8 +420,8 @@ function seed(){
   const w8=workers.find(w=>w.id==='W8');
   return {remitId:'R1',v:15,pm:[],mandates:[],comm:{'ins|I2|2026-09':{status:'received',paidOn:'2026-10-05'}},date:'2026-11-24',role:'pra',tab:{},lang:'en',praId:'P1',insurerId:'I1',employerId:'E1',seq:{md:1,w:13,tx:1005,pol:4900,claim:2,tr,note:1,chg:2,or:3120,end:41,rf:1},
     pras:[
-      {id:'P1',at:'2026-01-10T10:00',decidedAt:'2026-01-10T16:30',name:'Bayanihan Global Manpower Inc.',email:'ops@bayanihanglobal.ph',license:'DMW-LB-123-LB-031524-R',status:'approved',desc:'Land-based recruitment for hospitality and care roles in the UAE and Singapore since 2009.',logo:'',submitted:'2026-01-10',pass:'demo1234',docs:['DMW license.pdf']},
-      {id:'P2',at:null,name:'Mabuhay Careers International Corp.',email:'admin@mabuhaycareers.ph',license:'DMW-LB-456-LB-080225-R',status:'pending',desc:'Placement for construction and skilled trades in Saudi Arabia and Qatar.',logo:'',submitted:'2026-11-24',pass:'demo1234',docs:['DMW license.pdf']}],
+      {id:'P1',at:'2026-01-10T10:00',decidedAt:'2026-01-10T16:30',name:'Bayanihan Global Manpower Inc.',email:'ops@bayanihanglobal.ph',phone:'+63 2 8555 0142',license:'DMW-LB-123-LB-031524-R',status:'approved',desc:'Land-based recruitment for hospitality and care roles in the UAE and Singapore since 2009.',logo:'',submitted:'2026-01-10',pass:'demo1234',docs:['DMW license.pdf']},
+      {id:'P2',at:null,name:'Mabuhay Careers International Corp.',email:'admin@mabuhaycareers.ph',phone:'+63 917 555 0199',license:'DMW-LB-456-LB-080225-R',status:'pending',desc:'Placement for construction and skilled trades in Saudi Arabia and Qatar.',logo:'',submitted:'2026-11-24',pass:'demo1234',docs:['DMW license.pdf']}],
     employers:[
       {id:'E1',name:'Desert Rose Hospitality LLC',address:'Office 1204, Al Wasl Tower, Sheikh Zayed Road, Dubai, UAE',type:'Corporate',regId:'DED-1048213',email:'hr@desertrose-hosp.ae',rep:'Khalid Al Mansoori, HR Director',contact:'hr@desertrose-hosp.ae · +971 4 555 0192',country:'UAE'},
       {id:'E2',name:'Harbourview Care Services Pte. Ltd.',address:'80 Marine Parade Road, #12-03, Singapore 449269',type:'Corporate',regId:'201912345K',email:'people@harbourviewcare.sg',rep:'Grace Lim, Operations Manager',contact:'people@harbourviewcare.sg · +65 6555 0148',country:'Singapore'},
@@ -724,18 +724,28 @@ function praAuth(){
     <label class="f">Password<input id="lp2" type="password" autocomplete="current-password"></label>
     ${a.err?`<div class="note r" style="margin-bottom:12px">Email or password is incorrect.</div>`:''}
     <button class="btn p" style="width:100%" data-act="praLogin">Log in</button>
+    <p style="text-align:center;margin-top:12px"><button class="link" data-act="praStage" data-k="forgot">Forgot password?</button></p>
     <div class="note" style="margin-top:16px">Demo accounts, password <b>demo1234</b>:<br>${S.pras.map(p=>`<button class="link" data-act="praFillLogin" data-k="${esc(p.email)}">${esc(p.email)}</button> <span class="sm mut">· ${p.status==='approved'?'approved':p.status==='rejected'?'rejected':'pending'}</span>`).join('<br>')}</div>
     <p class="sm mut" style="margin-top:12px;text-align:center"><button class="link" data-act="praStage" data-k="welcome">Back</button></p>`);
+  if(a.stage==='forgot')return wrap(`<h1 style="font-size:22px">Forgot password</h1><p class="mut" style="margin:6px 0 18px">Enter your company email. We will send you a reset link.</p>
+    <label class="f">Company email<input id="pfe" type="email" value="${esc(a.email||'')}" autocomplete="email"></label>
+    ${a.err?`<div class="note r" style="margin-bottom:12px">No NAYA account uses this email.</div>`:''}
+    <button class="btn p" style="width:100%" data-act="praForgot">Send reset link</button><p class="sm mut" style="margin-top:12px;text-align:center"><button class="link" data-act="praStage" data-k="login">Back to log in</button></p>`);
+  if(a.stage==='psent')return wrap(`<h1 style="font-size:22px">Check your email</h1><p class="mut" style="margin:6px 0 18px">We sent a reset link to <b>${esc(a.email)}</b>. The link works once and expires in 30 minutes.</p>
+    <button class="btn" style="width:100%" data-act="praStage" data-k="preset">Open reset link (demo)</button><p class="sm mut" style="margin-top:12px;text-align:center"><button class="link" data-act="praStage" data-k="login">Back to log in</button></p>`);
+  if(a.stage==='preset')return wrap(`<h1 style="font-size:22px">Set a new password</h1><p class="mut" style="margin:6px 0 18px">${esc(a.email)}</p>
+    <label class="f">New password<input id="pr1" type="password"></label><label class="f">Confirm new password<input id="pr2" type="password"></label>
+    ${a.err?`<div class="note r" style="margin-bottom:12px">${a.err==='short'?'Use at least 8 characters.':'Passwords don’t match.'}</div>`:''}
+    <button class="btn p" style="width:100%" data-act="praReset">Save password</button>`);
   if(a.stage==='otp')return wrap(`<h1 style="font-size:22px">Check your email</h1><p class="mut" style="margin:6px 0 18px">Enter the 6-digit code we sent to <b>${esc(a.email)}</b>.</p>
     <label class="f">Verification code<input id="po" class="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
     <div class="note" style="margin-bottom:14px">Demo: the code is <b>123456</b>. <button class="link" data-act="fillOtp" data-k="po">Fill it in</button></div>
     <button class="btn p" style="width:100%" data-act="praOtp">Verify email</button>`);
   if(a.stage==='company'){const d=a.draft||{};return wrap(`<div class="steps"><span class="done"><i>✓</i>Email</span><span class="on"><i>2</i>Company</span><span><i>3</i>Review</span></div>
     <h1 style="font-size:22px">Verify your company</h1><p class="mut" style="margin:6px 0 18px">Naya reviews this within 24 hours.</p>
-    <div class="row" style="margin-bottom:14px"><div class="logo-box">${d.logo?`<img src="${d.logo}" alt="Logo">`:'Logo'}</div><label class="btn s" style="position:relative">Upload logo<input type="file" accept="image/*" data-logo="1" style="position:absolute;inset:0;opacity:0"></label></div>
     <label class="f">Registered company name<input id="cn" value="${esc(d.name||'Luntian Talent Solutions Inc.')}"></label>
     <label class="f">DMW license number<input id="cl" value="${esc(d.license||'DMW-LB-789-LB-110326-R')}"></label>
-    <label class="f">About your agency<textarea id="cd">${esc(d.desc||'Recruitment of hotel and restaurant staff for Dubai and Abu Dhabi.')}</textarea></label>
+    ${phoneField('ccc','cph',d.phone||'+63 917 555 0123')}${a.err==='ph'?`<p class="sm" style="color:var(--red);margin:-6px 0 12px">Enter a valid contact number.</p>`:''}
     <p class="b sm" style="margin-bottom:8px">Business documents</p>
     ${drop('cdoc0','DMW license (PDF or photo)',(a.docs||{}).cdoc0)}
     <button class="btn p" style="width:100%;margin-top:8px" data-act="praSubmitCo" ${cf('Submit for review?','Naya will check your company details and documents within 24 hours. You can’t edit them while they’re being reviewed.','Submit')}>Submit for review</button>`)}
@@ -743,14 +753,20 @@ function praAuth(){
     <button class="btn p" style="width:100%" data-act="praStage" data-k="login">Log in</button>
     <button class="btn" style="width:100%;margin-top:10px" data-act="praStage" data-k="signup">Create agency account</button>`);
 }
+const CC_LIST=[['+63','Philippines'],['+971','UAE'],['+65','Singapore'],['+966','Saudi Arabia'],['+974','Qatar'],['+852','Hong Kong']];
+const PH_OK=n=>{const d=String(n||'').replace(/\D/g,'');return d.length>=7&&d.length<=12};
+function phoneField(idc,idn,cur){const m=String(cur||'').match(/^(\+\d+)\s*(.*)$/)||[],cc=m[1]||'+63',num=m[2]||'';
+  return `<label class="f">Contact number<span style="display:flex;gap:8px;margin-top:5px"><select id="${idc}" style="width:240px;flex:none;margin:0" aria-label="Country code">${CC_LIST.map(([c,n])=>`<option value="${c}" ${c===cc?'selected':''}>${c} ${n}</option>`).join('')}</select><input id="${idn}" inputmode="tel" value="${esc(num)}" placeholder="917 555 0123" style="margin:0"></span></label>`}
 function drop(key,label,val){return `<label class="drop ${val?'ok':''}"><span class="ico">${val?'✓':'PDF'}</span><span><b class="sm">${esc(label)}</b><br><span class="sm mut">${val?esc(val):'Tap to upload (PDF or photo)'}</span></span><input type="file" data-file="${key}"></label>`}
 function praPending(p){
   const due=addDays(p.submitted,1);
   if(p.status==='rejected'){const f=MS.files||{};return `<div class="auth"><div class="card" style="width:min(520px,100%)"><div class="row" style="gap:12px;flex-wrap:nowrap;margin-bottom:14px"><div class="logo-box">${p.logo?`<img src="${p.logo}" alt="">`:esc(p.name[0])}</div><div><h1 style="font-size:20px">${esc(p.name)}</h1><p class="sm mut">${esc(p.email)}</p></div></div>
   <p style="margin-bottom:12px">${pill('Rejected','red')}</p>
   <div class="keybox red"><div class="kl">Reason from Naya</div><div class="kv" style="font-size:18px">${esc(p.reason||'Documents unclear')}</div><div class="ks">Rejected ${p.decidedAt?fmtTs(p.decidedAt):''}</div></div>
-  <h3 style="margin-bottom:4px">Upload a replacement document</h3><p class="sm mut" style="margin-bottom:12px">Fix the issue above, then resubmit. Naya reviews it within 24 hours.</p>
+  <h3 style="margin-bottom:4px">Fix and resubmit</h3><p class="sm mut" style="margin-bottom:12px">Fix the issue above. You can change any detail and upload a new document. Naya reviews it within 24 hours.</p>
+  <label class="f">Registered company name<input id="rn" value="${esc(p.name)}"></label>
   <label class="f">DMW license number<input id="rl" value="${esc(p.license)}"></label>
+  ${phoneField('rcc','rph',p.phone)}${MS.err==='ph'?`<p class="sm" style="color:var(--red);margin:-6px 0 12px">Enter a valid contact number.</p>`:''}
   ${drop('rdoc','DMW license (replacement)',f.rdoc)}
   <p class="sm mut" style="margin-bottom:12px">Previously submitted: ${p.docs.map(esc).join(', ')}</p>
   <button class="btn p" style="width:100%" data-act="praResubmit" ${f.rdoc?'':'disabled'} ${cf('Resubmit for review?','Your replacement document goes back to Naya. Your status returns to Pending Admin Approval and Naya reviews it within 24 hours.','Resubmit')}>Resubmit for review</button>
@@ -1028,7 +1044,8 @@ function praSettings(){
   const p=P_(S.praId);
   return head('Settings','Your company profile and verification.')+
   `<div class="card"><div class="row" style="gap:16px"><div class="logo-box">${p.logo?`<img src="${p.logo}" alt="">`:esc(p.name[0])}</div><div style="flex:1"><h2>${esc(p.name)}</h2><p class="mut sm">${esc(p.license)}</p></div>${pill('Verified by Naya','green')}</div>
-  <p style="margin-top:14px">${esc(p.desc)}</p></div>
+  <div class="row" style="margin-top:14px;gap:10px"><label class="btn s" style="position:relative">${p.logo?'Change logo':'Upload logo'}<input type="file" accept="image/*" data-plogo="1" style="position:absolute;inset:0;opacity:0" aria-label="Upload company logo"></label><span class="sm mut">Optional. Shows on your portal and to Naya.</span></div>
+  <dl class="dl" style="margin-top:14px"><dt>Company email</dt><dd>${esc(p.email)}</dd><dt>Contact number</dt><dd>${esc(p.phone||'—')}</dd></dl></div>
   <div class="grid k2 sec"><div class="card"><h2 style="margin-bottom:10px">Business documents</h2>${p.docs.map(d=>`<div class="idrow"><span>${esc(d)}</span>${pill('Approved','green')}</div>`).join('')}</div>
   <div class="card"><h2 style="margin-bottom:10px">Team</h2><div class="idrow"><span><b>Operations</b><br><span class="sm mut">${esc(p.email)}</span></span>${pill('Owner','blue')}</div><div class="idrow"><span><b>Finance</b><br><span class="sm mut">finance@${esc(p.email.split('@')[1])}</span></span>${pill('Settlement only')}</div></div></div>`;
 }
@@ -1065,9 +1082,9 @@ function admAgencies(){
   const at=p=>p.at||p.submitted+'T09:00', v=sub('ag','wait');
   const pend=S.pras.filter(p=>p.status==='pending').sort((a,b)=>at(a).localeCompare(at(b))), done=S.pras.filter(p=>p.status!=='pending').sort((a,b)=>(b.decidedAt||at(b)).localeCompare(a.decidedAt||at(a)));
   const logo=p=>`<div class="row" style="flex-wrap:nowrap"><span class="logo-sm">${p.logo?`<img src="${p.logo}" alt="">`:esc(p.name[0])}</span><span><b>${esc(p.name)}</b>${p.status==='pending'?newTag(at(p)):''}${p.round>1&&p.status==='pending'?' <span class="pill blue">Resubmitted</span>':''}<br><span class="sm mut">${esc(p.email)}</span></span></div>`;
-  return head('Agency approvals','Check each agency’s business documents. Click a row to review.')+qtabs('ag',[['wait','Waiting',pend.length],['done','Decided',done.length]],'wait',lateN(pend,at,SLA.agency),'overdue')+
-  (v==='wait'?qhint(SLA.agency)+tbl(['Agency','DMW license','Submitted','Status'],pend.map(p=>`<tr class="click ${rowCls(at(p),SLA.agency,true)}" data-act="agView" data-id="${p.id}"><td>${logo(p)}</td><td class="sm nw">${esc(p.license)}</td><td>${whenCell(at(p),SLA.agency,true)}</td><td>${ageH(at(p))>SLA.agency?pill('Overdue','red'):pill('Waiting','amber')}</td></tr>`),'No agencies waiting. New sign-ups appear here.')
-  :tbl(['Agency','Submitted','Decided','Turnaround','Result'],done.map(p=>`<tr class="click" data-act="agView" data-id="${p.id}"><td>${logo(p)}</td><td class="nw sm">${fmtTs(at(p))}</td><td class="nw sm">${p.decidedAt?fmtTs(p.decidedAt):'—'}</td><td>${turn(at(p),p.decidedAt)}</td><td>${p.status==='approved'?pill('Approved','green'):pill('Rejected','red')}</td></tr>`),'Nothing decided yet.'));
+  return head('Agency approvals','Check each agency’s business documents. Click a row to review.')+qtabs('ag',[['wait','Waiting',pend.length],['done','Decided',done.length]],'wait',lateN(pend.filter(p=>!p.waitAt),at,SLA.agency),'overdue')+
+  (v==='wait'?qhint(SLA.agency)+tbl(['Agency','DMW license','Submitted','Status'],pend.map(p=>`<tr class="click ${p.waitAt?'':rowCls(at(p),SLA.agency,true)}" data-act="agView" data-id="${p.id}"><td>${logo(p)}</td><td class="sm nw">${esc(p.license)}</td><td>${p.waitAt?`<span class="nw sm">${fmtTs(at(p))}</span>`:whenCell(at(p),SLA.agency,true)}</td><td>${p.waitAt?pill('Waiting for agency reply',''):ageH(at(p))>SLA.agency?pill('Overdue','red'):pill('Waiting','amber')}</td></tr>`),'No agencies waiting. New sign-ups appear here.')
+  :tbl(['Agency','Submitted','Decided','Turnaround','Result'],done.map(p=>`<tr class="click" data-act="agView" data-id="${p.id}"><td>${logo(p)}</td><td class="nw sm">${fmtTs(at(p))}</td><td class="nw sm">${p.decidedAt?fmtTs(p.decidedAt):'—'}</td><td>${turn(at(p),p.decidedAt)}</td><td>${p.status==='approved'?pill('Approved','green'):pill('Rejected','red')}${p.reason?`<br><span class="sm mut">${esc(p.reason)}</span>`:''}</td></tr>`),'Nothing decided yet.'));
 }
 function inviteModal(){return `<div class="mhd"><div><h2>Invite a partner</h2><p class="sm mut">They get an email to set up their Naya portal.</p></div><button class="x" data-act="close">×</button></div>
   <label class="f">Partner type<select id="ptype"><option>Insurance company</option><option>Remittance company</option><option>Employer</option><option>Foreign placement agency (FPA)</option></select></label><label class="f">Work email<input id="pmail" type="email" placeholder="name@company.com"></label>
@@ -1103,16 +1120,16 @@ function resubModal(){const w=W_(MS.id),f=MS.files||{},ok=f.contract&&f.nid&&f.p
   ${drop('contract','Signed employment contract',f.contract)}${drop('nid','National ID (PhilSys)',f.nid)}${drop('pass','Passport',f.pass)}
   <div class="mft"><button class="btn" data-act="sampleDocs">Use sample documents</button><button class="btn p" data-act="resubSend" ${ok?'':'disabled'} ${cf('Resubmit to Naya?','The corrected documents go back to Naya for verification.','Resubmit')}>Resubmit</button></div>`}
 function agencyModal(){
-  const p=P_(MS.id), at=p.at||p.submitted+'T09:00', pe=p.status==='pending', late=pe&&ageH(at)>SLA.agency;
+  const p=P_(MS.id), at=p.at||p.submitted+'T09:00', pe=p.status==='pending', late=pe&&!p.waitAt&&ageH(at)>SLA.agency;
   return `<div class="mhd"><div class="row" style="gap:12px;flex-wrap:nowrap"><div class="logo-box">${p.logo?`<img src="${p.logo}" alt="">`:esc(p.name[0])}</div><div><h2>${esc(p.name)}</h2><p class="sm mut">${esc(p.email)} · ${esc(p.license)}</p></div></div><button class="x" data-act="close">×</button></div>
-  <div class="row sp" style="margin-bottom:14px">${whenCell(at,SLA.agency,pe,'Submitted')}${pe?(late?pill('Overdue','red'):pill('Waiting','amber')):p.status==='approved'?pill('Approved','green'):pill('Rejected','red')}</div>
+  <div class="row sp" style="margin-bottom:14px">${whenCell(at,SLA.agency,pe,'Submitted')}${pe?(p.waitAt?pill('Waiting for agency reply',''):late?pill('Overdue','red'):pill('Waiting','amber')):p.status==='approved'?pill('Approved '+(p.decidedAt?fmtTs(p.decidedAt):''),'green'):pill('Rejected '+(p.decidedAt?fmtTs(p.decidedAt):''),'red')}</div>
   ${late?`<div class="note r" style="margin-bottom:14px">Waiting more than 24 hours. Review this first.</div>`:''}
   <h3 style="margin-bottom:8px">${pe?'Check these match the documents':'What was checked'}</h3>
   ${p.history?.length&&pe?`<div class="keybox amber"><div class="kl">Resubmission · submission ${p.round}</div><div class="ks" style="margin-top:4px">Previously rejected ${p.history.at(-1).at?fmtTs(p.history.at(-1).at):''} for: <span class="hl">${esc(p.history.at(-1).reason)}</span></div><div class="ks">Check that the replacement document fixes this.${p.history.at(-1).license!==p.license?` License number changed: <span style="text-decoration:line-through">${esc(p.history.at(-1).license)}</span> → <b>${esc(p.license)}</b>`:''}</div></div>`:''}
-  ${chk([...(p.history?.length&&pe?[[`Replacement document fixes: <span class="hl">${esc(p.history.at(-1).reason)}</span>`]]:[]),[`Company name on the DMW license: <span class="hl">${esc(p.name)}</span>`],[`DMW license <span class="hl">${esc(p.license)}</span> is valid in the DMW registry and not expired`],[`Company email domain matches the agency: <b>${esc(p.email)}</b>`]].map(x=>pe?x:[x[0],p.status==='approved'?'ok':'']))}
-  <p class="subh">${p.replaced&&pe?'Replacement document':'Documents'}</p>${docsHtml(p.docs)}${p.history?.length?`<p class="subh">Earlier submissions</p>${p.history.map((h,i)=>`<p class="sm">Submission ${i+1}: ${h.docs.map(esc).join(', ')} · rejected for ${esc(h.reason)}</p>`).join('')}`:''}<p class="subh">About the agency</p><p>${esc(p.desc)}</p>
-  ${pe?`<label class="f" style="margin-top:16px">If rejecting, reason<select id="ar"><option>DMW license number doesn’t match our records</option><option>DMW license document is unclear</option><option>DMW license has expired</option><option>Company name doesn’t match the DMW license</option></select></label>`:p.reason?`<p class="sm" style="margin-top:12px">Rejected: ${esc(p.reason)}</p>`:''}
-  <div class="mft">${pe?`<button class="btn d" data-act="praDecide" data-id="${p.id}" data-k="rejected" ${cf('Reject this agency?',p.name+' will be told its verification was rejected and can’t use Naya.','Reject agency',1)}>Reject</button><button class="btn p" data-act="praDecide" data-id="${p.id}" data-k="approved" ${cf('Approve this agency?',p.name+' will get full access to add workers and buy Naya Shield.','Approve')}>Approve agency</button>`:`<button class="btn" data-act="close">Close</button>`}</div>`;
+  ${chk([...(p.history?.length&&pe?[[`Replacement document fixes: <span class="hl">${esc(p.history.at(-1).reason)}</span>`]]:[]),[`Company name on the DMW license: <span class="hl">${esc(p.name)}</span>`],[`DMW license <span class="hl">${esc(p.license)}</span> is active in the <a href="https://dmw.gov.ph/archives/v1/licensed-recruitment-agencies" target="_blank" rel="noopener">DMW directory ↗</a>`],[`Contacted the agency using the phone or email <b>in the DMW directory</b>. They confirmed this application.`]].map(x=>pe?x:[x[0],p.status==='approved'?'ok':'']))}
+  <p class="subh">${p.replaced&&pe?'Replacement document':'Documents'}</p>${docsHtml(p.docs)}${p.history?.length?`<p class="subh">Earlier submissions</p>${p.history.map((h,i)=>`<p class="sm">Submission ${i+1}: ${h.docs.map(esc).join(', ')} · rejected for ${esc(h.reason)}</p>`).join('')}`:''}<p class="subh">Applicant details</p><dl class="dl"><dt>Company email</dt><dd>${esc(p.email)}</dd><dt>Contact number</dt><dd>${esc(p.phone||'—')}</dd></dl>${(p.notes||[]).length?`<p class="subh">Follow-up notes</p>${p.notes.map(n=>`<p class="sm"><b>${fmtTs(n.at)}</b> · ${esc(n.text)}</p>`).join('')}`:''}
+  ${pe?`<label class="f" style="margin-top:16px">If rejecting, reason<select id="ar"><option>DMW license number doesn’t match our records</option><option>DMW license document is unclear</option><option>DMW license has expired</option><option>Company name doesn’t match the DMW license</option><option>Agency did not confirm the application</option><option>Other</option></select></label><label class="f">Note (required for “Other”, and for Keep pending)<textarea id="an" placeholder="e.g. Called the DMW-listed number, no answer"></textarea></label>`:p.reason?`<p class="sm" style="margin-top:12px">Rejected: ${esc(p.reason)}</p>`:''}
+  <div class="mft">${pe?`<button class="btn" data-act="praKeep" data-id="${p.id}">Keep pending</button><button class="btn d" data-act="praDecide" data-id="${p.id}" data-k="rejected" ${cf('Reject this agency?',p.name+' will be told its verification was rejected and can’t use Naya.','Reject agency',1)}>Reject</button><button class="btn p" data-act="praDecide" data-id="${p.id}" data-k="approved" ${cf('Approve this agency?',p.name+' will get full access to add workers and buy Naya Shield.','Approve')}>Approve agency</button>`:`<button class="btn" data-act="close">Close</button>`}</div>`;
 }
 let WVSEL=new Set();
 const wvBatch=w=>w.batch||(w.praId+'|'+w.employerId+'|'+String(w.at||'').slice(0,16));
@@ -1172,7 +1189,7 @@ function escalate(){
   for(const t of S.transfers){if(t.status==='processing'&&t.eta&&!t.lateAt&&tsD(nowTs())>tsD(t.eta)){t.lateAt=nowTs();const w=W_(t.wid);notify('admin',`Transfer ${t.id} (${R_(t.prov).name}) for ${w.name} is past its delivery time — provider issue, not a Shield case`);notify('remit:'+t.prov,`Transfer ${t.id} is past its promised delivery time`)}}
   for(const w of S.workers){if(w.docStatus==='pending'&&!w.escAt&&ageH(w.at)>SLA.worker){w.escAt=nowTs();
     notify('admin',`Overdue: ${w.name}'s placement review is overdue (over 24h)`);notify('pra:'+w.praId,`Review of ${w.name}'s placement is taking longer than 24h. Naya's team is on it.`)}}
-  for(const p of S.pras){const at=p.at||p.submitted+'T09:00';if(p.status==='pending'&&!p.escAt&&ageH(at)>SLA.agency){p.escAt=nowTs();notify('admin',`Overdue: ${p.name}'s agency approval is overdue (over 24h)`)}}
+  for(const p of S.pras){const at=p.at||p.submitted+'T09:00';if(p.status==='pending'&&!p.escAt&&!p.waitAt&&ageH(at)>SLA.agency){p.escAt=nowTs();notify('admin',`Overdue: ${p.name}'s agency approval is overdue (over 24h)`)}}
 }
 function admCases(){
   const op=c=>['filed','investigating'].includes(c.status), at=c=>c.at||c.filed+'T00:00';
@@ -1798,9 +1815,11 @@ const A={
   close:()=>{closeM();return false},
   fillOtp:d=>{const i=document.getElementById(d.k);if(i)i.value=OTP;return false},
   // PRA auth
-  praStage:d=>{S.praAuth.stage=d.k},
-  praResubmit:()=>{const p=P_(S.praId),f=MS.files||{};if(!f.rdoc){toast('Upload the replacement document');return false}
-    p.history=(p.history||[]).concat([{reason:p.reason,at:p.decidedAt,docs:p.docs,license:p.license}]);p.round=(p.round||1)+1;p.license=val('rl').trim()||p.license;p.docs=[f.rdoc];p.replaced=true;
+  praStage:d=>{S.praAuth.stage=d.k;S.praAuth.err=0},
+  praForgot:()=>{const e=val('pfe').trim().toLowerCase(),p=S.pras.find(x=>x.email.toLowerCase()===e);S.praAuth.email=e;if(!p){S.praAuth.err=1;return}S.praAuth.err=0;S.praAuth.stage='psent'},
+  praReset:()=>{const a=val('pr1'),b=val('pr2'),p=S.pras.find(x=>x.email.toLowerCase()===S.praAuth.email);if(a.length<8){S.praAuth.err='short';return}if(a!==b){S.praAuth.err='match';return}p.pass=a;S.praAuth={stage:'login',email:p.email,err:0};toast('Password updated. Please log in.')},
+  praResubmit:()=>{const p=P_(S.praId),f=MS.files||{};if(!PH_OK(val('rph'))){MS.err='ph';return}MS.err=0;if(!f.rdoc){toast('Upload the replacement document');return false}
+    p.history=(p.history||[]).concat([{reason:p.reason,at:p.decidedAt,docs:p.docs,license:p.license,name:p.name,phone:p.phone}]);p.round=(p.round||1)+1;p.license=val('rl').trim()||p.license;p.name=val('rn').trim()||p.name;p.phone=val('rcc')+' '+val('rph').trim();p.waitAt=null;p.notes=[];p.docs=[f.rdoc];p.replaced=true;
     Object.assign(p,{status:'pending',at:nowTs(),submitted:S.date,reason:null,decidedAt:null,escAt:null});MS={};
     notify('admin',`${p.name} resubmitted after rejection (submission ${p.round}) — review the replacement document`);toast('Resubmitted · Pending Admin Approval')},
   praLogin:()=>{const e=val('le2').trim().toLowerCase(),pw=val('lp2'),p=S.pras.find(x=>x.email.toLowerCase()===e);if(!p||(p.pass||'demo1234')!==pw){S.praAuth={stage:'login',email:e,err:1};return}S.praId=p.id;S.praAuth={stage:'welcome'};S.tab.pra='dashboard';MS={};toast('Logged in as '+p.name)},
@@ -1808,10 +1827,10 @@ const A={
   praLogout:()=>{S.praId=null;S.praAuth={stage:'welcome'}},
   praSignup:()=>{const e=val('pe').trim();if(!/\S+@\S+\.\S+/.test(e)){toast('Enter a valid email');return false}S.praAuth={stage:'otp',email:e,pass:val('pp')||'demo1234'};toast('Code sent to '+e)},
   praOtp:()=>{if(val('po')!==OTP){toast('Wrong code — use 123456');return false}S.praAuth.stage='company';S.praAuth.draft={};S.praAuth.docs={};toast('Email verified')},
-  praSubmitCo:()=>{const a=S.praAuth,docs=a.docs||{};if(!docs.cdoc0){toast('Upload your DMW license');return false}
-    if(a.fixId){const p=P_(a.fixId);Object.assign(p,{name:val('cn')||p.name,license:val('cl'),desc:val('cd'),logo:a.draft?.logo||p.logo,status:'pending',at:nowTs(),submitted:S.date,docs:Object.values(docs),reason:null,escAt:null});notify('admin',`${p.name} resubmitted company verification`);S.praId=p.id;S.praAuth={stage:'welcome'};toast('Resubmitted. Naya reviews within 24 hours.');return}
+  praSubmitCo:()=>{const a=S.praAuth,docs=a.docs||{};keepCo();if(!PH_OK(val('cph'))){a.err='ph';return}a.err=0;if(!docs.cdoc0){toast('Upload your DMW license');return false}const phone=val('ccc')+' '+val('cph').trim();
+    if(a.fixId){const p=P_(a.fixId);Object.assign(p,{name:val('cn')||p.name,license:val('cl'),phone,status:'pending',at:nowTs(),submitted:S.date,docs:Object.values(docs),reason:null,escAt:null});notify('admin',`${p.name} resubmitted company verification`);S.praId=p.id;S.praAuth={stage:'welcome'};toast('Resubmitted. Naya reviews within 24 hours.');return}
     const id='P'+(S.pras.length+1+Math.floor(Math.random()*900));
-    S.pras.push({pass:a.pass||'demo1234',at:nowTs(),id,name:val('cn')||'New agency',email:a.email,license:val('cl'),desc:val('cd'),logo:a.draft?.logo||'',status:'pending',submitted:S.date,docs:Object.values(docs)});
+    S.pras.push({pass:a.pass||'demo1234',at:nowTs(),id,name:val('cn')||'New agency',email:a.email,phone,license:val('cl'),logo:'',status:'pending',submitted:S.date,docs:Object.values(docs)});
     notify('admin',`${val('cn')} submitted company verification`);S.praId=id;S.lastPra=id;S.praAuth={stage:'welcome'};toast('Submitted. Naya reviews within 24 hours.')},
   // PRA workers
   wf:d=>{MS.wf=d.k},
@@ -1928,7 +1947,8 @@ const A={
   lrow:d=>{openM(lrowModal,{i:+d.i});return false},
   inviteOpen:()=>{openM(inviteModal,{});return false},
   // admin
-  praDecide:d=>{const p=P_(d.id);p.reason=d.k==='rejected'?(val('ar')||'Documents unclear'):null;p.status=d.k;p.decidedAt=nowTs();modal=null;MS={};notify('pra:'+p.id,d.k==='approved'?'Your agency is verified. Welcome to Naya!':'Your verification was rejected: '+p.reason+'. Fix it and resubmit.');toast(`${p.name} ${d.k}`)},
+  praKeep:d=>{const p=P_(d.id),n=val('an').trim();if(!n){toast('Add a note, e.g. who you called');return false}p.waitAt=nowTs();p.notes=(p.notes||[]).concat([{at:nowTs(),text:n}]);modal=null;MS={};toast('Kept pending · Waiting for agency reply')},
+  praDecide:d=>{const p=P_(d.id),r0=val('ar'),n=val('an').trim();if(d.k==='rejected'&&r0==='Other'&&!n){toast('Add a note for the agency');return false}p.reason=d.k==='rejected'?(r0==='Other'?n:(r0||'Documents unclear')):null;p.waitAt=null;p.status=d.k;p.decidedAt=nowTs();modal=null;MS={};notify('pra:'+p.id,d.k==='approved'?'Your agency is verified. Welcome to Naya!':'Your verification was rejected: '+p.reason+'. Fix it and resubmit.');toast(`${p.name} ${d.k}`)},
   wv:d=>{MS.wv=d.k},
   wview:d=>{openM(wModal,{id:d.id,wide:1});return false},
   wDecide:d=>{const w=W_(d.id),r=val('wr')||REJ_REASONS[0],note=val('wrn').trim();
@@ -2056,9 +2076,10 @@ document.addEventListener('change',e=>{
   if(el.dataset.pfiles){upAdd([...el.files].map(f=>({name:f.name})));el.value='';return}
   if(el.dataset.file){const n=el.files[0]?.name||'document';if(S.role==='pra'&&!S.praId){S.praAuth.docs=S.praAuth.docs||{};S.praAuth.docs[el.dataset.file]=n;keepCo();render()}else{MS.files=MS.files||{};MS.files[el.dataset.file]=n;render()}}
   if(el.dataset.kycid){S.appS.kyc=Object.assign(S.appS.kyc||{},{id:el.files[0]?.name||'id.jpg',psn:val('kp')});render()}
+  if(el.dataset.plogo&&el.files[0]){const rd=new FileReader();rd.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d'),s2=Math.min(img.width,img.height);x.drawImage(img,(img.width-s2)/2,(img.height-s2)/2,s2,s2,0,0,96,96);P_(S.praId).logo=c.toDataURL('image/png');render();toast('Logo updated')};img.src=rd.result};rd.readAsDataURL(el.files[0]);return}
   if(el.dataset.logo&&el.files[0]){const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d'),s=Math.min(img.width,img.height);x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,96,96);keepCo();S.praAuth.draft.logo=c.toDataURL('image/png');render()};img.src=r.result};r.readAsDataURL(el.files[0])}
 });
-function keepCo(){const d=S.praAuth.draft=S.praAuth.draft||{};if($('#cn')){d.name=val('cn');d.license=val('cl');d.desc=val('cd')}}
+function keepCo(){const d=S.praAuth.draft=S.praAuth.draft||{};if($('#cn')){d.name=val('cn');d.license=val('cl');d.phone=val('ccc')+' '+val('cph')}}
 function slipField(el,rerender){const sl=MS.slip;if(!sl)return;const f=el.dataset.f;
   if(el.dataset.sl==='w'){sl[f]=el.value;if(rerender)render();return}
   const l=sl.lines[+el.dataset.sl];l[f]=el.value;
