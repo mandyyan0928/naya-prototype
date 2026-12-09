@@ -322,7 +322,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .awsteps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
 .awsteps button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 12px 6px 8px;font-size:13px;font-weight:700;display:inline-flex;align-items:center;gap:6px;min-height:36px}
 .awsteps button i{font-style:normal;display:grid;place-items:center;width:22px;height:22px;border-radius:99px;background:var(--panel);color:var(--mut);font-size:12px}
-.awsteps button.ok i{background:var(--green);color:#fff}.awsteps button.bad i{background:var(--red);color:#fff}.awsteps button.on{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}.awsteps button.on i{background:var(--blue);color:#fff}
+.awsteps button.ok i{background:var(--green);color:#fff}.awsteps button.on{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}.awsteps button.on i{background:var(--blue);color:#fff}
 .awrev{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}
 .paper{background:#fff;color:#1d2430;border:1px solid var(--line);border-radius:10px;padding:22px 24px;font-family:Georgia,'Times New Roman',serif;font-size:13.5px;line-height:1.7;box-shadow:0 2px 10px rgba(14,26,51,.08);max-height:62vh;overflow:auto}
 .paper h4{font-family:inherit;text-align:center;letter-spacing:.08em;font-size:14px;margin-bottom:12px}.paper p{margin-bottom:10px}
@@ -390,7 +390,6 @@ const pill=(t,c='')=>`<span class="pill ${c}">${esc(t)}</span>`;
 const premiumFor=(plan,salary)=>(plan==20?10:20)*(salary<=1000?1:salary<=2000?1.5:2);
 
 /* ---------- seed ---------- */
-const BFIX0={'B-SEED8':{emp:{reason:'Employer details don’t match the contract — Registered ID · Contract says CR-118247',keys:['e_regId']}}};
 function seed(){
   const W=o=>Object.assign({praId:'P1',docStatus:'approved',shield:'none',insurerId:null,plan:null,premium:null,policy:null,pStart:null,pEnd:null,app:null,reject:null},o);
   const workers=[
@@ -413,9 +412,9 @@ function seed(){
     W({id:'W18',batch:'B-SEED6',signupEmail:'dennis.cruz@gmail.com',dob:'1992-01-09',benef:'Alma Cruz (wife)',docs:['Contract — Dennis Cruz.pdf'],name:'Dennis Cruz',psn:'9796-0514-2387-9605',passport:'P2167489S',position:'Warehouse Assistant',employerId:'E10',salary:1900,payday:1,start:'2026-12-15',end:'2028-12-14',addedOn:'2026-11-22',at:'2026-11-22T14:00',docStatus:'pending'}),
     W({id:'W19',batch:'B-SEED6',signupEmail:'mylene.santos@gmail.com',dob:'1997-05-26',benef:'Ruben Santos (father)',docs:['Contract — Mylene Santos.pdf'],name:'Mylene Santos',psn:'1807-2625-3498-0716',passport:'P3278590T',position:'Packer',employerId:'E10',salary:1800,payday:1,start:'2026-12-15',end:'2028-12-14',addedOn:'2026-11-22',at:'2026-11-22T14:00',docStatus:'pending'}),
     W({id:'W20',batch:'B-SEED6',signupEmail:'arnel.reyes@gmail.com',dob:'1990-10-15',benef:'Nora Reyes (wife)',docs:['Contract — Arnel Reyes.pdf'],name:'Arnel Reyes',psn:'2918-3736-4509-1827',passport:'P4389601U',position:'Forklift Driver',employerId:'E10',salary:2100,payday:1,start:'2026-12-15',end:'2028-12-14',addedOn:'2026-11-22',at:'2026-11-22T14:00',docStatus:'pending'}),
-    W({id:'W21',batch:'B-SEED8',signupEmail:'ramil.garcia@gmail.com',dob:'1988-04-04',benef:'Liza Garcia (wife)',docs:['Contract — Ramil Garcia.pdf'],name:'Ramil Garcia',psn:'3029-4847-5610-2938',passport:'P5490712V',position:'Cook',employerId:'E11',salary:2500,payday:25,start:'2026-12-15',end:'2028-12-14',addedOn:'2026-11-21',at:'2026-11-21T09:30',decidedAt:'2026-11-22T11:00',docStatus:'rejected',reject:'Worker details don’t match the contract — Monthly base salary · Contract says QAR 2,700',flags:{salary:''}}),
-    W({id:'W22',batch:'B-SEED8',signupEmail:'joy.villa@gmail.com',dob:'1995-12-01',benef:'Ben Villa (father)',docs:['Contract — Joy Villa.pdf'],name:'Joy Villa',psn:'4130-5958-6721-3049',passport:'P6501823W',position:'Waitress',employerId:'E11',salary:2200,payday:25,start:'2026-12-15',end:'2028-12-14',addedOn:'2026-11-21',at:'2026-11-21T09:30',decidedAt:'2026-11-22T11:00',docStatus:'pending'}),
-    W({id:'W23',batch:'B-SEED8',signupEmail:'mark.dela@gmail.com',dob:'1994-07-19',benef:'Rita Dela (mother)',docs:['Contract — Mark Dela.pdf'],name:'Mark Dela',psn:'5241-6069-7832-4150',passport:'P7612934X',position:'Kitchen Helper',employerId:'E11',salary:1900,payday:25,start:'2026-12-15',end:'2028-12-14',addedOn:'2026-11-21',at:'2026-11-21T09:30',decidedAt:'2026-11-22T11:00',docStatus:'pending'}),
+    W({id:'W21',batch:'B-SEED8',signupEmail:'ramil.garcia@gmail.com',dob:'1988-04-04',benef:'Liza Garcia (wife)',docs:['Contract — Ramil Garcia.pdf'],name:'Ramil Garcia',psn:'3029-4847-5610-2938',passport:'P5490712V',position:'Cook',employerId:'E11',salary:2500,payday:25,start:'2026-12-15',end:'2028-12-14',addedOn:'2026-11-21',at:'2026-11-21T09:30',decidedAt:'2026-11-22T11:00',docStatus:'rejected',reject:'Worker details don’t match the contract — Monthly base salary · Employer details don’t match the contract — Registered ID · Contract says CR-118247 · Salary on the contract is QAR 2,700',flags:{salary:'',e_regId:''},cdoc:{regId:'CR-118247'}}),
+    W({id:'W22',batch:'B-SEED8',signupEmail:'joy.villa@gmail.com',dob:'1995-12-01',benef:'Ben Villa (father)',docs:['Contract — Joy Villa.pdf'],name:'Joy Villa',psn:'4130-5958-6721-3049',passport:'P6501823W',position:'Waitress',employerId:'E11',salary:2200,payday:25,start:'2026-12-15',end:'2028-12-14',addedOn:'2026-11-21',at:'2026-11-21T09:30',decidedAt:'2026-11-22T11:00',docStatus:'rejected',reject:'Employer details don’t match the contract — Registered ID · Contract says CR-118247',flags:{e_regId:''},cdoc:{regId:'CR-118247'}}),
+    W({id:'W23',batch:'B-SEED8',signupEmail:'mark.dela@gmail.com',dob:'1994-07-19',benef:'Rita Dela (mother)',docs:['Contract — Mark Dela.pdf'],name:'Mark Dela',psn:'5241-6069-7832-4150',passport:'P7612934X',position:'Kitchen Helper',employerId:'E11',salary:1900,payday:25,start:'2026-12-15',end:'2028-12-14',addedOn:'2026-11-21',at:'2026-11-21T09:30',decidedAt:'2026-11-22T11:00',docStatus:'rejected',reject:'Employer details don’t match the contract — Registered ID · Contract says CR-118247',flags:{e_regId:''},cdoc:{regId:'CR-118247'}}),
     W({id:'W9',name:'Jenny Aquino',psn:'9012-3456-7890-1234',passport:'P3289065J',position:'Caregiver',employerId:'E2',salary:1550,payday:10,start:'2026-05-01',end:'2028-04-30',addedOn:'2026-09-20',shield:'active',insurerId:'I2',plan:20,premium:15,policy:'NS-PHI-2026-009870',pStart:'2026-09-22',pEnd:'2027-09-21',app:{email:'jenny.aquino@gmail.com',remitPct:60,wallet:'GCash •••• 4410',linked:'2026-09-25'}}),
   ];
   const EX={W1:['1990-04-12','2031-03-02','Rosa Santos (mother)'],W2:['1988-09-30','2030-07-15','Lorna Reyes (spouse)'],W3:['1992-01-21','2032-05-10','Pedro Cruz (father)'],W4:['1985-11-03','2029-12-01','Joy Villanueva (spouse)'],W5:['1994-06-17','2033-02-20','Elena Mendoza (mother)'],W6:['1991-03-08','2031-08-11','Mila Bautista (spouse)'],W7:['1996-12-25','2034-01-30','Ramon Garcia (father)'],W8:['1993-07-04','2032-10-05','Teresa Ramos (mother)'],W9:['1989-02-14','2030-04-18','Carlos Aquino (spouse)']};
@@ -434,7 +433,7 @@ function seed(){
     transfers.push({prov:'R1',fee:3,method:'Local bank transfer',id:'TR-'+(tr++),d:due,cid:w.id+'-2026-10',wid:w.id,employerId:w.employerId,amt:credited,cur:CC,usd:Math.round(credited/{AED:3.6725,SGD:1.35,SAR:3.75}[CC]*100)/100,status:'credited',credited:addDays(due,1)});
   }
   const w8=workers.find(w=>w.id==='W8');
-  return {bfix:JSON.parse(JSON.stringify(BFIX0)),remitId:'R1',v:15,pm:[],mandates:[],comm:{'ins|I2|2026-09':{status:'received',paidOn:'2026-10-05'}},date:'2026-11-24',role:'pra',tab:{},lang:'en',praId:'P1',insurerId:'I1',employerId:'E1',seq:{md:1,w:13,tx:1005,pol:4900,claim:2,tr,note:1,chg:2,or:3120,end:41,rf:1},
+  return {remitId:'R1',v:15,pm:[],mandates:[],comm:{'ins|I2|2026-09':{status:'received',paidOn:'2026-10-05'}},date:'2026-11-24',role:'pra',tab:{},lang:'en',praId:'P1',insurerId:'I1',employerId:'E1',seq:{md:1,w:13,tx:1005,pol:4900,claim:2,tr,note:1,chg:2,or:3120,end:41,rf:1},
     pras:[
       {id:'P1',at:'2026-01-10T10:00',decidedAt:'2026-01-10T16:30',name:'Bayanihan Global Manpower Inc.',email:'ops@bayanihanglobal.ph',phone:'+63 2 8555 0142',license:'DMW-LB-123-LB-031524-R',status:'approved',desc:'Land-based recruitment for hospitality and care roles in the UAE and Singapore since 2009.',logo:'',submitted:'2026-01-10',pass:'demo1234',docs:['DMW license.pdf']},
       {id:'P2',at:null,name:'Mabuhay Careers International Corp.',email:'admin@mabuhaycareers.ph',phone:'+63 917 555 0199',license:'DMW-LB-456-LB-080225-R',status:'pending',desc:'Placement for construction and skilled trades in Saudi Arabia and Qatar.',logo:'',submitted:'2026-11-24',pass:'demo1234',docs:['DMW license.pdf']}],
@@ -830,17 +829,12 @@ function praDash(){
 function praWorkers(){
   const ws=S.workers.filter(w=>w.praId===S.praId);
   const f=sub('wf','all');
-  const flt={all:()=>true,wait:w=>w.docStatus==='pending',changes:w=>w.docStatus==='rejected'||(w.docStatus==='pending'&&bEmpSt(wvBatch(w))==='chg'),signup:w=>w.docStatus==='approved'&&!linkInfo(w).active,active:w=>w.docStatus==='approved'&&linkInfo(w).active,declined:w=>w.docStatus==='declined'};
-  const fw=ws.filter(flt[f]),bk=[...new Set(fw.sort((a,b)=>(b.at||'').localeCompare(a.at||'')).map(wvBatch))];
-  const ePill=k=>{const st=bEmpSt(k);return st==='ok'?pill('Approved ✓','green'):st==='chg'?pill('Needs Changes','red'):pill(S.bfix[k]?.empResub?'Resubmitted · Pending Admin Approval':'Pending Admin Approval','amber')};
-  const card=k=>{const all=bWs(k),e=E_(all[0].employerId),st=bEmpSt(k),rows=all.filter(w=>fw.includes(w));
-    return `<div class="card" style="margin-bottom:14px;padding:0;overflow:hidden" data-s="${esc((e.name+' '+all.map(w=>w.name+' '+w.position).join(' ')).toLowerCase())}">${tbl(['Placement','Base salary','Payday','Added','Status'],[
-      `<tr class="${st==='chg'?'click':''}" ${st==='chg'?`data-act="resubmit" data-id="${all[0].id}" data-t="0"`:''} style="background:var(--panel)"><td><b>Employer · ${esc(e.name)}</b><br><span class="sm mut">${esc(e.country)} · ${all.length} worker${all.length>1?'s':''} in this batch</span></td><td></td><td></td><td class="nw sm">${fmtTs(all[0].at)}</td><td>${ePill(k)}${st==='chg'?`<br><span class="sm" style="color:var(--red)">${esc(S.bfix[k].emp.reason)}</span>`:''}</td></tr>`,
-      ...rows.map(w=>`<tr class="click ${isNew(w.at)?'r-new':''}" data-act="worker" data-id="${w.id}"><td style="padding-left:28px"><b>${esc(w.name)}</b>${newTag(w.at)}<br><span class="sm mut">${esc(w.position)}</span></td><td class="r nw">${mw(w,w.salary)}</td><td class="nw">Day ${w.payday}</td><td class="nw sm">${fmtTs(w.at)}</td><td>${w.docStatus==='pending'&&st==='chg'?pill('Waiting for employer fix','amber'):placePill(w)}${w.docStatus==='rejected'?`<br><span class="sm" style="color:var(--red)">${esc(w.reject||'')}</span>`:''}</td></tr>`)])}</div>`};
+  const flt={all:()=>true,wait:w=>w.docStatus==='pending',changes:w=>w.docStatus==='rejected',signup:w=>w.docStatus==='approved'&&!linkInfo(w).active,active:w=>w.docStatus==='approved'&&linkInfo(w).active,declined:w=>w.docStatus==='declined'};
+  const rows=ws.filter(flt[f]).sort((a,b)=>(b.at||'').localeCompare(a.at||'')).map(w=>`<tr class="click ${isNew(w.at)?'r-new':''}" data-act="worker" data-id="${w.id}" data-s="${esc((w.name+' '+w.position+' '+E_(w.employerId).name).toLowerCase())}"><td><b>${esc(w.name)}</b>${newTag(w.at)}<br><span class="sm mut">${esc(w.position)}</span></td><td>${esc(E_(w.employerId).name)}<br><span class="sm mut">${esc(E_(w.employerId).country)}</span></td><td class="r nw">${mw(w,w.salary)}</td><td class="nw">Day ${w.payday}</td><td class="nw sm">${fmtTs(w.at)}</td><td>${placePill(w)}${w.docStatus==='rejected'?`<br><span class="sm" style="color:var(--red)">${esc(w.reject||'')}</span>`:''}</td></tr>`);
   return head('Placements','Add a placement with each worker’s signed contract. Naya links workers and employers after Admin approval.',`<button class="btn p" data-act="addWorker">Add placement</button>`)+
   `<div class="qrow" style="justify-content:space-between">${seg('wf',[['all','All',ws.length],['wait','Waiting for Naya',ws.filter(flt.wait).length],['changes','Needs changes',ws.filter(flt.changes).length],['signup','Waiting for sign-up',ws.filter(flt.signup).length],['active','Active',ws.filter(flt.active).length],['declined','Rejected',ws.filter(flt.declined).length]],'all')}
   <input class="inp" id="wq" placeholder="Search name, job or employer" style="max-width:280px" aria-label="Search workers"></div>`+
-  (bk.length?bk.map(card).join(''):'<p class="mut">No placements here yet. Click Add placement to upload your first contracts.</p>');
+  tbl(['Worker','Employer','Base salary','Payday','Added','Status'],rows,'No placements here yet. Click Add placement to upload your first contracts.');
 }
 const SAMPLES=[
  {dob:'1995-08-19',ppExp:'2033-06-14',benef:'Lourdes Dela Cruz (mother)',name:'Angelica Dela Cruz',psn:'4821-7730-1594-2268',passport:'P8842153B',position:'Guest Relations Officer',emp:'E1',salary:3300,payday:28,start:'2026-12-01',end:'2028-11-30'},
@@ -996,7 +990,7 @@ function workerModal(){
   const w=W_(MS.id), e=E_(w.employerId), cs=S.cycles.filter(c=>c.wid===w.id).sort((a,b)=>b.due.localeCompare(a.due)), cl=S.claims.filter(c=>c.wid===w.id);
   return `<div class="mhd"><div><h2>${esc(w.name)}</h2><p class="sm mut">${esc(w.position)} · added ${fmt(w.addedOn)}</p></div><button class="x" data-act="close">×</button></div>
   <p style="margin-bottom:14px">${placePill(w)}</p>
-  ${(()=>{const nx=w.docStatus==='pending'?['amber','Pending Admin Approval','Naya Admin is checking this placement. Target: 24 hours from '+fmtTs(w.at)+'.']:w.docStatus==='rejected'?['red','Needs Changes','Naya’s reason: '+esc(w.reject||'')+(S.bfix[wvBatch(w)]?.emp?'<br>Employer: '+esc(S.bfix[wvBatch(w)].emp.reason):''),'fix','Fix and send again']:w.docStatus==='checked'?['','Checked ✓ · waiting for employer fix',S.bfix[wvBatch(w)]?.emp?'This worker is OK. Fix the employer details: '+esc(S.bfix[wvBatch(w)].emp.reason):'This worker is OK. Naya is re-checking the employer details.',S.bfix[wvBatch(w)]?.emp?'fix':'',S.bfix[wvBatch(w)]?.emp?'Fix employer details':'']:w.docStatus==='declined'?['red','Rejected','Naya’s reason: '+esc(w.reject||'')+'. This placement can’t be sent again. If it was a mistake, add a new placement.']:linkInfo(w).active?['green','Active','The worker and employer accounts are linked.']:['amber','Approved – Waiting for Sign-up','Invite sent. Waiting for '+linkInfo(w).miss+' sign-up.'];return `<div class="keybox ${nx[0]}"><div class="row sp"><div><div class="kl">${nx[1]}</div><div class="ks" style="margin-top:4px">${nx[2]}</div></div>${nx[3]==='fix'?`<button class="btn p s" data-act="resubmit" data-id="${w.id}">${nx[4]}</button>`:nx[3]?`<button class="btn p s" data-act="goIns" data-k="${nx[3]}">${nx[4]}</button>`:''}</div></div>`})()}
+  ${(()=>{const nx=w.docStatus==='pending'?['amber','Pending Admin Approval','Naya Admin is checking this placement. Target: 24 hours from '+fmtTs(w.at)+'.']:w.docStatus==='rejected'?['red','Needs Changes','Naya’s reason: '+esc(w.reject||''),'fix','Fix and send again']:w.docStatus==='declined'?['red','Rejected','Naya’s reason: '+esc(w.reject||'')+'. This placement can’t be sent again. If it was a mistake, add a new placement.']:linkInfo(w).active?['green','Active','The worker and employer accounts are linked.']:['amber','Approved – Waiting for Sign-up','Invite sent. Waiting for '+linkInfo(w).miss+' sign-up.'];return `<div class="keybox ${nx[0]}"><div class="row sp"><div><div class="kl">${nx[1]}</div><div class="ks" style="margin-top:4px">${nx[2]}</div></div>${nx[3]==='fix'?`<button class="btn p s" data-act="resubmit" data-id="${w.id}">${nx[4]}</button>`:nx[3]?`<button class="btn p s" data-act="goIns" data-k="${nx[3]}">${nx[4]}</button>`:''}</div></div>`})()}
   ${w.docStatus==='approved'?suLines(w):''}
   <div class="grid k2"><div><h3 style="margin-bottom:8px">Worker</h3><dl class="dl"><dt>PhilSys</dt><dd>${esc(w.psn)}</dd><dt>Passport</dt><dd>${esc(w.passport)}</dd><dt>Base salary</dt><dd>${mw(w,w.salary)} / month</dd><dt>Payday</dt><dd>Day ${w.payday} each month</dd><dt>Payout account</dt><dd>${esc(w.app?payoutOf(w):'Added by the worker in the Naya app')}</dd><dt>Contract</dt><dd>${fmt(w.start)} – ${fmt(w.end)}</dd></dl></div>
   <div><h3 style="margin-bottom:8px">Employer</h3><dl class="dl"><dt>Legal name</dt><dd>${esc(e.name)}</dd><dt>Address</dt><dd>${esc(e.address)}</dd><dt>Representative</dt><dd>${esc(e.rep)}</dd><dt>Contact</dt><dd>${esc(e.contact)}</dd></dl></div></div>
@@ -1169,7 +1163,7 @@ function checkLinks(){(S.workers||[]).filter(w=>w.docStatus==='approved').forEac
 function linkInfo(w){const e=E_(w.employerId),wOk=wSigned(w),eOk=!e.pendingSignup;
   return {wOk,eOk,active:wOk&&eOk,miss:[!eOk?'employer':'',!wOk?'worker':''].filter(Boolean).join(' & ')}}
 function placePill(w){if(w.docStatus==='pending')return pill(w.resub?'Resubmitted · Pending Admin Approval':'Pending Admin Approval','amber');return decidedPill(w)}
-function decidedPill(w){if(w.docStatus==='checked')return pill('Checked ✓ · waiting for employer fix','blue');if(w.docStatus==='declined')return pill('Rejected','red');if(w.docStatus==='rejected')return pill('Needs Changes','red');const l=linkInfo(w);return l.active?pill('Active','green'):pill('Approved – Waiting for Sign-up ('+l.miss+')','amber')}
+function decidedPill(w){if(w.docStatus==='declined')return pill('Rejected','red');if(w.docStatus==='rejected')return pill('Needs Changes','red');const l=linkInfo(w);return l.active?pill('Active','green'):pill('Approved – Waiting for Sign-up ('+l.miss+')','amber')}
 function wAcctPill(w){if(!w.signupEmail)return '<span class="sm mut">—</span>';const st=acctOf('w',{psn:w.psn,email:w.signupEmail}).st;
   return st==='found'?pill('Account found','green'):st==='new'?pill('New account · invite after approval','blue'):pill('⚠ '+({idOther:'ID registered with a different email',emailOther:'Email used by another account',both:'ID and email belong to different accounts'})[st],'amber')}
 const eAcctPill=e=>e.pendingSignup?pill('New employer · invite after approval','blue'):pill(e.regId?'Employer account found':'Employer account found · ID saved on approval','green');
@@ -1182,16 +1176,12 @@ function decideW(w,k,rs){w.docStatus=k;w.decidedAt=nowTs();w.resub=false;WVSEL.d
   else if(k==='declined'){w.reject=rs;notify('pra:'+w.praId,`${w.name}'s placement was rejected — ${rs}`)}
   else{w.reject=rs;notify('pra:'+w.praId,`${w.name}'s placement needs changes — ${rs}`)}}
 function admWorkers(){
-  const v=sub('wv','wait'),keys=[...new Set(S.workers.map(wvBatch))],needs=k=>{const st=bEmpSt(k);return bWs(k).some(w=>w.docStatus==='pending')||(st==='pend'&&!!S.bfix[k]?.empResub)};
-  const groups=keys.filter(needs).map(k=>({k,ws:bWs(k)})).sort((a,b)=>a.ws[0].at.localeCompare(b.ws[0].at)),pend=S.workers.filter(w=>w.docStatus==='pending');
+  const v=sub('wv','wait'), pend=S.workers.filter(w=>w.docStatus==='pending').sort((a,b)=>a.at.localeCompare(b.at));
   const done=S.workers.filter(w=>w.docStatus!=='pending'&&w.decidedAt).sort((a,b)=>b.decidedAt.localeCompare(a.decidedAt));
-  const stPill=st=>st==='ok'?pill('Approved ✓','green'):st==='chg'?pill('Sent back','red'):st==='rej'?pill('Rejected','red'):null;
-  const grp=g=>{const w0=g.ws[0],e=E_(w0.employerId),bf=S.bfix[g.k]||{},es=bEmpSt(g.k);
-    const erow=`<tr class="click" data-act="bReview" data-k="${esc(g.k)}" data-t="0"><td><b>Employer · ${esc(e.name)}</b>${es!=='ok'&&!empConfOn(e)?'<span class="newtag">New</span>':''}<br><span class="sm mut">${esc(e.country)} · ${esc(e.type||'')}</span></td><td>${eAcctPill(e)}</td><td class="sm">${bf.empResub?'Resubmitted':''}</td><td>${stPill(es)||(bf.empResub?pill('Resubmitted · to check','blue'):pill('To check','amber'))}</td></tr>`;
-    const wrow=(w,i)=>`<tr class="click ${w.docStatus==='pending'&&es!=='chg'?rowCls(w.at,SLA.worker,true):''}" data-act="bReview" data-k="${esc(g.k)}" data-t="${i+1}"><td style="padding-left:28px"><b>${esc(w.name)}</b>${newTag(w.at)}<br><span class="sm mut">${esc(w.position)} · ${mw(w,w.salary)}</span></td><td>${wAcctPill(w)}</td><td>${w.docStatus==='pending'&&es!=='chg'?whenCell(w.at,SLA.worker,true):''}</td><td>${stPill(bWSt(w))||(es==='chg'?pill('Waiting for employer fix','amber'):ageH(w.at)>SLA.worker?pill('Overdue','red'):pill(w.resub?'Resubmitted · to check':'To check',w.resub?'blue':'amber'))}</td></tr>`;
-    return `<div class="card" style="margin-bottom:14px;padding:0;overflow:hidden"><div class="row sp" style="padding:12px 16px;background:var(--panel)"><span class="sm"><b>Batch from ${esc(P_(w0.praId).name)}</b> <span class="mut">· ${g.ws.length} worker${g.ws.length>1?'s':''} · sent ${fmtTs(w0.at)}</span></span><span class="sm mut">Click a row to review</span></div>${tbl(['Placement','Account','Submitted','Status'],[erow,...g.ws.map(wrow)])}</div>`};
-  return head('Placement review','Each upload is one batch. Check the employer first, then each worker, tab by tab.')+qtabs('wv',[['wait','Waiting',pend.length],['done','Decided',done.length]],'wait',lateN(pend,w=>w.at,SLA.worker),'overdue')+
-  (v==='wait'?qhint(SLA.worker)+(groups.length?groups.map(grp).join(''):'<p class="mut">No placements waiting. New batches from agencies appear here.</p>')
+  const eCell=e=>{const c=empConfOn(e);return `${esc(e.name)}${c?'':'<span class="newtag">New</span>'}<br><span class="sm mut">${esc(e.country)} · ${c?'Checked ✓':'Needs review'}</span>`};
+  const rows=pend.map(w=>`<tr class="click ${rowCls(w.at,SLA.worker,true)}" data-act="wview" data-id="${w.id}"><td><b>${esc(w.name)}</b>${newTag(w.at)}<br><span class="sm mut">${esc(w.position)} · ${mw(w,w.salary)}</span></td><td>${eCell(E_(w.employerId))}</td><td class="sm">${esc(P_(w.praId).name)}</td><td>${whenCell(w.at,SLA.worker,true)}</td><td>${ageH(w.at)>SLA.worker?pill('Overdue','red'):pill('Pending Admin Approval','amber')}${w.resub?`<br>${pill('Resubmitted','blue')}`:''}</td></tr>`);
+  return head('Placement review','One row per contract. Check each placement against its contract.')+qtabs('wv',[['wait','Waiting',pend.length],['done','Decided',done.length]],'wait',lateN(pend,w=>w.at,SLA.worker),'overdue')+
+  (v==='wait'?qhint(SLA.worker)+tbl(['Worker','Employer','Agency','Submitted','Status'],rows,'No placements waiting. New placements from agencies appear here.')
   :tbl(['Worker','Employer','Submitted','Decided','Turnaround','Result'],done.map(w=>`<tr class="click" data-act="wview" data-id="${w.id}"><td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(w.position)}</span></td><td>${esc(E_(w.employerId).name)}<br><span class="sm mut">${esc(P_(w.praId).name)}</span></td><td class="nw sm">${fmtTs(w.at)}</td><td class="nw sm">${fmtTs(w.decidedAt)}</td><td>${turn(w.at,w.decidedAt)}</td><td>${decidedPill(w)}${w.reject?`<br><span class="sm mut">${esc(w.reject)}</span>`:''}</td></tr>`),'Nothing decided in this demo yet.'));
 }
 const WF_W=[['name','Full name'],['psn','PhilSys number'],['passport','Passport number'],['dob','Date of birth'],['position','Position'],['salary','Monthly base salary'],['payday','Payday'],['contract','Contract dates'],['benef','Beneficiary']];
@@ -1211,7 +1201,8 @@ function wModal(){
   const tabs=[['w','Worker',''],['e','Employer'+(conf?'':'<span class="newtag">New</span>'),''],['a','Accounts','']];
   const tabBar=`<div class="segc" role="tablist" style="margin-bottom:12px">${tabs.map(([k,l,st])=>`<button role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" style="${st}" data-act="dTab" data-k="${k}">${l}</button>`).join('')}</div>`;
   const wTab=grid(WF_W,['contract','benef']);
-  const eTab=`<p class="sm mut" style="margin:0 0 10px">${conf?`Checked by Naya Admin on ${fmt(conf)}.`:(pend?'First placement with this employer. Approving also confirms these details.':'First placement with this employer.')}</p>`+grid(WF_E,['e_address','e_contact']);
+  const eN=S.workers.filter(x=>x.employerId===e.id&&x.docStatus!=='declined').length;
+  const eTab=`<p class="sm mut" style="margin:0 0 10px">${conf?`<b>Checked by Naya Admin on ${fmt(conf)}. No review needed.</b>`:`<b>New employer · used in ${eN} placement${eN>1?'s':''}.</b> ${pend?`Check once. Approving confirms these details for all ${eN}.`:''}`}</p>`+grid(WF_E,['e_address','e_contact']);
   const aTab=`<div class="awrows">${[['Worker',w.signupEmail,w.docStatus==='approved'?(wSigned(w)?pill('Signed up ✓','green'):pill('Invited · waiting for sign-up','amber')):wAcctPill(w)],['Employer',e.email+(e.regId?' · '+e.regId:''),w.docStatus==='approved'?(e.pendingSignup?pill('Invited · waiting for sign-up','amber'):pill('Signed up ✓','green')):eAcctPill(e)]].map(([k,em,p])=>`<div class="awrow" style="cursor:default"><span class="k">${k}</span><span class="v">${esc(em||'—')}<br>${p}</span></div>`).join('')}</div>`;
   const chip=(k,l)=>`<button class="btn s ${ch.has(k)?'p':''}" style="min-height:34px" data-act="chip" data-k="${esc(k)}" aria-pressed="${ch.has(k)}">${esc(l)}</button>`;
   const sbBox=`<div style="max-height:42vh;overflow:auto;padding:4px 2px 8px"><h3 style="margin-bottom:8px">What needs to change?</h3>
@@ -1219,7 +1210,7 @@ function wModal(){
     ${conf?'':`<p class="sm mut" style="margin:10px 0 6px">Employer</p><div class="row" style="flex-wrap:wrap;gap:6px">${WF_E.map(([k,l])=>chip(k,l)).join('')}</div>`}
     <p class="sm mut" style="margin:10px 0 6px">Other</p><div class="row" style="flex-wrap:wrap;gap:6px">${SB_OTHER.map(o=>chip(o,o)).join('')}</div>
     <label class="f" style="margin:10px 0 0">Note to the agency ${ch.has('Other')?'(required)':'(optional)'}<textarea id="wrn" rows="2" placeholder="e.g. Contract says AED 1,850">${esc(MS.note||'')}</textarea></label></div>`;
-  const approveBtn=`<button class="btn p" data-act="wDecide" data-id="${w.id}" data-k="approved" ${cf('Approve this placement?',(conf?'':'This also confirms the employer details for '+e.name+'. ')+w.name+'’s placement is approved. Existing accounts are linked now. Missing accounts get an email invite.','Approve')}>Approve placement</button>`;
+  const approveBtn=`<button class="btn p" data-act="wDecide" data-id="${w.id}" data-k="approved" ${cf('Approve this placement?',(conf?'':'This also confirms the employer details for '+e.name+(eN>1?' in all '+eN+' placements':'')+'. ')+w.name+'’s placement is approved. Existing accounts are linked now. Missing accounts get an email invite.','Approve')}>Approve placement</button>`;
   const bar=!pend?`<div class="mft wbar"><button class="btn" data-act="close">Close</button></div>`
    :MS.sb?`<div class="mft wbar" style="flex-direction:column;align-items:stretch">${sbBox}<div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" data-act="sbClose">Cancel</button><button class="btn d" data-act="wDecide" data-id="${w.id}" data-k="rejected" ${ch.size?cf('Send back for changes?',w.name+'’s placement goes back to the agency as Needs Changes.','Send back',1):'disabled'}>Send back${ch.size?' ('+ch.size+')':''}</button></div></div>`
    :`<div class="mft wbar"><button class="btn d" style="margin-right:auto" data-act="wDecline" data-id="${w.id}">Reject</button><button class="btn" data-act="sbOpen">Needs changes</button>${approveBtn}</div>`;
@@ -1233,52 +1224,6 @@ function wModal(){
   </div>
   ${bar}`;
 }
-const bWs=k=>S.workers.filter(w=>wvBatch(w)===k);
-function bEmpSt(k){const e=E_(bWs(k)[0].employerId);return empConfOn(e)?'ok':S.bfix[k]?.emp?'chg':'pend'}
-const bWSt=w=>w.docStatus==='approved'?'ok':w.docStatus==='rejected'?'chg':w.docStatus==='declined'?'rej':'pend';
-const bTabs=(k,cur,act)=>{const ws=bWs(k),it=[['Employer',bEmpSt(k)],...ws.map(w=>[w.name,bWSt(w)])];
-  return `<div class="awsteps">${it.map(([l,st],i)=>`<button class="${st==='ok'?'ok':''} ${st==='chg'||st==='rej'?'bad':''} ${i===cur?'on':''}" data-act="${act}" data-k="${i}" ${i===cur?'aria-current="step"':''}><i>${st==='ok'?'✓':st==='chg'||st==='rej'?'✗':i===0?'E':i}</i>${esc(l)}</button>`).join('')}</div>`};
-const bRow=(l,v)=>`<div class="awrow" style="cursor:default"><span class="k">${l}</span><span class="v">${v}</span></div>`;
-const bEmpRows=e=>`<div class="awrows">${bRow('Registered legal name',esc(e.name))}${bRow('Employer type',esc(e.type||'—'))}${bRow('Registered ID',esc(e.regId||'—'))}${bRow('Authorized representative',esc(e.rep||'—'))}${bRow('Business address',esc(e.address||'—'))}${bRow('Contact',esc(e.contact||'—'))}${bRow('Employer signup email',esc(e.email||'—')+'<br>'+eAcctPill(e))}</div>`;
-const bWRows=w=>`<div class="awrows">${bRow('Full name',esc(w.name))}${bRow('PhilSys number',esc(w.psn))}${bRow('Passport number',esc(w.passport))}${bRow('Date of birth',w.dob?fmt(w.dob):'—')}${bRow('Position',esc(w.position))}${bRow('Monthly base salary',mw(w,w.salary))}${bRow('Payday','Day '+w.payday)}${bRow('Beneficiary',esc(w.benef||'—'))}${bRow('Contract dates',fmt(w.start)+' – '+fmt(w.end))}${bRow('Worker signup email',esc(w.signupEmail||'—')+'<br>'+wAcctPill(w))}</div>`;
-const bDoc=(w,e,ov)=>{const d={name:w.name,dob:w.dob,psn:w.psn,passport:w.passport,position:w.position,start:w.start,end:w.end,cur:curW(w),salary:w.salary,payday:w.payday,benef:w.benef||'—',...(ov||{})},ce={name:e.name,regId:w.cdoc?.regId||(BDOC_REG[w.batch]||e.regId)||'—',address:e.address,rep:e.rep,contact:e.contact};
-  return `<div class="docpane show"><div class="docbar"><span class="sm mut"><b>${esc((w.docs||['Employment contract.pdf'])[0])}</b> · signed contract</span></div>${contractHtml(d,ce,[])}</div>`};
-const BDOC_REG={'B-SEED8':'CR-118247'};
-function bModal(){const k=MS.k,ws=bWs(k),e=E_(ws[0].employerId),t=MS.tab,isE=t===0,w=isE?ws[0]:ws[t-1],bf=S.bfix[k]||{},st=isE?bEmpSt(k):bWSt(w),eOk=bEmpSt(k)==='ok',mode=MS.mode;
-  const ch=MS.ch,chip=(kk,l)=>`<button class="btn s ${ch.has(kk)?'p':''}" style="min-height:32px" data-act="bChip" data-k="${esc(kk)}">${esc(l)}</button>`;
-  const title=isE?`Employer <span class="sm mut" style="font-weight:600">· shared by all ${ws.length} workers</span>`:`${esc(w.name)} <span class="sm mut" style="font-weight:600">· worker ${t} of ${ws.length}</span>`;
-  const resub=isE?(bf.empResub&&st==='pend'?`<div class="note" style="margin-bottom:12px"><b>Resubmitted.</b> Sent back before: ${esc(bf.empOld||'')}</div>`:''):(w.resub&&st==='pend'?`<div class="note" style="margin-bottom:12px"><b>Resubmitted.</b> Sent back before: ${esc(w.oldReason||'')}</div>`:'');
-  const done=st==='ok'?`<div class="note g" style="margin-bottom:12px"><b>✓ ${isE?'Employer approved':'Approved'}.</b>${isE?' Naya confirmed these details on '+fmt(empConfOn(e))+'.':''}</div>`
-    :st==='chg'?`<div class="note r" style="margin-bottom:12px"><b>✗ Sent back to the agency.</b> ${esc(isE?bf.emp.reason:w.reject||'')}</div>`
-    :st==='rej'?`<div class="note r" style="margin-bottom:12px"><b>✗ Rejected.</b> ${esc(w.reject||'')}</div>`:'';
-  const form=mode==='chg'?`<div class="card" style="padding:14px;margin-top:12px"><p class="b" style="margin-bottom:8px">What needs to change?</p><div class="row" style="flex-wrap:wrap;gap:6px">${(isE?WF_E:WF_W).map(([kk,l])=>chip(kk,l)).join('')}${isE?'':SB_OTHER.filter(o=>o!=='Other').map(o=>chip(o,o)).join('')}${chip('Other','Other')}</div><label class="f" style="margin:10px 0 0">Note to the agency ${ch.has('Other')?'(required)':'(optional)'}<textarea id="bnote" rows="2" placeholder="e.g. Contract says AED 1,950">${esc(MS.note||'')}</textarea></label></div>`
-    :mode==='rej'?`<div class="card" style="padding:14px;margin-top:12px"><label class="f">Reason (final, the agency can’t send it again)<select id="bdr">${DECL_REASONS.map(o=>`<option ${MS.dr===o?'selected':''}>${o}</option>`).join('')}</select></label><label class="f" style="margin:0">Note to the agency (required for “Other”)<textarea id="bnote" rows="2">${esc(MS.note||'')}</textarea></label></div>`:'';
-  const foot=st!=='pend'?`<span></span><span class="row" style="gap:8px">${t<ws.length?`<button class="btn" data-act="bTab" data-k="${t+1}">Next →</button>`:`<button class="btn" data-act="close">Close</button>`}</span>`
-    :mode==='chg'?`<span></span><span class="row" style="gap:8px"><button class="btn" data-act="bCancel">Cancel</button><button class="btn d" data-act="bSend">Send back</button></span>`
-    :mode==='rej'?`<span></span><span class="row" style="gap:8px"><button class="btn" data-act="bCancel">Cancel</button><button class="btn d" data-act="bRej" ${cf('Reject this placement?','This is final. The agency can’t send it again.','Reject')}>Reject placement</button></span>`
-    :`<span class="sm mut" style="align-self:center">${!isE&&!eOk?'Approve the employer first.':''}</span><span class="row" style="gap:8px"><button class="btn" data-act="bDo" data-k="chg">Needs changes</button>${isE?'':`<button class="btn" data-act="bDo" data-k="rej">Reject</button>`}<button class="btn p" data-act="bDo" data-k="ok" ${!isE&&!eOk?'disabled':''}>${isE?'Approve employer':'Approve worker'}</button></span>`;
-  return `<div class="mhd"><div><h2>Review batch · ${esc(e.name)}</h2><p class="sm mut">${esc(P_(ws[0].praId).name)} · ${ws.length} worker${ws.length>1?'s':''} · sent ${fmtTs(ws[0].at)}. Check each tab against the contract.</p></div><button class="x" data-act="close">×</button></div>
-  ${bTabs(k,t,'bTab')}
-  <div class="awrev">${bDoc(w,e)}
-   <div><h3 style="margin-bottom:10px">${title}</h3>${resub}${done}${isE?bEmpRows(e):bWRows(w)}${st==='pend'?form:''}</div></div>
-  <div class="mft wbar" style="justify-content:space-between">${foot}</div>`}
-function bNext(k){const ws=bWs(k);if(bEmpSt(k)==='pend')return 0;const i=ws.findIndex(w=>bWSt(w)==='pend'&&!false);return i>=0?i+1:MS.tab}
-function bfSave(){if(!MS.f)return;for(const id in MS.f){['name','psn','passport','dob','position','salary','payday','benef','start','end','email'].forEach(kk=>{const el=document.getElementById('fx_'+id+'_'+kk);if(el)MS.f[id][kk]=el.value})}const ef=MS.ef;['name','type','regId','rep','address','contact','email'].forEach(kk=>{const el=document.getElementById('fe_'+kk);if(el)ef[kk]=el.value})}
-function bFixModal(){const k=MS.k,bf=S.bfix[k]||{},ws=bWs(k),e=E_(ws[0].employerId),t=MS.tab,isE=t===0,w=isE?ws[0]:ws[t-1],er=MS.err||{},st=isE?bEmpSt(k):bWSt(w),ef=MS.ef;
-  const mark=on=>on?` style="border-color:var(--red);box-shadow:0 0 0 2px rgba(220,38,38,.15)"`:'',tag='<span class="sm b" style="color:var(--red)">Naya marked this</span>';
-  const efk=bf.emp?.keys||[],efld=(kk,l,ty='text')=>`<label class="f">${l}<input id="fe_${kk}" type="${ty}" value="${esc(ef[kk]??'')}"${mark(efk.includes('e_'+kk))}>${efk.includes('e_'+kk)?tag:''}${er['e_'+kk]?`<span class="sm" style="color:var(--red)">${esc(er['e_'+kk])}</span>`:''}</label>`;
-  const f=MS.f[w.id],FL=w.flags||{},fl=(kk,l,ty='text')=>{const fk=kk==='start'||kk==='end'?'contract':kk,on=FL[fk]!==undefined;return `<label class="f">${l}<input id="fx_${w.id}_${kk}" type="${ty}" value="${esc(f?.[kk]??'')}"${mark(on)}>${on&&kk!=='end'?tag:''}${er[w.id+'_'+kk]?`<span class="sm" style="color:var(--red)">${esc(er[w.id+'_'+kk])}</span>`:''}</label>`};
-  const body=isE?(st==='chg'?`<div class="note r" style="margin-bottom:12px"><b>Naya’s reason:</b> ${esc(bf.emp.reason)}</div><div class="fg">${efld('name','Registered legal name')}<label class="f">Employer type<select id="fe_type">${['Corporate','Household'].map(o=>`<option ${ef.type===o?'selected':''}>${o}</option>`).join('')}</select></label>${efld('regId','Registered ID')}${efld('rep','Authorized representative')}${efld('address','Business address')}${efld('contact','Contact')}${efld('email','Employer signup email','email')}</div>`
-      :(st==='ok'?`<div class="note g" style="margin-bottom:12px"><b>✓ Approved by Naya.</b> No changes needed.</div>`:`<div class="note" style="margin-bottom:12px">Waiting for Naya to check.</div>`)+bEmpRows(e))
-    :(st==='chg'?`<div class="note r" style="margin-bottom:12px"><b>Naya’s reason:</b> ${esc(w.reject||'')}</div><div class="fg">${fl('name','Full name')}${fl('psn','PhilSys number')}${fl('passport','Passport number')}${fl('position','Position')}${fl('salary','Monthly base salary','number')}${fl('payday','Payday (day of month)','number')}${fl('dob','Date of birth','date')}${fl('benef','Beneficiary')}${fl('start','Contract start','date')}${fl('end','Contract end','date')}${fl('email','Worker signup email','email')}</div>`
-      :(st==='ok'?`<div class="note g" style="margin-bottom:12px"><b>✓ Approved by Naya.</b></div>`:st==='rej'?`<div class="note r" style="margin-bottom:12px"><b>✗ Rejected.</b> ${esc(w.reject||'')}</div>`:`<div class="note" style="margin-bottom:12px">${bEmpSt(k)==='chg'?'No changes needed. Naya approves this worker after the employer is fixed.':'Waiting for Naya to check.'}</div>`)+bWRows(w));
-  const ov=st==='chg'&&!isE&&f?{name:f.name,dob:f.dob,psn:f.psn,passport:f.passport,position:f.position,start:f.start,end:f.end,salary:f.salary,payday:f.payday,benef:f.benef||'—'}:null;
-  const de=isE&&st==='chg'?{...e,...ef}:e;
-  const n=(bf.emp?1:0)+ws.filter(x=>x.docStatus==='rejected').length;
-  return `<div class="mhd"><div><h2>Fix batch · ${esc(e.name)}</h2><p class="sm mut">Fix the tabs marked ✗, then send them again. Ticked tabs don’t need changes.</p></div><button class="x" data-act="close">×</button></div>
-  ${bTabs(k,t,'bfTab')}
-  <div class="awrev">${bDoc(w,de,ov)}<div><h3 style="margin-bottom:10px">${isE?`Employer <span class="sm mut" style="font-weight:600">· shared by all ${ws.length} workers</span>`:`${esc(w.name)} <span class="sm mut" style="font-weight:600">· worker ${t} of ${ws.length}</span>`}</h3>${body}</div></div>
-  <div class="mft wbar"><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="bfSend" ${cf('Send to Naya again?',`${n} fix${n>1?'es':''} go${n>1?'':'es'} back to Naya. Naya re-checks only these.`,'Send again')}>Send again · ${n} fix${n>1?'es':''}</button></div>`}
 function wDeclModal(){const w=W_(MS.id);return `<div class="mhd"><div><h2>Reject placement · ${esc(w.name)}</h2><p class="sm mut">Use this only when the placement can’t be fixed. The agency can’t send it again.</p></div><button class="x" data-act="close">×</button></div>
   <label class="f">Reason<select id="dr">${DECL_REASONS.map(r=>`<option>${r}</option>`).join('')}</select></label><label class="f">Note to the agency (required for “Other”)<textarea id="drn" placeholder="Why is it rejected?"></textarea></label>
   <div class="mft"><button class="btn" data-act="wDeclBack" data-id="${w.id}">Back</button><button class="btn d" data-act="wDeclSend" ${cf('Reject this placement?',w.name+'’s placement will be rejected. The agency can’t send it again.','Reject',1)}>Reject placement</button></div>`}
@@ -2069,7 +2014,7 @@ const A={
     const n=MS.ws.length;
     notify('admin',`${P_(S.praId).name} sent ${n} placement${n>1?'s':''} for ${e.name} — Pending Admin Approval`);modal=null;MS={};toast(`${n} placement${n>1?'s':''} sent · Pending Admin Approval`)},
   worker:d=>{openM(workerModal,{id:d.id,wide:1,wf:MS.wf});return false},
-  resubmit:d=>{const w=W_(d.id),k0=wvBatch(w);if(w.docStatus==='rejected'||S.bfix[k0]?.emp){const k=k0,ws=bWs(k).filter(x=>x.docStatus==='rejected'),e=E_(w.employerId),all=bWs(k);openM(bFixModal,{k,tab:d.t!==undefined?+d.t:(S.bfix[k]?.emp?0:all.indexOf(w)+1),wide:1,f:Object.fromEntries(ws.map(x=>[x.id,{name:x.name,psn:x.psn,passport:x.passport,dob:x.dob,position:x.position,salary:x.salary,payday:x.payday,benef:x.benef||'',start:x.start,end:x.end,email:x.signupEmail||''}])),ef:{name:e.name,type:e.type,regId:e.regId,rep:e.rep,address:e.address,contact:e.contact,email:e.email}});return false}if(false){openM(wFixModal,{id:w.id,wide:1,files:{},f:{name:w.name,psn:w.psn,passport:w.passport,dob:w.dob,position:w.position,salary:w.salary,payday:w.payday,benef:w.benef||'',start:w.start,end:w.end,email:w.signupEmail||''},ef:(e=>({name:e.name,type:e.type,regId:e.regId,rep:e.rep,address:e.address,contact:e.contact,email:e.email}))(E_(w.employerId))});return false}w.shield='none';w.reject=null;modal=null;toast('Ready to apply for Naya Shield again')},
+  resubmit:d=>{const w=W_(d.id);if(w.docStatus==='rejected'){openM(wFixModal,{id:w.id,wide:1,files:{},f:{name:w.name,psn:w.psn,passport:w.passport,dob:w.dob,position:w.position,salary:w.salary,payday:w.payday,benef:w.benef||'',start:w.start,end:w.end,email:w.signupEmail||''},ef:(e=>({name:e.name,type:e.type,regId:e.regId,rep:e.rep,address:e.address,contact:e.contact,email:e.email}))(E_(w.employerId))});return false}w.shield='none';w.reject=null;modal=null;toast('Ready to apply for Naya Shield again')},
   resubSend:()=>{const w=W_(MS.id);w.docStatus='pending';w.at=nowTs();w.addedOn=S.date;w.reject=null;w.escAt=null;notify('admin',`${P_(w.praId).name} resubmitted ${w.name}'s documents`);modal=null;MS={};toast('Resubmitted to Naya')},
   // PRA insurance
   insProv:d=>{S.ins={provider:d.k,plan:S.ins.plan,sel:[]}},
@@ -2150,32 +2095,6 @@ const A={
   wv:d=>{MS.wv=d.k},
   wview:d=>{openM(wModal,{id:d.id,wide:1});return false},
   demoSignup:d=>{const w=W_(d.id);if(d.k==='w'){S.users[w.signupEmail.toLowerCase()]={pass:'demo1234',wid:w.id,kyc:false,phones:[{n:'+63 917 555 0'+String(100+Math.floor(Math.random()*800)),v:false,main:true}]}}else{E_(w.employerId).pendingSignup=false}toast('Demo: signed up')},
-  bReview:d=>{openM(bModal,{k:d.k,tab:d.t!==undefined?+d.t:bNext(d.k),mode:null,ch:new Set(),note:'',dr:DECL_REASONS[0],wide:1});return false},
-  bTab:d=>{MS.tab=+d.k;MS.mode=null;MS.ch=new Set();MS.note=''},
-  bCancel:()=>{MS.mode=null;MS.ch=new Set();MS.note=''},
-  bChip:d=>{const n=document.getElementById('bnote');if(n)MS.note=n.value;MS.ch.has(d.k)?MS.ch.delete(d.k):MS.ch.add(d.k)},
-  bDo:d=>{const k=MS.k,ws=bWs(k),e=E_(ws[0].employerId);
-    if(d.k!=='ok'){MS.mode=d.k;return}
-    if(MS.tab===0){e.confirmedOn=S.date;if(e.pendingCo&&!e.regId){Object.assign(e,e.pendingCo);delete e.pendingCo}delete S.bfix[k];notify('pra:'+ws[0].praId,`Naya approved the employer details for ${e.name}.`);toast('Employer approved')}
-    else{decideW(ws[MS.tab-1],'approved');toast('Worker approved')}
-    MS.tab=bNext(k)},
-  bSend:()=>{const k=MS.k,ws=bWs(k),e=E_(ws[0].employerId),n=document.getElementById('bnote');if(n)MS.note=n.value;
-    if(!MS.ch.size){toast('Choose what needs to change');return false}if(MS.ch.has('Other')&&!MS.note.trim()){toast('Add a note for the agency');return false}
-    const rs=chipReason(MS.ch,MS.note||'');
-    if(MS.tab===0){S.bfix[k]={emp:{reason:rs,keys:[...MS.ch].filter(x=>x.startsWith('e_'))}};notify('pra:'+ws[0].praId,`Employer details for ${e.name} need changes — ${rs}`)}
-    else{const w=ws[MS.tab-1];decideW(w,'rejected',rs);w.flags=Object.fromEntries(WF_W.filter(([kk])=>MS.ch.has(kk)).map(([kk])=>[kk,'']))}
-    toast('Sent back to the agency');MS.mode=null;MS.ch=new Set();MS.note='';MS.tab=bNext(k)},
-  bRej:()=>{const k=MS.k,w=bWs(k)[MS.tab-1],n=document.getElementById('bnote'),dr=document.getElementById('bdr');MS.note=n?n.value:'';MS.dr=dr?dr.value:MS.dr;
-    if(MS.dr==='Other'&&!MS.note.trim()){toast('Add a note for the agency');return false}
-    decideW(w,'declined',MS.dr==='Other'?MS.note.trim():(MS.note.trim()?MS.dr+' — '+MS.note.trim():MS.dr));toast('Placement rejected');MS.mode=null;MS.note='';MS.tab=bNext(k)},
-  bfTab:d=>{bfSave();MS.tab=+d.k},
-  bfSend:()=>{bfSave();const k=MS.k,bf=S.bfix[k]||{},ws=bWs(k),fixW=ws.filter(w=>w.docStatus==='rejected'),e=E_(ws[0].employerId),er={};
-    for(const w of fixW){const f=MS.f[w.id];['name','psn','passport','dob','position','salary','payday','start','end','email'].forEach(kk=>{if(!String(f[kk]??'').trim())er[w.id+'_'+kk]='Required'});if(f.email&&!EMAIL_OK(f.email))er[w.id+'_email']='Enter a valid email';if(f.payday&&!(+f.payday>=1&&+f.payday<=31))er[w.id+'_payday']='Payday must be 1–31'}
-    if(bf.emp){const ef=MS.ef;['name','regId','rep','address','contact','email'].forEach(kk=>{if(!String(ef[kk]??'').trim())er['e_'+kk]='Required'});if(ef.email&&!EMAIL_OK(ef.email))er.e_email='Enter a valid email'}
-    if(Object.keys(er).length){MS.err=er;const fk=Object.keys(er)[0];MS.tab=fk.startsWith('e_')?0:ws.findIndex(w=>fk.startsWith(w.id+'_'))+1;toast('Fix the highlighted fields first');return false}
-    for(const w of fixW){const f=MS.f[w.id];Object.assign(w,{name:f.name,psn:f.psn,passport:f.passport,dob:f.dob,position:f.position,salary:+f.salary,payday:+f.payday,benef:f.benef,start:f.start,end:f.end,signupEmail:f.email.trim()});w.oldReason=w.reject;w.resub=true;w.flags=null;w.reject=null;w.docStatus='pending';w.at=nowTs()}
-    if(bf.emp){const ef=MS.ef;Object.assign(e,{name:ef.name,type:ef.type,regId:ef.regId,rep:ef.rep,address:ef.address,contact:ef.contact,email:ef.email.trim()});S.bfix[k]={empResub:true,empOld:bf.emp.reason}}
-    notify('admin',`${P_(ws[0].praId).name} resubmitted the ${e.name} batch`);modal=null;MS={};toast('Sent to Naya again')},
   wDecline:d=>{openM(wDeclModal,{id:d.id});return false},
   wDeclBack:d=>{openM(wModal,{id:d.id,wide:1});return false},
   wDeclSend:()=>{const w=W_(MS.id),r=val('dr')||DECL_REASONS[0],note=val('drn').trim();if(r==='Other'&&!note){toast('Add a note for the agency');return false}
@@ -2187,15 +2106,24 @@ const A={
     if(Object.keys(er).length){MS.err=er;toast('Fix the highlighted fields first');return false}
     if(!lock)Object.assign(e,{name:ef.name,type:ef.type,regId:ef.regId,rep:ef.rep,address:ef.address,contact:ef.contact,email:ef.email.trim()});
     Object.assign(w,{name:f.name,psn:f.psn,passport:f.passport,dob:f.dob,position:f.position,salary:+f.salary,payday:+f.payday,benef:f.benef,start:f.start,end:f.end,signupEmail:f.email.trim()});if(MS.files?.contract)w.docs=[MS.files.contract];
-    w.oldReason=w.reject;w.resub=true;w.flags=null;w.docStatus='pending';w.at=nowTs();w.reject=null;w.escAt=null;notify('admin',`${P_(w.praId).name} resubmitted ${w.name}'s placement`);modal=null;MS={};toast('Sent to Naya again')},
+    w.oldReason=w.reject;w.resub=true;w.flags=null;w.docStatus='pending';w.at=nowTs();w.reject=null;w.escAt=null;let more=0;
+    if(!lock){const eFix=k=>k.startsWith('e_'),ERX=/Employer details don’t match the contract — [^·]*(· Contract says [A-Z]{2}-\d+)?/;
+      S.workers.filter(x=>x.id!==w.id&&x.employerId===e.id&&x.docStatus==='rejected'&&Object.keys(x.flags||{}).some(eFix)).forEach(x=>{
+        const wk=Object.keys(x.flags).filter(k=>!eFix(k));
+        if(!wk.length){x.oldReason=x.reject;x.resub=true;x.flags=null;x.docStatus='pending';x.at=nowTs();x.reject=null;more++}
+        else{x.flags=Object.fromEntries(wk.map(k=>[k,x.flags[k]]));x.reject=(x.reject||'').replace(ERX,'').replace(/\s*·\s*·\s*/g,' · ').replace(/^\s*·\s*|\s*·\s*$/g,'')}})}
+    notify('admin',`${P_(w.praId).name} resubmitted ${w.name}'s placement`+(more?` and ${more} more with ${e.name}`:''));modal=null;MS={};toast('Sent to Naya again'+(more?` · ${more+1} placements updated`:''))},
   dTab:d=>{MS.dt=d.k},
   chip:d=>{const n=document.getElementById('wrn');if(n)MS.note=n.value;MS.ch=MS.ch||new Set();MS.ch.has(d.k)?MS.ch.delete(d.k):MS.ch.add(d.k)},
   sbOpen:()=>{MS.sb=1;MS.ch=MS.ch||new Set()},sbClose:()=>{MS.sb=0},
   wDecide:d=>{const w=W_(d.id),e=E_(w.employerId);let rs='';
     if(d.k==='rejected'){const ch=MS.ch||new Set(),note=val('wrn');if(!ch.size){toast('Choose what needs to change');return false}if(ch.has('Other')&&!note.trim()){toast('Add a note for the agency');return false}rs=chipReason(ch,note);w.flags=Object.fromEntries([...WF_W,...WF_E].filter(([k])=>ch.has(k)).map(([k])=>[k,'']))}
     if(d.k==='approved'&&!empConfOn(e))e.confirmedOn=S.date;
-    modal=null;MS={};decideW(w,d.k,rs);
-    toast(d.k==='approved'?`${w.name} approved`:`${w.name} sent back · Needs Changes`)},
+    modal=null;const ch=MS.ch||new Set(),note=val('wrn')||'';MS={};decideW(w,d.k,rs);let more=0;
+    if(d.k==='rejected'&&WF_E.some(([k])=>ch.has(k))){const ek=new Set([...ch].filter(k=>k.startsWith('e_'))),ers=chipReason(ek,'');
+      S.workers.filter(x=>x.id!==w.id&&x.employerId===e.id&&x.docStatus==='pending').forEach(x=>{x.docStatus='rejected';x.decidedAt=nowTs();x.resub=false;x.reject=ers;x.flags=Object.fromEntries([...ek].map(k=>[k,'']));more++});
+      if(more)notify('pra:'+w.praId,`${more} more placement${more>1?'s':''} with ${e.name} need changes — ${ers}`)}
+    toast(d.k==='approved'?`${w.name} approved`:`${w.name} sent back · Needs Changes`+(more?` · ${more} more with this employer`:''))},
   wvSel:(d,el)=>{el.checked?WVSEL.add(d.id):WVSEL.delete(d.id)},
   wvSelG:(d,el)=>{S.workers.filter(w=>w.docStatus==='pending'&&wvBatch(w)===d.k).forEach(w=>el.checked?WVSEL.add(w.id):WVSEL.delete(w.id))},
   wvAppSel:()=>{const ws=[...WVSEL].map(W_);ws.forEach(w=>decideW(w,'approved'));toast(`${ws.length} placement${ws.length>1?'s':''} approved`)},
@@ -2339,7 +2267,7 @@ document.addEventListener('input',e=>{
   const tg=e.target;if(tg.dataset&&(tg.dataset.w||tg.dataset.e)&&modal===addWorkerModal&&MS.step===3){const o=awCard(),k=tg.dataset.w||tg.dataset.e;o[k]=tg.value;o._t=o._t||{};o._t[k]=1;if(o._ok){o._ok=false;const pl=document.querySelector('.awrev h3 .pill');if(pl)pl.remove()}
     awCheck();return}
   if(e.target.dataset&&e.target.dataset.sl!==undefined&&e.target.tagName==='INPUT'){slipField(e.target,false);return}
-  if(e.target.id==='wq'){const q=e.target.value.toLowerCase();document.querySelectorAll('tr[data-s],.card[data-s]').forEach(r=>r.style.display=r.dataset.s.includes(q)?'':'none')}
+  if(e.target.id==='wq'){const q=e.target.value.toLowerCase();document.querySelectorAll('tr[data-s]').forEach(r=>r.style.display=r.dataset.s.includes(q)?'':'none')}
   if(e.target.type==='range'&&e.target.dataset.act)A[e.target.dataset.act](e.target.dataset,e.target,e);
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(pend)closeConfirm();else if(modal)closeM()}});
