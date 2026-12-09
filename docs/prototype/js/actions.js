@@ -9,7 +9,7 @@ const A={
   go:d=>{const g=GUIDE[+d.i];S.role=g[2];
     if(g[2]==='pra'){if(g[4]==='signup'){S.praId=null;S.praAuth={stage:'welcome'}}else if(!S.praId||P_(S.praId).status!=='approved'){S.praId=S.lastPra&&P_(S.lastPra).status==='approved'?S.lastPra:'P1'}S.tab.pra=g[3]}
     if(g[2]==='worker'){if(g[3]==='salary'&&S.appS.stage==='home')S.appS.tab='salary';else if(S.appS.stage==='home')S.appS.tab='home'}
-    if(g[2]==='employer'){if(g[4]==='signup'){S.employerId=null;S.empAuth={stage:'welcome'}}else if(!EMP_ACCTS().some(x=>x.id===S.employerId))S.employerId='E1'}
+    if(g[2]==='employer'){if(g[4]==='signup'){S.employerId=null;S.empAuth={stage:'welcome'}}else if(!EMP_ACCTS().some(x=>x.id===S.employerId))S.employerId='E2'}
     if(g[2]!=='pra'&&g[2]!=='worker')S.tab[g[2]]=g[3]; if(g[5]){const[k,v]=g[5].split(':');S.sub=S.sub||{};S.sub[k]=v} modal=null},
   adv:d=>{S.date=d.k==='pay'?nextPayday():addDays(S.date,+d.k);engine();toast('Demo date: '+fmt(S.date))},
   reset:()=>{S=seed();S.role=PAGE_ROLE;MS={};modal=null;toast('Demo reset')},
@@ -377,5 +377,21 @@ Object.assign(A,{
     MS.err=e;if(Object.keys(e).length)return;const r={c:f.c,flow:f.flow,pct:f.flow==='split'?+f.pct:null,status:f.status};
     if(MS.i==null)salRules().push(r);else salRules()[MS.i]=r;closeM();toast('Salary rule saved for '+r.c+'.');return false}
 });
+
+/* Salary, Part 2: Employer records the amount paid to the worker (Sprint 3) */
+Object.assign(A,{
+  cashRec:d=>{const c=S.cycles.find(x=>x.id===d.id);openM(cashRecModal,{id:c.id,f:{amt:c.cashDue,on:S.date,method:'Bank transfer'},files:{}});return false},
+  cashRecSave:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),f=MS.f;f.amt=val('cra');f.on=val('crd');f.method=val('crm');const e={},a=+f.amt;
+    if(!(a>0)||a>c.cashDue)e.amt=`Enter an amount from 0.01 to ${mw(w,c.cashDue)}.`;
+    if(!f.on)e.on='Choose the date you paid.';else if(f.on>S.date)e.on='The date can’t be in the future.';
+    if(!(MS.files||{}).rcpt)e.file='Upload the receipt or bank slip.';
+    MS.err=e;if(Object.keys(e).length)return;
+    c.cashRec={amt:r2(a),on:f.on,method:f.method,file:MS.files.rcpt,at:nowTs()};
+    notify('worker:'+w.id,`Your employer recorded ${mw(w,a)} paid to you on ${fmt(f.on)}. Check the receipt and confirm in the app.`);
+    closeM();toast(`Salary recorded. Waiting for ${w.name} to confirm.`);return false}
+});
+
+/* keep what the user typed in the Record salary popup when it redraws (e.g. after a file upload) */
+['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const k={cra:'amt',crd:'on',crm:'method'}[e.target.id];if(k&&MS.f)MS.f[k]=e.target.value}));
 
 engine();render();

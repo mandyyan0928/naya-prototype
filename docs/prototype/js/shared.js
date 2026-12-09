@@ -1,4 +1,5 @@
 /* Naya PH prototype — helpers and screens used by more than one portal. */
+const val=id=>document.getElementById(id)?.value??'';
 const PH_OK=n=>{const d=String(n||'').replace(/\D/g,'');return d.length>=7&&d.length<=12};
 
 function phoneField(idc,idn,cur){const m=String(cur||'').match(/^(\+\d+)\s*(.*)$/)||[],cc=m[1]||'+63',num=m[2]||'';
@@ -194,7 +195,7 @@ const remDays=(w,from)=>Math.max(0,daysBetween(from,w.pEnd)+1);
 
 
 /* ---------- Salary rules by work country (NAYA-159). Naya Admin sets them; every portal reads them. ---------- */
-const SAL_RULES=[{c:'Singapore',flow:'full',pct:null,status:'active'},{c:'Saudi Arabia',flow:'split',pct:10,status:'pending'},{c:'UAE',flow:'split',pct:10,status:'pending'},{c:'Qatar',flow:'split',pct:10,status:'pending'}];
+const SAL_RULES=[{c:'Singapore',flow:'split',pct:10,status:'active'},{c:'Saudi Arabia',flow:'split',pct:10,status:'pending'},{c:'UAE',flow:'split',pct:10,status:'pending'},{c:'Qatar',flow:'split',pct:10,status:'pending'}];
 const SR_COUNTRIES=['Singapore','Saudi Arabia','UAE','Qatar','Hong Kong','Kuwait','Taiwan'];
 const salRules=()=>S.salRules=S.salRules||SAL_RULES.map(r=>({...r}));
 const salRuleOf=c=>salRules().find(r=>r.c===c);
