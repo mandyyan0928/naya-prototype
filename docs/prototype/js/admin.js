@@ -1,6 +1,6 @@
 /* Naya PH prototype — Naya Admin portal. */
 function adminView(){
-  const v={overview:admOverview,agencies:admAgencies,wverify:admWorkers,cases:admCases,collections:admColl,policies:admPolicies,recon:admRecon,comm:admComm,compliance:admCompliance,partners:admPartners}[tab()]();
+  const v={overview:admOverview,agencies:admAgencies,wverify:admWorkers,salrules:admSalRules,cases:admCases,collections:admColl,policies:admPolicies,recon:admRecon,comm:admComm,compliance:admCompliance,partners:admPartners}[tab()]();
   return portal('admin','Naya Admin','Operations, claims & collections',v,'<p class="mut">ops@naya.ph</p>');
 }
 function admOverview(){
@@ -214,3 +214,19 @@ function admPartners(){
 /* =========================================================
    INSURER
    ========================================================= */
+
+/* ---------- Salary rules (NAYA-159) ---------- */
+function admSalRules(){const rs=salRules();
+  return head('Salary rules','How salary is paid in each work country. Every placement follows the rule of its work country.',`<button class="btn p" data-act="srEdit">Add country</button>`)+
+  tbl(['Work country','Flow','Split %','Status',''],rs.map((r,i)=>`<tr class="click" data-act="srEdit" data-i="${i}"><td><b>${esc(r.c)}</b></td><td>${flowName(r)}<br><span class="sm mut">${flowDesc(r)}</span></td><td>${r.flow==='split'?r.pct+'%':'—'}</td><td>${r.status==='active'?pill('Active','green'):pill('Pending','amber')}</td><td class="r">›</td></tr>`),'No countries yet. Add a country to set its salary flow.');
+}
+function srModal(){const f=MS.f,e=MS.err||{},nw=MS.i==null,used=salRules().map(r=>r.c),opts=SR_COUNTRIES.filter(c=>!used.includes(c));
+  return `<div class="mhd"><div><h2>${nw?'Add country':'Salary rule · '+esc(f.c)}</h2><p class="sm mut">Every placement in this work country follows this rule.</p></div><button class="x" data-act="close">×</button></div>
+  ${nw?`<label class="f">Work country<select id="src"><option value="">Choose a country</option>${opts.map(c=>`<option ${f.c===c?'selected':''}>${c}</option>`).join('')}</select>${e.c?`<span class="ferr">${e.c}</span>`:''}</label>`:''}
+  <label class="f">Salary flow<select id="srf" data-act="srFlow"><option value="full" ${f.flow==='full'?'selected':''}>Full salary</option><option value="split" ${f.flow==='split'?'selected':''}>Split salary</option></select></label>
+  <p class="sm mut" style="margin:-6px 0 14px">${f.flow==='split'?'Employer sends part of the salary home through Naya and pays the rest to the worker with a receipt.':flowDesc({flow:'full'})}</p>
+  ${f.flow==='split'?`<label class="f">Split % sent home through Naya<input id="srp" type="number" min="1" max="99" value="${esc(f.pct)}">${e.pct?`<span class="ferr">${e.pct}</span>`:''}</label>`:''}
+  <label class="f">Status<select id="srs"><option value="active" ${f.status==='active'?'selected':''}>Active</option><option value="pending" ${f.status==='pending'?'selected':''}>Pending</option></select></label>
+  <p class="sm mut" style="margin:-6px 0 0">Active: used for salary. Pending: not approved yet.</p>
+  <div class="mft"><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="srSave">Save</button></div>`;
+}

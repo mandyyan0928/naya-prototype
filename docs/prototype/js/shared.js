@@ -192,3 +192,11 @@ const r2=n=>Math.round(n*100)/100;
 
 const remDays=(w,from)=>Math.max(0,daysBetween(from,w.pEnd)+1);
 
+
+/* ---------- Salary rules by work country (NAYA-159). Naya Admin sets them; every portal reads them. ---------- */
+const SAL_RULES=[{c:'Singapore',flow:'full',pct:null,status:'active'},{c:'Saudi Arabia',flow:'split',pct:10,status:'pending'},{c:'UAE',flow:'split',pct:10,status:'pending'},{c:'Qatar',flow:'split',pct:10,status:'pending'}];
+const SR_COUNTRIES=['Singapore','Saudi Arabia','UAE','Qatar','Hong Kong','Kuwait','Taiwan'];
+const salRules=()=>S.salRules=S.salRules||SAL_RULES.map(r=>({...r}));
+const salRuleOf=c=>salRules().find(r=>r.c===c);
+const flowName=r=>r.flow==='split'?'Split salary':'Full salary';
+const flowDesc=r=>r.flow==='split'?`Employer sends ${r.pct}% home through Naya and pays ${100-r.pct}% to the worker with a receipt.`:'Employer pays 100% to the worker. The worker sends money home.';

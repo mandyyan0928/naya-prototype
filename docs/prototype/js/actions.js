@@ -366,7 +366,16 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(pend)closeConfirm();else if(modal)closeM()}});
 {const _r=render;render=function(){_r();if(typeof awCheck==='function')awCheck()}}
-engine();render();
 /* keep pages in step: another open portal page changed the demo */
 addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue||modal)return;try{S=JSON.parse(e.newValue);S.role=PAGE_ROLE;noSave=true;render()}catch(_){}});
+/* Salary rules (NAYA-159) */
+const srKeep=()=>{const f=MS.f;if(MS.i==null)f.c=val('src');if(document.getElementById('srp'))f.pct=val('srp');f.status=val('srs')||f.status};
+Object.assign(A,{
+  srEdit:d=>{const rs=salRules(),i=d.i===undefined?null:+d.i;openM(srModal,{i,f:i==null?{c:'',flow:'full',pct:10,status:'pending'}:{...rs[i],pct:rs[i].pct??10}});return false},
+  srFlow:(d,el)=>{srKeep();MS.f.flow=el.value;MS.err={}},
+  srSave:()=>{srKeep();const f=MS.f,e={};if(MS.i==null&&!f.c)e.c='Choose a country.';if(f.flow==='split'&&!(Number.isInteger(+f.pct)&&+f.pct>=1&&+f.pct<=99))e.pct='Enter a whole number from 1 to 99.';
+    MS.err=e;if(Object.keys(e).length)return;const r={c:f.c,flow:f.flow,pct:f.flow==='split'?+f.pct:null,status:f.status};
+    if(MS.i==null)salRules().push(r);else salRules()[MS.i]=r;closeM();toast('Salary rule saved for '+r.c+'.');return false}
+});
+
 engine();render();

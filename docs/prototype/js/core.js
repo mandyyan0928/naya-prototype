@@ -280,7 +280,7 @@ Object.assign(T.tl,{cr_t:'Nagawa na ang account!',cr_s:'Maligayang pagdating sa 
 /* ---------- shell ---------- */
 const ROLES=[['pra','Agency (PRA)'],['admin','Naya Admin'],['insurer','Insurer'],['remit','Remittance'],['employer','Employer'],['fpa','FPA'],['worker','Worker app']];
 const NAV={pra:[['dashboard','Dashboard'],['workers','Placements'],['insurance','Insurance'],['settlement','Settlement'],['settings','Settings']],
- admin:[['overview','Overview'],['agencies','Agency approvals'],['wverify','Placement review'],['cases','Shield cases'],['collections','Collections'],['policies','Policies & changes'],['recon','Reconciliation'],['comm','Commissions'],['compliance','Compliance register'],['partners','Partners']],
+ admin:[['overview','Overview'],['agencies','Agency approvals'],['wverify','Placement review'],['salrules','Salary rules'],['cases','Shield cases'],['collections','Collections'],['policies','Policies & changes'],['recon','Reconciliation'],['comm','Commissions'],['compliance','Compliance register'],['partners','Partners']],
  insurer:[['dashboard','Dashboard'],['applications','Applications'],['policies','Policies'],['premiums','Premium collections'],['changes','Cancellations & endorsements'],['claims','Claims'],['reports','Daily reports'],['nsettle','Naya commission'],['compliance','Compliance register'],['products','Products']],
  remit:[['dashboard','Dashboard'],['transfers','Transfers'],['nsettle','Naya commission']],
  employer:[['workers','Workers'],['payroll','Payroll'],['methods','Payment methods'],['payslips','Payslips'],['company','Company']],
