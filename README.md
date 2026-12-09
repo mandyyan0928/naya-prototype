@@ -14,8 +14,8 @@ Clickable prototype for Naya PH (all portals in one file).
 
 ## v3 (branch `sprint-3-salary-tracking`, Sprint 3 – Salary Tracking)
 The prototype is split into one page per portal in `docs/prototype/`:
-- `index.html` – portal picker
-- `pra.html`, `admin.html`, `employer.html`, `ofw-app.html`, `insurer.html`, `remit.html`, `fpa.html`
+- `index.html` – PRA portal (the link opens here)
+- `admin.html`, `employer.html`, `ofw-app.html`, `insurer.html`, `remit.html`, `fpa.html`
 - `style.css` – all styles
 - `js/core.js` – demo state, helpers, seed data, engine, page shell
 - `js/shared.js` – helpers and screens used by more than one portal
