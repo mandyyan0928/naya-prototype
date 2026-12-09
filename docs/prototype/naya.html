@@ -1201,11 +1201,10 @@ function wModal(){
   const vals={name:esc(w.name),psn:esc(w.psn),passport:esc(w.passport),dob:df(w.dob),position:esc(w.position),salary:mw(w,w.salary),payday:'Day '+w.payday,contract:df(w.start)+' – '+df(w.end),benef:esc(w.benef||'—'),e_name:esc(e.name),e_type:esc(e.type||'—'),e_regId:esc(e.regId||'—'),e_rep:esc(e.rep||'—'),e_address:esc(e.address||'—'),e_contact:esc(e.contact||'—')};
   const cell=(k,l,wide)=>`<div style="padding:8px 10px;border-bottom:1px solid var(--line,#e5e7eb);${wide?'grid-column:1/-1':''}"><div class="sm mut">${l}</div><div class="b">${vals[k]}</div></div>`;
   const grid=(rows,wide=[])=>`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line,#e5e7eb);border-radius:12px;overflow:hidden">${rows.map(([k,l])=>cell(k,l,wide.includes(k))).join('')}</div>`;
-  const tabs=[['w','Worker',''],['e',conf?'Employer ✓':'Employer · New',conf?'':'color:var(--amber);'],['a','Accounts','']];
+  const tabs=[['w','Worker',''],['e','Employer'+(conf?'':'<span class="newtag">New</span>'),''],['a','Accounts','']];
   const tabBar=`<div class="segc" role="tablist" style="margin-bottom:12px">${tabs.map(([k,l,st])=>`<button role="tab" aria-selected="${tab===k}" class="${tab===k?'on':''}" style="${st}" data-act="dTab" data-k="${k}">${l}</button>`).join('')}</div>`;
   const wTab=grid(WF_W,['contract','benef']);
-  const eTab=(conf?`<div class="note g" style="margin-bottom:10px">Confirmed by Naya Admin on ${fmt(conf)}. No need to check again.</div>`:`<div class="note" style="margin-bottom:10px;background:#fff7e6;border-color:#f5c26b"><b>New employer — check once.</b> Compare with the contract.${MS.ecWarn&&!MS.ecok?'<br><b style="color:var(--red)">Check the employer details first.</b>':''}</div>`)
-    +grid(WF_E,['e_address','e_contact'])+(!conf&&pend?`<button class="btn ${MS.ecok?'p':''}" style="margin-top:12px;width:100%;justify-content:flex-start" data-act="ecTick">${MS.ecok?'☑':'☐'} Employer details match the contract</button>`:'');
+  const eTab=`<p class="sm mut" style="margin:0 0 10px">${conf?`Checked by Naya Admin on ${fmt(conf)}.`:(pend?'First placement with this employer. Approving also confirms these details.':'First placement with this employer.')}</p>`+grid(WF_E,['e_address','e_contact']);
   const aTab=`<div class="awrows">${[['Worker',w.signupEmail,w.docStatus==='approved'?(wSigned(w)?pill('Signed up ✓','green'):pill('Invited · waiting for sign-up','amber')):wAcctPill(w)],['Employer',e.email+(e.regId?' · '+e.regId:''),w.docStatus==='approved'?(e.pendingSignup?pill('Invited · waiting for sign-up','amber'):pill('Signed up ✓','green')):eAcctPill(e)]].map(([k,em,p])=>`<div class="awrow" style="cursor:default"><span class="k">${k}</span><span class="v">${esc(em||'—')}<br>${p}</span></div>`).join('')}</div>`;
   const chip=(k,l)=>`<button class="btn s ${ch.has(k)?'p':''}" style="min-height:34px" data-act="chip" data-k="${esc(k)}" aria-pressed="${ch.has(k)}">${esc(l)}</button>`;
   const sbBox=`<div style="max-height:42vh;overflow:auto;padding:4px 2px 8px"><h3 style="margin-bottom:8px">What needs to change?</h3>
@@ -1213,7 +1212,7 @@ function wModal(){
     ${conf?'':`<p class="sm mut" style="margin:10px 0 6px">Employer</p><div class="row" style="flex-wrap:wrap;gap:6px">${WF_E.map(([k,l])=>chip(k,l)).join('')}</div>`}
     <p class="sm mut" style="margin:10px 0 6px">Other</p><div class="row" style="flex-wrap:wrap;gap:6px">${SB_OTHER.map(o=>chip(o,o)).join('')}</div>
     <label class="f" style="margin:10px 0 0">Note to the agency ${ch.has('Other')?'(required)':'(optional)'}<textarea id="wrn" rows="2" placeholder="e.g. Contract says AED 1,850">${esc(MS.note||'')}</textarea></label></div>`;
-  const approveBtn=!conf&&!MS.ecok?`<button class="btn p" data-act="needEc">Approve placement</button>`:`<button class="btn p" data-act="wDecide" data-id="${w.id}" data-k="approved" ${cf('Approve this placement?',w.name+'’s placement is approved.'+(conf?'':' The employer details are confirmed.')+' Existing accounts are linked now. Missing accounts get an email invite.','Approve')}>Approve placement</button>`;
+  const approveBtn=`<button class="btn p" data-act="wDecide" data-id="${w.id}" data-k="approved" ${cf('Approve this placement?',(conf?'':'This also confirms the employer details for '+e.name+'. ')+w.name+'’s placement is approved. Existing accounts are linked now. Missing accounts get an email invite.','Approve')}>Approve placement</button>`;
   const bar=!pend?`<div class="mft wbar"><button class="btn" data-act="close">Close</button></div>`
    :MS.sb?`<div class="mft wbar" style="flex-direction:column;align-items:stretch">${sbBox}<div class="row" style="justify-content:flex-end;gap:8px"><button class="btn" data-act="sbClose">Cancel</button><button class="btn d" data-act="wDecide" data-id="${w.id}" data-k="rejected" ${ch.size?cf('Send back for changes?',w.name+'’s placement goes back to the agency as Needs Changes.','Send back',1):'disabled'}>Send back${ch.size?' ('+ch.size+')':''}</button></div></div>`
    :`<div class="mft wbar"><button class="btn d" style="margin-right:auto" data-act="wDecline" data-id="${w.id}">Reject</button><button class="btn" data-act="sbOpen">Needs changes</button>${approveBtn}</div>`;
@@ -2111,8 +2110,6 @@ const A={
     Object.assign(w,{name:f.name,psn:f.psn,passport:f.passport,dob:f.dob,position:f.position,salary:+f.salary,payday:+f.payday,benef:f.benef,start:f.start,end:f.end,signupEmail:f.email.trim()});if(MS.files?.contract)w.docs=[MS.files.contract];
     w.oldReason=w.reject;w.resub=true;w.flags=null;w.docStatus='pending';w.at=nowTs();w.reject=null;w.escAt=null;notify('admin',`${P_(w.praId).name} resubmitted ${w.name}'s placement`);modal=null;MS={};toast('Sent to Naya again')},
   dTab:d=>{MS.dt=d.k},
-  ecTick:()=>{MS.ecok=!MS.ecok;MS.ecWarn=0},
-  needEc:()=>{MS.dt='e';MS.ecWarn=1;toast('Check the employer details first')},
   chip:d=>{const n=document.getElementById('wrn');if(n)MS.note=n.value;MS.ch=MS.ch||new Set();MS.ch.has(d.k)?MS.ch.delete(d.k):MS.ch.add(d.k)},
   sbOpen:()=>{MS.sb=1;MS.ch=MS.ch||new Set()},sbClose:()=>{MS.sb=0},
   wDecide:d=>{const w=W_(d.id),e=E_(w.employerId);let rs='';
