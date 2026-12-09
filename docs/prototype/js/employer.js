@@ -1,0 +1,147 @@
+/* Naya PH prototype — Employer portal. */
+function empView(){
+  S.empAuth=S.empAuth||{stage:'welcome'};
+  const e=S.employers.find(x=>x.id===S.employerId&&!x.pendingSignup);
+  if(!e)return empAuth();
+  const v={workers:empWorkers,payroll:empPayroll,methods:empMethods,payslips:empPayslips,company:empCompany}[tab()]();
+  return portal('employer',eName(e),'Employer'+(e.country?' · '+e.country:''),v,`<p class="mut">${esc(e.email)}</p><button class="link" data-act="empLogout" ${cf('Log out?','You will return to the employer sign-in screen.','Log out')}>Log out</button>`);
+}
+const empInvites=()=>[...S.employers.filter(x=>x.pendingSignup&&x.email&&S.workers.some(w=>w.employerId===x.id&&w.docStatus==='approved')).map(x=>[x.email,'Placement approved for '+x.name])];
+function empAuth(){
+  const a=S.empAuth;
+  const wrap=c=>`<div class="auth"><div class="card"><img class="lg" src="${LOGO}" alt="Naya">${c}</div></div>`;
+  const back=(k,l)=>`<p class="sm mut" style="margin-top:12px;text-align:center"><button class="link" data-act="empStage" data-k="${k}">${l}</button></p>`;
+  const errs={email:'Enter a valid email.',taken:'An account already uses this email. Log in instead.',ph:'Enter a valid contact number.',short:'Use at least 8 characters.'};
+  if(a.stage==='invexp')return wrap(`<h1 style="font-size:22px">This invite has expired</h1><p class="mut" style="margin:6px 0 18px">This invite has expired. Sign up with the same email, or ask your agency for a new invite.</p><button class="btn p" style="width:100%" data-act="empInvExpGo">Sign up</button>${back('welcome','Back')}`);
+  if(a.stage==='signup')return wrap(`<h1 style="font-size:22px">Create your employer account</h1><p class="mut" style="margin:6px 0 18px">${a.invited?'You were invited to Naya. Create your account to continue.':'Use your work email. We’ll send a code to confirm it.'}</p>
+    <label class="f">Email<input id="ee" type="email" value="${esc(a.email||'')}" placeholder="name@company.com" autocomplete="email" ${a.invited?'readonly':''}>${a.invited?'<span class="fhint">Your invite was sent to this email. To use a different email, contact Naya Admin.</span>':''}</label>
+    ${phoneField('ecc','eph',a.phone||'+65 ')}
+    <label class="f">Password<input id="ep" type="password" autocomplete="new-password"><span class="fhint">At least 8 characters.</span></label>
+    ${a.err?`<div class="note r" style="margin-bottom:12px">${errs[a.err]}${a.err==='taken'?` <button class="link" data-act="empStage" data-k="login">Log in</button>`:''}</div>`:''}
+    <button class="btn p" style="width:100%" data-act="empSignup">Create account</button>${back('welcome','Back')}`);
+  if(a.stage==='otp')return wrap(`<h1 style="font-size:22px">Check your email</h1><p class="mut" style="margin:6px 0 18px">Enter the 6-digit code we sent to <b>${esc(a.email)}</b>.</p>
+    <label class="f">Verification code<input id="eo" class="otp" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></label>
+    ${a.err?`<div class="note r" style="margin-bottom:12px">Wrong code. Check your email and try again.</div>`:''}
+    <div class="note" style="margin-bottom:14px">Demo: the code is <b>123456</b>. <button class="link" data-act="fillOtp" data-k="eo">Fill it in</button></div>
+    <button class="btn p" style="width:100%" data-act="empOtp">Verify email</button>
+    <p class="sm mut" style="text-align:center;margin-top:12px">Didn’t get the code? <button class="link" data-act="empResend">Resend code</button></p>${back('signup','Back')}`);
+  if(a.stage==='login')return wrap(`<h1 style="font-size:22px">Log in</h1><p class="mut" style="margin:6px 0 18px">Use the email and password you registered with.</p>
+    <label class="f">Email<input id="le3" type="email" value="${esc(a.email||'')}" autocomplete="email"></label>
+    <label class="f">Password<input id="lp3" type="password" autocomplete="current-password"></label>
+    ${a.err?`<div class="note r" style="margin-bottom:12px">Email or password is incorrect.</div>`:''}
+    <button class="btn p" style="width:100%" data-act="empLogin">Log in</button>
+    <p style="text-align:center;margin-top:12px"><button class="link" data-act="empStage" data-k="forgot">Forgot password?</button></p>
+    <div class="note" style="margin-top:16px">Demo accounts, password <b>demo1234</b>:<br>${EMP_ACCTS().map(x=>`<button class="link" data-act="empFillLogin" data-k="${esc(x.email)}">${esc(x.email)}</button>`).join('<br>')}</div>${back('welcome','Back')}`);
+  if(a.stage==='forgot')return wrap(`<h1 style="font-size:22px">Forgot password</h1><p class="mut" style="margin:6px 0 18px">Enter the email you registered with. We will send you a reset link.</p>
+    <label class="f">Email<input id="efe" type="email" value="${esc(a.email||'')}" autocomplete="email"></label>
+    ${a.err?`<div class="note r" style="margin-bottom:12px">No NAYA account uses this email.</div>`:''}
+    <button class="btn p" style="width:100%" data-act="empForgot">Send reset link</button>${back('login','Back to log in')}`);
+  if(a.stage==='esent')return wrap(`<h1 style="font-size:22px">Check your email</h1><p class="mut" style="margin:6px 0 18px">We sent a reset link to <b>${esc(a.email)}</b>. The link works once and expires in 30 minutes.</p>
+    <button class="btn" style="width:100%" data-act="empStage" data-k="ereset">Open reset link (demo)</button>${back('login','Back to log in')}`);
+  if(a.stage==='ereset')return wrap(`<h1 style="font-size:22px">Set a new password</h1><p class="mut" style="margin:6px 0 18px">${esc(a.email)}</p>
+    <label class="f">New password<input id="er1" type="password"></label><label class="f">Confirm new password<input id="er2" type="password"></label>
+    ${a.err?`<div class="note r" style="margin-bottom:12px">${a.err==='short'?'Use at least 8 characters.':'Passwords don’t match.'}</div>`:''}
+    <button class="btn p" style="width:100%" data-act="empReset">Save password</button>`);
+  const inv=empInvites();
+  return wrap(`<h1 style="font-size:24px;text-align:center">Employer portal</h1><p class="mut" style="text-align:center;margin:6px 0 22px">Pay your Filipino workers’ salaries through Naya.</p>
+    <button class="btn p" style="width:100%" data-act="empStage" data-k="login">Log in</button>
+    <button class="btn" style="width:100%;margin-top:10px" data-act="empStage" data-k="signup">Create employer account</button>
+    <div class="note" style="margin-top:16px">Demo: invite emails open this same sign-up page.<br>${inv.length?inv.map(([m,why])=>`<button class="link" data-act="empInvite" data-k="${esc(m)}">Open invite for ${esc(m)}</button> <span class="sm mut">· ${esc(why)}</span>`).join('<br>')+`<br><button class="link" data-act="empInvExp" data-k="${esc(inv[0][0])}">Open an expired invite</button>`:'<span class="sm mut">No invites yet. An invite is sent when Admin approves a placement for a new employer.</span>'}</div>`);
+}
+const remLeft=c=>r2(Math.max(0,c.remitDue-(c.remitSent||0)));
+function dueCell(c){const d=daysBetween(c.due,S.date);return d<=0?`<div class="when soon"><b>${fmt(c.due)}</b><span><i>Due today</i></span></div>`:`<div class="when late"><b>${fmt(c.due)}</b><span><i>Overdue ${d} day${d>1?'s':''}</i></span></div>`}
+const empWs=()=>S.workers.filter(w=>w.employerId===S.employerId&&w.docStatus==='approved');
+function empWorkers(){
+  return head('Workers','Added automatically when an agency’s contract with you is verified.')+
+  tbl(['Worker','Agency','Base salary','Next payday','Salary split'],empWs().map(w=>`<tr><td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(w.position)}</span></td><td>${esc(P_(w.praId).name)}</td><td class="r">${mw(w,w.salary)}</td><td class="nw">${fmt(nextPayFor(w))}</td><td class="sm">${w.app?`${w.app.remitPct}% to PH · ${100-w.app.remitPct}% cash`:'100% to PH (default)'}</td></tr>`),'No workers linked yet. Your agency links your workers to this account when it adds your contract.');
+}
+function empPayroll(){
+  const ids=empWs().map(w=>w.id), cs=S.cycles.filter(c=>ids.includes(c.wid)).sort((a,b)=>b.due.localeCompare(a.due));
+  const due=cs.filter(payable).sort((a,b)=>a.due.localeCompare(b.due)), done=cs.filter(c=>!payable(c)), C=curOf(E_(S.employerId))[0], od=due.filter(c=>c.due<S.date).length;
+  const up=empWs().map(w=>[w,nextPayFor(w)]).filter(x=>x[1]&&x[1]>S.date).sort((a,b)=>a[1].localeCompare(b[1]));
+  const sel=(MS.prl||[]).filter(id=>due.find(c=>c.id===id)), selAmt=sel.reduce((a,id)=>a+remLeft(S.cycles.find(c=>c.id===id)),0);
+  const v=sub('prl','due');
+  const tabs=seg('prl',[['due','Due & overdue',due.length],['up','Coming up'],['hist','History']],'due');
+  if(v==='up')return head('Payroll','Salary is due on the contract payday. Pay through Naya with your local bank or card.')+tabs+tbl(['Worker','Payday','Base salary'],up.map(([w,d])=>`<tr><td>${esc(w.name)}</td><td class="nw">${fmt(d)} · in ${daysBetween(S.date,d)} days</td><td class="r">${mw(w,w.salary)}</td></tr>`),'No upcoming paydays.');
+  if(v==='hist')return head('Payroll','Salary is due on the contract payday. Pay through Naya with your local bank or card.')+tabs+tbl(['Worker','Payday','Sent','Status'],done.map(c=>`<tr class="click" data-act="cycView" data-id="${c.id}"><td>${esc(W_(c.wid).name)}</td><td class="nw">${fmt(c.due)}</td><td class="r">${mw(W_(c.wid),c.remitSent)}</td><td>${cyclePill(c)}</td></tr>`),'No history yet.');
+  return head('Payroll','Salary is due on the contract payday. Pay through Naya with your local bank or card.')+tabs+
+  `<div class="row sp" style="margin-bottom:10px"><p class="sm ${od?'st-r b':'mut'}">${od?`${od} salary payment${od>1?'s are':' is'} overdue. Pay now.`:'Pay each salary on its payday.'}</p><button class="btn p" data-act="payBulk" ${sel.length?'':'disabled'}>Pay selected (${sel.length}) · ${money(C,selAmt)}</button></div>${tbl([`<input type="checkbox" data-act="selPrlAll" ${due.length&&sel.length===due.length?'checked':''} aria-label="Select all">`,'Worker','Payday','Amount due','Action'],due.map(c=>{const w=W_(c.wid),at=c.at||c.due+'T00:00';return `<tr class="${c.due<S.date?'r-late':'r-soon'}"><td><input type="checkbox" data-act="selPrl" data-id="${c.id}" ${sel.includes(c.id)?'checked':''} aria-label="Select ${esc(w.name)}"></td><td><b>${esc(w.name)}</b>${newTag(at)}</td><td>${dueCell(c)}</td><td class="r b">${mw(w,remLeft(c))}${c.remitSent?`<br><span class="sm mut">${mw(w,c.remitSent)} already sent</span>`:''}</td><td><button class="btn s" data-act="payCycle" data-id="${c.id}">Pay</button></td></tr>`}),'Nothing due. Use "Next payday" in the demo bar to move to the next payday.')}`;
+}
+const PTYPE={GCash:'wallet',Maya:'wallet','Online banking':'bank','Credit / debit card':'card'};
+const ETYPE={bank:'bank',card:'card',dd:'dd',paynow:'qr',sadad:'bill'};
+function remitModal(){
+  const ids=MS.ids, cs=ids.map(id=>S.cycles.find(c=>c.id===id)), e=E_(W_(cs[0].wid).employerId), amt=id=>MS.amts[id];
+  const C=curOf(e)[0], Rt=RATE[C], M=n=>money(C,n), peso=(n,r)=>'₱'+Math.round(n/Rt*r).toLocaleString('en-US');
+  const tot=r2(ids.reduce((a,id)=>a+amt(id),0)), pr=MS.prov?R_(MS.prov):null, fees=pr?r2(pr.fee*Rt*ids.length):0, grand=r2(tot+fees);
+  const steps=(MS.single?['Amount']:[]).concat(['Provider','Payment','Done']), cur={amount:0,provider:1,method:2,auth:2,done:3}[MS.step]-(MS.single?0:1);
+  const bar=`<div class="steps">${steps.map((l,i)=>`<span class="${i<cur?'done':i===cur?'on':''}"><i>${i<cur?'✓':i+1}</i>${l}</span>`).join('')}</div>`;
+  const hd=(t,sub)=>`<div class="mhd"><div><h2>${t}</h2><p class="sm mut">${sub}</p></div>${MS.step==='paying'?'':'<button class="x" data-act="close">×</button>'}</div>${bar}`;
+  const sum=`<div class="calc" style="margin-top:14px"><span>Salary to send (${ids.length} worker${ids.length>1?'s':''})</span><span class="r">${M(tot)}</span><span>${pr?esc(pr.name)+' fee':'Transfer fee'}${pr&&ids.length>1?' · '+M(pr.fee*Rt)+' × '+ids.length:''}</span><span class="r">${pr?M(fees):'—'}</span><span class="t">You pay</span><span class="t r">${M(grand)}</span>${pr?`<span class="mut sm">Workers receive</span><span class="r b st-g">${peso(tot,pr.rate)}</span>`:''}</div>`;
+  if(MS.step==='amount'){const c=cs[0],w=W_(c.wid);return hd('Pay '+esc(w.name),`Payday ${fmt(c.due)} · base salary ${M(c.salary)}`)+
+   `<div class="split" style="margin-bottom:14px"><div><span class="sm mut">To PH account · ${c.remitPct}%</span><b>${M(c.remitDue)}</b><span class="sm mut">${esc(payoutOf(w))}</span></div><div><span class="sm mut">Cash part · ${100-c.remitPct}%</span><b>${M(c.cashDue)}</b><span class="sm mut">Pay locally — worker confirms</span></div></div>
+   <label class="f">Amount to send to the Philippines (${C})<input id="ramt" type="number" value="${amt(c.id)}"></label>
+   <div class="note a">Demo: to show Naya Shield, send less than the full amount. <button class="link" data-act="shortPay" data-v="${(c.salary*0.4).toFixed(0)}">Send only 40% of salary</button></div>
+   <div class="mft"><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="doPay">Choose remittance provider</button></div>`}
+  if(MS.step==='provider')return hd('Choose a remittance provider','Compare fees, exchange rates and how fast the money arrives.')+
+   `<div style="display:grid;gap:10px">${PROV.map(p=>`<button class="choice ${MS.prov===p.id?'on':''}" data-act="rprov" data-k="${p.id}" style="padding:14px"><div class="row sp"><div class="row" style="gap:12px">${provLogo(p,44)}<h3>${esc(p.name)}</h3>${pill(p.tag,p.id==='R1'?'blue':p.id==='R2'?'green':'amber')}</div>${MS.prov===p.id?pill('Selected','blue'):''}</div>
+    <p class="sm mut" style="margin-top:2px">${esc(p.blurb)}</p>
+    <div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px;font-size:13px"><div><span class="mut">Fee</span><br><b>${p.fee?M(p.fee*Rt)+' / transfer':'Free'}</b></div><div><span class="mut">Rate</span><br><b>1 ${C} = ₱${(p.rate/Rt).toFixed(2)}</b></div><div><span class="mut">Arrives</span><br><b>${esc(p.eta)}</b></div><div><span class="mut">Workers get</span><br><b>${peso(tot,p.rate)}</b></div></div></button>`).join('')}</div>
+   ${sum}<div class="mft">${MS.single?'<button class="btn" data-act="rstep" data-k="amount">Back</button>':'<button class="btn" data-act="close">Cancel</button>'}<button class="btn p" data-act="rstep" data-k="method" ${MS.prov?'':'disabled'}>Continue to payment</button></div>`;
+  if(MS.step==='method'){const ms=methodsOf(e);return hd('How do you want to pay?',`Pay from ${esc(e.country)} in ${curOf(e)[0]}. ${esc(pr.name)} sends it on to the Philippines.`)+
+   `<div class="grid k2">${ms.map(([k,l,d])=>{const sv=S.pm.find(p=>p.emp===e.id&&p.type===k);return `<button class="choice ${MS.method===l?'on':''}" data-act="rmeth" data-k="${esc(l)}" data-t="${k}" style="padding:14px"><div class="row sp"><b>${esc(l)}</b>${sv?pill('Saved','green'):''}</div><p class="sm mut">${esc(sv?sv.detail:d)}</p></button>`}).join('')}</div>
+   ${cs.some(c=>c.lastFail)?`<div class="note r" style="margin-top:12px">Last payment attempt failed (${esc(cs.find(c=>c.lastFail).lastFail.method)}). Nothing was taken. Try again or pick another method.</div>`:''}
+   ${sum}<p class="sm mut" style="margin-top:10px">Arrives: <b>${esc(pr.eta)}</b> after your payment clears.</p>
+   <div class="mft"><button class="btn" data-act="rstep" data-k="provider">Back</button><button class="btn g" data-act="rpay" ${MS.method?'':'disabled'} ${cf('Confirm salary payment',`Pay ${M(grand)} to ${pr.name} by ${MS.method||''}. You’ll authorise it with your bank on the next screen. ${pr.name} will send ${M(tot)} to ${ids.length} worker${ids.length>1?'s':''} in the Philippines, arriving ${pr.eta.toLowerCase()}.`,'Pay '+M(grand))}>Pay ${M(grand)}</button></div>`}
+  if(MS.step==='auth')return hd('Authorise payment',`You’re paying ${esc(pr.name)} directly. ${esc(pr.name)} sends the salary to the Philippines.`)+authView({merchant:pr.name,amount:M(grand),method:MS.method,banks:BANKS[e.country]||['Your bank'],mobile:'+'+(e.country==='UAE'?'971':e.country==='Singapore'?'65':'966')+' ••• 0192',user:e.name.split(' ')[0].toLowerCase()+'.finance',acct:(e.country==='UAE'?'AE07':e.country==='Saudi Arabia'?'SA44':'SG')+' •••• 0123',holder:e.name,uen:'201912345N'});
+  return hd('Salary sent',`${M(tot)} via ${esc(pr.name)} · paid by ${esc(MS.method)}`)+
+   `<div class="note g" style="margin-bottom:14px">Payment authorised and sent to ${esc(pr.name)}. The salary counts as paid for Naya Shield from now. ${esc(pr.name)} is sending the money now. Expected arrival: ${esc(pr.eta.toLowerCase())}. Your workers are notified in the Naya app.</div>
+   ${tbl(['Worker','Transfer','Amount','Workers receive'],(MS.done||[]).map(tid=>{const x=S.transfers.find(t=>t.id===tid);return `<tr><td>${esc(W_(x.wid).name)}</td><td class="b">${x.id}</td><td class="r">${M(x.amt)}</td><td class="r">${peso(x.amt,x.rate)}</td></tr>`}),'','')}
+   ${sum}<div class="mft"><button class="btn p" data-act="close">Done</button></div>`;
+}
+function cycModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),x=[...S.transfers].reverse().find(t=>t.cid===c.id);
+  const v=verified(c),ok=v>=c.salary;
+  return `<div class="mhd"><div><h2>${esc(w.name)} · ${monName(c.ym)}</h2><p class="sm mut">Payday ${fmt(c.due)}</p></div><button class="x" data-act="close">×</button></div>
+  <div class="keybox ${ok?'green':c.status==='claim'||c.status==='shortfall'?'red':'amber'}"><div class="kl">${ok?'Paid in full':'Paid so far'}</div><div class="kv">${mw(w,v)} <span style="font-size:16px;font-weight:600">of ${mw(w,c.salary)}</span></div><div class="ks">${cyclePill(c)}</div></div>
+  <dl class="dl"><dt>Base salary</dt><dd>${mw(w,c.salary)}</dd><dt>Split</dt><dd>${c.remitPct}% to PH · ${100-c.remitPct}% cash</dd><dt>Sent to PH</dt><dd>${mw(w,c.remitSent)}</dd><dt>Cash confirmed by worker</dt><dd>${c.cashConfirmed==null?'—':mw(w,c.cashConfirmed)}</dd><dt>Status</dt><dd>${cyclePill(c)}</dd>${c.lateDays?`<dt>Paid late</dt><dd>${c.lateDays} days after payday</dd>`:''}${x?`<dt>Transfer</dt><dd>${x.id}</dd><dt>Provider</dt><dd>${provTag(R_(x.prov),22)} <span class="sm mut">fee ${usd(x.fee||0)}</span></dd><dt>Paid by</dt><dd>${esc(x.method)}</dd>`:''}</dl><div class="mft"><button class="btn" data-act="close">Close</button></div>`}
+const SLIP_ITEMS={earn:['Overtime','Housing allowance','Food allowance','Transport allowance','Night differential','Holiday pay','Bonus','Commission','Leave encashment'],ded:['Unpaid leave','Late / undertime','Salary advance repayment','Loan repayment','Accommodation','Uniform','Social insurance contribution','Income tax']};
+const slipTot=(base,lines)=>{const e=lines.filter(l=>l.kind==='earn').reduce((a,l)=>a+(+l.amount||0),0),d=lines.filter(l=>l.kind==='ded').reduce((a,l)=>a+(+l.amount||0),0);return {gross:r2(base+e),earn:r2(e),ded:r2(d),net:r2(base+e-d)}};
+const lblOf=l=>l.item==='__new'?(l.custom||'').trim():l.item;
+function slipDoc(e,w,ym,base,lines){const t=slipTot(base,lines),row=(l,sg)=>`<tr><td>${esc(l.label)}</td><td class="r ${sg==='-'?'st-r':''}">${sg==='-'?'−':''}${mw(w,l.amount)}</td></tr>`;
+  return `<div class="slipdoc"><div class="row sp" style="align-items:flex-start"><div><b style="font-size:16px">${esc(e.name)}</b><p class="sm mut">${esc(e.address)}</p></div><div style="text-align:right"><b>PAYSLIP</b><p class="sm mut">${monName(ym)}</p></div></div>
+  <div class="facts" style="margin:14px 0">${fact('Employee',esc(w.name))}${fact('Position',esc(w.position))}${fact('Pay date',fmt(payIn(ym,w.payday)))}</div>
+  <div class="grid k2" style="gap:16px"><div><p class="subh" style="margin-top:0">Earnings</p><table><tbody><tr><td>Base salary <span class="sm mut">(contract)</span></td><td class="r">${mw(w,base)}</td></tr>${lines.filter(l=>l.kind==='earn').map(l=>row(l,'+')).join('')}<tr class="tot"><td>Gross pay</td><td class="r">${mw(w,t.gross)}</td></tr></tbody></table></div>
+  <div><p class="subh" style="margin-top:0">Deductions</p><table><tbody>${lines.filter(l=>l.kind==='ded').map(l=>row(l,'-')).join('')||'<tr><td class="mut">No deductions</td><td></td></tr>'}<tr class="tot"><td>Total deductions</td><td class="r">−${mw(w,t.ded)}</td></tr></tbody></table></div></div>
+  <div class="keybox green" style="margin:16px 0 0;display:flex;justify-content:space-between;align-items:center"><div><div class="kl">Net pay</div><div class="ks">${mw(w,t.gross)} − ${mw(w,t.ded)}</div></div><div class="kv">${mw(w,t.net)}</div></div></div>`}
+function slipFormModal(){
+  const ws=empWs(), sl=MS.slip, w=W_(sl.wid), e=E_(S.employerId);
+  if(MS.step==='review'){const lines=sl.lines.map(l=>({kind:l.kind,label:lblOf(l),amount:+l.amount})),dup=S.payslips.find(p=>p.wid===w.id&&p.ym===sl.ym);
+    return `<div class="mhd"><div><h2>Review payslip</h2><p class="sm mut">This is what ${esc(w.name)} will see in the Naya app.</p></div><button class="x" data-act="close">×</button></div>
+    <div class="steps"><span class="done"><i>✓</i>Build</span><span class="on"><i>2</i>Review and issue</span></div>
+    ${dup?`<div class="note a" style="margin-bottom:12px">A payslip for ${monName(sl.ym)} was already issued on ${fmt(dup.sent)}. Issuing this one sends a corrected payslip.</div>`:''}
+    ${slipDoc(e,w,sl.ym,w.salary,lines)}
+    <p class="sm mut" style="margin-top:10px">Payslips are for the worker’s records. Naya Shield only checks the contract base salary of ${mw(w,w.salary)}.</p>
+    <div class="mft"><button class="btn" data-act="slipBack">Back to edit</button><button class="btn p" data-act="sendSlip" ${cf('Issue this payslip?',`${w.name} will receive the ${monName(sl.ym)} payslip in the Naya app. Net pay ${mw(w,slipTot(w.salary,lines).net)}.`,'Issue payslip')}>Issue payslip</button></div>`}
+  const t=slipTot(w.salary,sl.lines);
+  const line=(l,i)=>{const opts=SLIP_ITEMS[l.kind];return `<div class="sline ${l.kind}"><span class="pill ${l.kind==='earn'?'green':'red'}">${l.kind==='earn'?'Add':'Deduct'}</span>
+    <select class="inp" data-sl="${i}" data-f="item" aria-label="Item">${opts.map(o=>`<option ${l.item===o?'selected':''}>${o}</option>`).join('')}<option value="__new" ${l.item==='__new'?'selected':''}>+ New item (type your own)</option></select>
+    ${l.item==='__new'?`<input class="inp" data-sl="${i}" data-f="custom" placeholder="Item name, e.g. Safety bonus" value="${esc(l.custom||'')}" aria-label="Item name">`:''}
+    <input class="inp amt" type="number" min="0" step="0.01" data-sl="${i}" data-f="amount" placeholder="0.00" value="${l.amount??''}" aria-label="Amount (${curW(w)})">
+    <button class="x" data-act="slipDel" data-i="${i}" aria-label="Remove line">×</button></div>`};
+  return `<div class="mhd"><div><h2>New payslip</h2><p class="sm mut">Start from the contract base salary, then add or deduct any items.</p></div><button class="x" data-act="close">×</button></div>
+  <div class="steps"><span class="on"><i>1</i>Build</span><span><i>2</i>Review and issue</span></div>
+  <div class="fg"><label class="f">Worker<select data-sl="w" data-f="wid">${ws.map(x=>`<option value="${x.id}" ${x.id===w.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><label class="f">Pay period<input type="month" data-sl="w" data-f="ym" value="${sl.ym}"></label></div>
+  <div class="sline base"><span class="pill blue">Base</span><span class="b" style="flex:1">Base salary <span class="sm mut">· from contract</span></span><b class="nw">${mw(w,w.salary)}</b></div>
+  ${sl.lines.map(line).join('')}
+  <div class="row" style="margin:10px 0 4px"><button class="btn s" data-act="slipAdd" data-k="earn">+ Add earning</button><button class="btn s" data-act="slipAdd" data-k="ded">− Add deduction</button></div>
+  ${MS.err?`<div class="note r" style="margin-top:10px">${esc(MS.err)}</div>`:''}
+  <div class="calc" style="margin-top:14px"><span>Gross pay</span><span class="r" id="sg">${mw(w,t.gross)}</span><span>Deductions</span><span class="r st-r" id="sd">−${mw(w,t.ded)}</span><span class="t">Net pay</span><span class="t r" id="sn">${mw(w,t.net)}</span></div>
+  <div class="mft"><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="slipNext">Continue to review</button></div>`;
+}
+function slipModal(){const p=S.payslips.find(x=>x.id===MS.id);return `<div class="mhd"><div><h2>Payslip · ${esc(W_(p.wid).name)}</h2><p class="sm mut">Issued ${fmt(p.sent)}</p></div><button class="x" data-act="close">×</button></div>${slipDoc(E_(p.employerId),W_(p.wid),p.ym,p.base,slipLines(p))}<div class="mft"><button class="btn" data-act="close">Close</button></div>`}
+function empPayslips(){
+  const ps=S.payslips.filter(p=>p.employerId===S.employerId).sort((a,b)=>b.sent.localeCompare(a.sent));
+  return head('Payslips','Payslips with overtime and deductions. Separate from Naya Shield, which covers base salary only.',`<button class="btn p" data-act="slipNew" ${empWs().length?'':'disabled'}>Create payslip</button>`)+
+  tbl(['Worker','Month','Net pay','Sent'],ps.map(p=>`<tr class="click" data-act="slipView" data-id="${p.id}"><td>${esc(W_(p.wid).name)}</td><td class="nw">${monShort(p.ym)}</td><td class="r b">${mw(W_(p.wid),slipNet(p))}</td><td class="nw">${fmt(p.sent)}</td></tr>`),'No payslips sent yet.');
+}
+function empCompany(){const e=E_(S.employerId),d=x=>x?esc(x):'<span class="mut">Added when an agency links your contract</span>';return head('Company','Login details from sign-up. Company details are taken from employment contracts verified on Naya.')+`<div class="card"><dl class="dl"><dt>Login email</dt><dd>${esc(e.email||'—')}</dd><dt>Contact number</dt><dd>${esc(e.phone||'—')}</dd><dt>Registered legal name</dt><dd>${d(e.name)}</dd><dt>Business address</dt><dd>${d(e.address)}</dd><dt>Authorized representative</dt><dd>${d(e.rep)}</dd><dt>Contact</dt><dd>${d(e.contact)}</dd><dt>Workers on Naya</dt><dd>${empWs().length}</dd></dl></div>`}
+
