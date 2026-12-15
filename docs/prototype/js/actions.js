@@ -378,23 +378,32 @@ Object.assign(A,{
     if(MS.i==null)salRules().push(r);else salRules()[MS.i]=r;closeM();toast('Salary rule saved for '+r.c+'.');return false}
 });
 
-/* Salary, Part 2: Employer records the amount paid to the worker (Sprint 3) */
+/* Salary (Sprint 3): Pay salary → Pay in Naya / Mark as paid */
 Object.assign(A,{
-  cashRec:d=>{const c=S.cycles.find(x=>x.id===d.id);openM(cashRecModal,{id:c.id,f:{amt:c.cashDue,on:S.date,method:'Bank transfer'},files:{}});return false},
-  cashRecSave:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),f=MS.f;f.amt=val('cra');f.on=val('crd');f.method=val('crm');const e={},a=+f.amt;
-    if(!(a>0)||a>c.cashDue)e.amt=`Enter an amount from 0.01 to ${mw(w,c.cashDue)}.`;
+  paySal:d=>{const c=S.cycles.find(x=>x.id===d.id),w=W_(c.wid);openM(paySalModal,{id:c.id,step:'choose',f:{amt:c.salary,on:S.date,method:isSaudi(w)?'Musaned':'Bank transfer'},files:{},pm:'bank'});return false},
+  psNaya:()=>{MS.step='naya';MS.err={}},
+  psMark:()=>{MS.step='mark';MS.err={}},
+  psBack:()=>{MS.step='choose';MS.err={}},
+  psPm:(d,el)=>{MS.pm=el.value},
+  psMethod:(d,el)=>{MS.f.method=el.value;MS.files={}},
+  psNayaPay:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w.employerId),h=homeAmt(c),fee=SEND_FEE[e.country]||0;
+    c.paidVia='naya';c.cashRec={amt:r2(c.salary-h),on:S.date,method:'Pay in Naya',file:null,at:nowTs()};c.remitDue=h;c.remitSent=h;c.remitCredited=h;c.cashDue=r2(c.salary-h);c.cashConfirmed=c.cashDue;c.status='paid';
+    notify('worker:'+w.id,h?`Your ${monName(c.ym)} salary is paid: ${mw(w,c.salary-h)} to your bank and ${mw(w,h-fee)} sent home (after the ${mw(w,fee)} fee).`:`Your ${monName(c.ym)} salary of ${mw(w,c.salary)} is paid to your bank.`);
+    MS.step='done'},
+  psMarkSave:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),f=MS.f;f.amt=val('cra');f.on=val('crd');const e={},a=+f.amt;
+    if(!(a>0)||a>c.salary)e.amt=`Enter an amount from 0.01 to ${mw(w,c.salary)}.`;
     if(!f.on)e.on='Choose the date you paid.';else if(f.on>S.date)e.on='The date can’t be in the future.';
-    if(!(MS.files||{}).rcpt)e.file='Upload the receipt or bank slip.';
+    if(!(MS.files||{}).rcpt)e.file=f.method==='Cash'?'Upload the receipt signed by you and the worker.':f.method==='Musaned'?'Upload the Musaned receipt.':'Upload the bank transfer screenshot.';
     MS.err=e;if(Object.keys(e).length)return;
+    c.paidVia='mark';c.remitDue=0;c.remitSent=0;c.cashDue=c.salary;
     c.cashRec={amt:r2(a),on:f.on,method:f.method,file:MS.files.rcpt,at:nowTs()};
-    notify('worker:'+w.id,`Your employer recorded ${mw(w,a)} paid to you on ${fmt(f.on)}. Check the receipt and confirm in the app.`);
-    closeM();toast(`Salary recorded. Waiting for ${w.name} to confirm.`);return false}
+    notify('worker:'+w.id,`Your employer marked ${mw(w,a)} as paid on ${fmt(f.on)} (${f.method}). Check the proof and confirm in the app.`);
+    closeM();toast(`Marked as paid. Waiting for ${w.name} to confirm.`);return false}
 });
-
 /* keep what the user typed in the Record salary popup when it redraws (e.g. after a file upload) */
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const k={cra:'amt',crd:'on',crm:'method'}[e.target.id];if(k&&MS.f)MS.f[k]=e.target.value}));
 
 /* Prototype only: demo employer switch */
-A.empPick=d=>{S.employerId=d.k};
+A.empPick=d=>{S.employerId=d.k;if(S.sub)delete S.sub.prl};
 
 engine();render();
