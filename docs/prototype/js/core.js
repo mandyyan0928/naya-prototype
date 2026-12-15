@@ -290,7 +290,7 @@ const NAV={pra:[['dashboard','Dashboard'],['workers','Placements'],['insurance',
  admin:[['overview','Overview'],['agencies','Agency approvals'],['wverify','Placement review'],['salrules','Salary rules'],['cases','Shield cases'],['collections','Collections'],['policies','Policies & changes'],['recon','Reconciliation'],['comm','Commissions'],['compliance','Compliance register'],['partners','Partners']],
  insurer:[['dashboard','Dashboard'],['applications','Applications'],['policies','Policies'],['premiums','Premium collections'],['changes','Cancellations & endorsements'],['claims','Claims'],['reports','Daily reports'],['nsettle','Naya commission'],['compliance','Compliance register'],['products','Products']],
  remit:[['dashboard','Dashboard'],['transfers','Transfers'],['nsettle','Naya commission']],
- employer:[['workers','Workers'],['payroll','Salary'],['methods','Payment methods'],['payslips','Payslips'],['company','Company']],
+ employer:[['workers','Workers'],['payroll','Salary'],['payslips','Payslips'],['company','Company']],
  fpa:[['workers','Workers'],['salary','Salary status']]};
 const tab=()=>S.tab[S.role]||NAV[S.role][0][0];
 function ctx(){return {pra:'pra:'+S.praId,admin:'admin',insurer:'insurer:'+S.insurerId,remit:'remit:'+S.remitId,employer:'employer:'+S.employerId,fpa:'fpa',worker:'worker:'+(S.appS.wid||'')}[S.role]}

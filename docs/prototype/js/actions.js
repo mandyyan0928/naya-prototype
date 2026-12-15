@@ -382,6 +382,7 @@ Object.assign(A,{
 Object.assign(A,{
   paySal:d=>{const c=S.cycles.find(x=>x.id===d.id),w=W_(c.wid),sp=isSplit(w);openM(paySalModal,{id:c.id,step:sp?'parts':'choose',f:{amt:sp?c.cashDue:c.salary,on:S.date,method:isSaudi(w)?'Musaned':'Bank transfer'},files:{},pm:'bank'});return false},
   salView:d=>{openM(salViewModal,{id:d.id});return false},
+  salSlip:d=>{const c=S.cycles.find(x=>x.id===d.id);openM(slipFormModal,{wide:1,slip:{wid:c.wid,ym:c.ym,lines:[{kind:'earn',item:'Overtime',amount:''}]}});return false},
   prlMon:(d,el)=>{(S.sub=S.sub||{}).prlMon=el.value;S.sub.prlF='all'},
   psSal:()=>{MS.step='choose';MS.err={}},
   psHome:()=>{MS.step='home';MS.err={}},

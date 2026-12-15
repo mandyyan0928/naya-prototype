@@ -53,7 +53,7 @@ function dueCell(c){const d=daysBetween(c.due,S.date);return d<=0?`<div class="w
 const empWs=()=>S.workers.filter(w=>w.employerId===S.employerId&&w.docStatus==='approved');
 function empWorkers(){
   return head('Workers','Added automatically when an agency’s contract with you is verified.')+
-  tbl(['Worker','Agency','Base salary','Next payday','Salary flow'],empWs().map(w=>`<tr><td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(w.position)}</span></td><td>${esc(P_(w.praId).name)}</td><td class="r">${mw(w,w.salary)}</td><td class="nw">${fmt(nextPayFor(w))}</td><td class="sm">${(r=>r&&r.status==='active'?(r.flow==='split'?`${r.pct}% sent home through Naya · ${100-r.pct}% paid to worker`:'Full salary paid to worker'):'Not available yet')(salRuleOf(E_(w.employerId).country))}</td></tr>`),'No workers linked yet. Your agency links your workers to this account when it adds your contract.');
+  tbl(['Worker','Agency','Base salary','Pay by','Salary flow'],empWs().map(w=>`<tr><td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(w.position)}</span></td><td>${esc(P_(w.praId).name)}</td><td class="r">${mw(w,w.salary)}</td><td class="nw">${fmt(nextPayFor(w))}</td><td class="sm">${(r=>{const p=w.homePct??10;return r&&r.status==='active'?(r.flow==='split'?`Split · ${100-p}% to worker, ${p}% sent home`:'Full salary to worker'):'Not available yet'})(salRuleOf(E_(w.employerId).country))}</td></tr>`),'No workers linked yet. Your agency links your workers to this account when it adds your contract.');
 }
 /* ---------- Salary (Sprint 3). One row per worker per month. "Pay" offers: Mark as paid · Pay online (licensed partner, pending legal check) · Connect payroll (coming soon).
    Full salary (Singapore, Saudi Arabia): all to the worker. Split salary (Hong Kong): Naya sends the worker's own % home (starts at 10%); the worker pays the sending fee.
@@ -108,7 +108,7 @@ function salViewModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),h=hom
   ${isSplit(w)?`<dt>Salary to ${fName(w)}</dt><dd>${mw(w,c.cashDue)} · ${c.paidVia==='naya'?'Paid online':r?`${esc(r.method)} · ${fmt(r.on)}`:'Not paid yet'}</dd><dt>Send home</dt><dd>${mw(w,h)} · ${homeDone(c)?`Sent by ${PARTNER} · ${mw(w,h-fee)} arrives`:'Not sent yet'}</dd>`:`<dt>How you paid</dt><dd>${c.paidVia==='naya'?'Paid online':r?`${esc(r.method)} · ${fmt(r.on)}`:'Not paid yet'}</dd>`}
   ${r&&c.paidVia==='mark'?`<dt>Amount paid</dt><dd>${mw(w,r.amt)}</dd><dt>Proof</dt><dd>${esc(r.file)}</dd>`:''}
   ${c.paidVia==='mark'?`<dt>${fName(w)} confirmed</dt><dd>${c.cashConfirmed==null?'Not yet':mw(w,c.cashConfirmed)}</dd>`:''}</dl>
-  <div class="mft"><button class="btn" data-act="close">Close</button>${v[0]==='topay'?`<button class="btn p" data-act="paySal" data-id="${c.id}">Pay</button>`:''}</div>`;
+  <div class="mft"><button class="btn" data-act="close">Close</button>${v[0]==='topay'?`<button class="btn p" data-act="paySal" data-id="${c.id}">Pay</button>`:`<button class="btn p" data-act="salSlip" data-id="${c.id}">Create payslip</button>`}</div>`;
 }
 /* Two or three simple choices shown as buttons (same look as tabs) */
 const choice=(act,opts,v)=>`<div class="segc" role="radiogroup" style="margin-bottom:14px">${opts.map(([k,l])=>`<button role="radio" aria-checked="${v===k}" class="${v===k?'on':''}" data-act="${act}" data-k="${k}">${l}</button>`).join('')}</div>`;
@@ -221,7 +221,7 @@ function slipFormModal(){
 function slipModal(){const p=S.payslips.find(x=>x.id===MS.id);return `<div class="mhd"><div><h2>Payslip · ${esc(W_(p.wid).name)}</h2><p class="sm mut">Issued ${fmt(p.sent)}</p></div><button class="x" data-act="close">×</button></div>${slipDoc(E_(p.employerId),W_(p.wid),p.ym,p.base,slipLines(p))}<div class="mft"><button class="btn" data-act="close">Close</button></div>`}
 function empPayslips(){
   const ps=S.payslips.filter(p=>p.employerId===S.employerId).sort((a,b)=>b.sent.localeCompare(a.sent));
-  return head('Payslips','Payslips with overtime and deductions. Separate from Naya Shield, which covers base salary only.',`<button class="btn p" data-act="slipNew" ${empWs().length?'':'disabled'}>Create payslip</button>`)+
+  return head('Payslips','Payslips with overtime and deductions. You can also create one from a salary on the Salary page.',`<button class="btn p" data-act="slipNew" ${empWs().length?'':'disabled'}>Create payslip</button>`)+
   tbl(['Worker','Month','Net pay','Sent'],ps.map(p=>`<tr class="click" data-act="slipView" data-id="${p.id}"><td>${esc(W_(p.wid).name)}</td><td class="nw">${monShort(p.ym)}</td><td class="r b">${mw(W_(p.wid),slipNet(p))}</td><td class="nw">${fmt(p.sent)}</td></tr>`),'No payslips sent yet.');
 }
 function empCompany(){const e=E_(S.employerId),d=x=>x?esc(x):'<span class="mut">Added when an agency links your contract</span>';return head('Company','Login details from sign-up. Company details are taken from employment contracts verified on Naya.')+`<div class="card"><dl class="dl"><dt>Login email</dt><dd>${esc(e.email||'—')}</dd><dt>Contact number</dt><dd>${esc(e.phone||'—')}</dd><dt>Registered legal name</dt><dd>${d(e.name)}</dd><dt>Business address</dt><dd>${d(e.address)}</dd><dt>Authorized representative</dt><dd>${d(e.rep)}</dd><dt>Contact</dt><dd>${d(e.contact)}</dd><dt>Workers on Naya</dt><dd>${empWs().length}</dd></dl></div>`}
