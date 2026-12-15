@@ -195,9 +195,9 @@ const remDays=(w,from)=>Math.max(0,daysBetween(from,w.pEnd)+1);
 
 
 /* ---------- Salary rules by work country (NAYA-159). Naya Admin sets them; every portal reads them. ---------- */
-const SAL_RULES=[{c:'Singapore',flow:'split',pct:10,status:'active'},{c:'Saudi Arabia',flow:'split',pct:10,status:'pending'},{c:'UAE',flow:'split',pct:10,status:'pending'},{c:'Qatar',flow:'split',pct:10,status:'pending'}];
+const SAL_RULES=[{c:'Singapore',flow:'full',status:'active'},{c:'Saudi Arabia',flow:'full',status:'active'},{c:'Hong Kong',flow:'split',status:'active'},{c:'UAE',flow:'split',status:'pending'},{c:'Qatar',flow:'split',status:'pending'}];
 const SR_COUNTRIES=['Singapore','Saudi Arabia','UAE','Qatar','Hong Kong','Kuwait','Taiwan'];
 const salRules=()=>S.salRules=S.salRules||SAL_RULES.map(r=>({...r}));
 const salRuleOf=c=>salRules().find(r=>r.c===c);
 const flowName=r=>r.flow==='split'?'Split salary':'Full salary';
-const flowDesc=r=>r.flow==='split'?`Employer sends ${r.pct}% home through Naya and pays ${100-r.pct}% to the worker with a receipt.`:'Employer pays 100% to the worker. The worker sends money home.';
+const flowDesc=r=>r.flow==='split'?'Most of the salary goes to the worker. A part goes home to the Philippines. Each worker picks their own %.':'The employer pays all of the salary to the worker.';
