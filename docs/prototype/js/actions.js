@@ -378,28 +378,38 @@ Object.assign(A,{
     if(MS.i==null)salRules().push(r);else salRules()[MS.i]=r;closeM();toast('Salary rule saved for '+r.c+'.');return false}
 });
 
-/* Salary (Sprint 3): Pay salary → Pay in Naya / Mark as paid */
+/* Salary (Sprint 3): Pay salary. Split (Hong Kong) has 2 parts: salary to the worker + send home. */
 Object.assign(A,{
-  paySal:d=>{const c=S.cycles.find(x=>x.id===d.id),w=W_(c.wid);openM(paySalModal,{id:c.id,step:'choose',f:{amt:c.salary,on:S.date,method:isSaudi(w)?'Musaned':'Bank transfer'},files:{},pm:'bank'});return false},
+  paySal:d=>{const c=S.cycles.find(x=>x.id===d.id),w=W_(c.wid),sp=isSplit(w);openM(paySalModal,{id:c.id,step:sp?'parts':'choose',f:{amt:sp?c.cashDue:c.salary,on:S.date,method:isSaudi(w)?'Musaned':'Bank transfer'},files:{},pm:'bank'});return false},
   salView:d=>{openM(salViewModal,{id:d.id});return false},
   prlMon:(d,el)=>{(S.sub=S.sub||{}).prlMon=el.value;S.sub.prlF='all'},
+  psSal:()=>{MS.step='choose';MS.err={}},
+  psHome:()=>{MS.step='home';MS.err={}},
+  psChoose:()=>{MS.step='choose';MS.err={}},
+  psBack:()=>{const c=S.cycles.find(x=>x.id===MS.id);MS.step=isSplit(W_(c.wid))?'parts':'choose';MS.err={}},
   psNaya:()=>{MS.step='naya';MS.err={}},
   psMark:()=>{MS.step='mark';MS.err={}},
-  psBack:()=>{MS.step='choose';MS.err={}},
   psPm:d=>{MS.pm=d.k},
   psMethod:d=>{MS.f.method=d.k;MS.files={};MS.err={}},
-  psNayaPay:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w.employerId),h=homeAmt(c),fee=SEND_FEE[e.country]||0;
-    c.paidVia='naya';c.cashRec={amt:r2(c.salary-h),on:S.date,method:'Pay in Naya',file:null,at:nowTs()};c.remitDue=h;c.remitSent=h;c.remitCredited=h;c.cashDue=r2(c.salary-h);c.cashConfirmed=c.cashDue;c.status='paid';
-    notify('worker:'+w.id,h?`Your ${monName(c.ym)} salary is paid: ${mw(w,c.salary-h)} to your bank and ${mw(w,h-fee)} sent home (after the ${mw(w,fee)} fee).`:`Your ${monName(c.ym)} salary of ${mw(w,c.salary)} is paid to your bank.`);
-    MS.step='done'},
-  psMarkSave:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),f=MS.f;f.amt=val('cra');f.on=val('crd');const e={},a=+f.amt;
-    if(!(a>0)||a>c.salary)e.amt=`Enter an amount from 0.01 to ${mw(w,c.salary)}.`;
+  psNayaPay:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),sp=isSplit(w),amt=sp?c.cashDue:c.salary;
+    c.paidVia='naya';c.cashRec={amt:r2(amt),on:S.date,method:'Paid online',file:null,at:nowTs()};c.cashConfirmed=r2(amt);
+    if(!sp){c.remitDue=0;c.cashDue=c.salary}
+    if(homeDone(c))c.status='paid';
+    notify('worker:'+w.id,`Your ${monName(c.ym)} salary of ${mw(w,amt)} is paid to your bank.`);
+    MS.step=sp?'parts':'done';if(sp)toast(`Salary paid. ${mw(w,amt)} is on its way to ${w.name.split(' ')[0]}'s bank.`)},
+  psHomeSend:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),h=homeAmt(c),fee=SEND_FEE[E_(w.employerId).country]||0;
+    c.remitSent=h;c.remitCredited=h;c.homeAt=S.date;if(c.paidVia==='naya')c.status='paid';
+    notify('worker:'+w.id,`${mw(w,h-fee)} from your ${monName(c.ym)} salary was sent home (fee ${mw(w,fee)}).`);
+    MS.step='parts';toast(`Sent home. ${mw(w,h-fee)} arrives in the Philippines.`)},
+  psMarkSave:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),sp=isSplit(w),max=sp?c.cashDue:c.salary,f=MS.f;f.amt=val('cra');f.on=val('crd');const e={},a=+f.amt;
+    if(!(a>0)||a>max)e.amt=`Enter an amount from 0.01 to ${mw(w,max)}.`;
     if(!f.on)e.on='Choose the date you paid.';else if(f.on>S.date)e.on='The date can’t be in the future.';
     if(!(MS.files||{}).rcpt)e.file=f.method==='Cash'?'Upload the receipt signed by you and the worker.':f.method==='Musaned'?'Upload the Musaned receipt.':'Upload the bank transfer screenshot.';
     MS.err=e;if(Object.keys(e).length)return;
-    c.paidVia='mark';c.remitDue=0;c.remitSent=0;c.cashDue=c.salary;
+    c.paidVia='mark';if(!sp){c.remitDue=0;c.remitSent=0;c.cashDue=c.salary}
     c.cashRec={amt:r2(a),on:f.on,method:f.method,file:MS.files.rcpt,at:nowTs()};
     notify('worker:'+w.id,`Your employer marked ${mw(w,a)} as paid on ${fmt(f.on)} (${f.method}). Check the proof and confirm in the app.`);
+    if(sp){MS.step='parts';toast(`Marked as paid. Waiting for ${w.name} to confirm.`);return}
     closeM();toast(`Marked as paid. Waiting for ${w.name} to confirm.`);return false}
 });
 /* keep what the user typed in the Record salary popup when it redraws (e.g. after a file upload) */

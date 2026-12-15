@@ -55,23 +55,26 @@ function empWorkers(){
   return head('Workers','Added automatically when an agency’s contract with you is verified.')+
   tbl(['Worker','Agency','Base salary','Next payday','Salary flow'],empWs().map(w=>`<tr><td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(w.position)}</span></td><td>${esc(P_(w.praId).name)}</td><td class="r">${mw(w,w.salary)}</td><td class="nw">${fmt(nextPayFor(w))}</td><td class="sm">${(r=>r&&r.status==='active'?(r.flow==='split'?`${r.pct}% sent home through Naya · ${100-r.pct}% paid to worker`:'Full salary paid to worker'):'Not available yet')(salRuleOf(E_(w.employerId).country))}</td></tr>`),'No workers linked yet. Your agency links your workers to this account when it adds your contract.');
 }
-/* ---------- Salary (Sprint 3). One row per worker per month. "Pay salary" offers: Pay in Naya · Mark as paid · Connect payroll (coming soon).
+/* ---------- Salary (Sprint 3). One row per worker per month. "Pay" offers: Mark as paid · Pay online (licensed partner, pending legal check) · Connect payroll (coming soon).
    Full salary (Singapore, Saudi Arabia): all to the worker. Split salary (Hong Kong): Naya sends the worker's own % home (starts at 10%); the worker pays the sending fee.
-   Saudi Arabia: salary must go through Musaned, so there is no Pay in Naya. ---------- */
+   Saudi Arabia: salary must go through Musaned, so there is no Pay online. ---------- */
 const SEND_FEE={'Hong Kong':20};
-const isPaid=c=>c.status==='paid'||c.paidVia==='naya'||c.cashConfirmed!=null;
-const salDue=c=>['open','claim','shortfall'].includes(c.status)&&!c.cashRec&&!isPaid(c);
-const salWait=c=>!!c.cashRec&&c.cashConfirmed==null&&c.paidVia!=='naya';
+/* Hong Kong split: 2 parts. Part 1 = salary to the worker (e.g. HKD 4,500). Part 2 = the worker's % sent home (e.g. HKD 500) through a licensed partner. */
+const salDone=c=>c.paidVia==='naya'||!!c.cashRec||c.status==='paid'&&!c.cashRec;
+const homeDone=c=>!isSplit(W_(c.wid))||!(c.remitDue>0)||(c.remitSent||0)>=c.remitDue||c.status==='paid'&&!c.cashRec&&c.paidVia!=='naya';
+const salDue=c=>!(salDone(c)&&homeDone(c));
+const salWait=c=>salDone(c)&&homeDone(c)&&!!c.cashRec&&c.paidVia!=='naya'&&c.cashConfirmed==null;
+const PARTNER='Nium';
 const sRule=w=>salRuleOf(E_(w.employerId).country)||{flow:'full'};
 const isSplit=w=>sRule(w).flow==='split';
 const isSaudi=w=>E_(w.employerId).country==='Saudi Arabia';
-const homeAmt=c=>isSplit(W_(c.wid))?r2(c.salary*(c.remitPct||0)/100):0;
+const homeAmt=c=>isSplit(W_(c.wid))?r2(c.remitDue||0):0;
 const fName=w=>esc(w.name.split(' ')[0]);
 /* One plain status per salary. Red only when something is wrong. */
-function salState(c){const w=W_(c.wid),got=c.cashConfirmed,exp=c.cashRec?c.cashRec.amt:c.cashDue;
-  if(c.paidVia==='naya'||c.status==='paid'&&!c.cashRec)return ['paid','Paid','green'];
-  if(got!=null)return got>=exp?['paid','Paid','green']:[got>0?'less':'none',got>0?`${fName(w)} got less`:`${fName(w)} got nothing`,'red'];
-  if(c.cashRec)return ['wait',`Waiting for ${fName(w)}`,'amber'];
+function salState(c){const w=W_(c.wid),got=c.cashConfirmed,exp=c.cashRec?c.cashRec.amt:c.cashDue,a=salDone(c),h=homeDone(c);
+  if(got!=null&&got<exp&&c.paidVia!=='naya')return [got>0?'less':'none',got>0?`${fName(w)} got less`:`${fName(w)} got nothing`,'red'];
+  if(a&&h)return c.cashRec&&c.paidVia!=='naya'&&got==null?['wait',`Waiting for ${fName(w)}`,'amber']:['paid','Paid','green'];
+  if(isSplit(w)&&(a||h))return ['topay','1 of 2 done',c.due<S.date?'red':'amber'];
   return c.due<S.date?['topay','Overdue','red']:['topay','To pay','blue'];
 }
 const salStatus=c=>{const v=salState(c);return pill(v[1],v[2])};
@@ -92,7 +95,7 @@ function empPayroll(){
   const split=sr.flow==='split';
   const row=c=>{const w=W_(c.wid),h=homeAmt(c),v=salState(c);return `<tr class="click ${v[0]==='topay'&&c.due<S.date?'r-late':''}" data-act="salView" data-id="${c.id}">
     <td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(w.position||'')}</span></td>
-    <td class="r"><b>${mw(w,c.salary)}</b>${split&&h&&c.paidVia!=='mark'?`<br><span class="sm mut">${mw(w,h)} goes home</span>`:''}</td>
+    <td class="r"><b>${mw(w,c.salary)}</b>${split&&h?`<br><span class="sm mut">${mw(w,h)} goes home</span>`:''}</td>
     <td class="nw">${fmt(c.due)}</td><td>${pill(v[1],v[2])}</td>
     <td class="r nw" style="width:1%">${v[0]==='topay'?`<button class="btn s p" data-act="paySal" data-id="${c.id}">Pay</button>`:'<span class="mut" aria-hidden="true">›</span>'}</td></tr>`};
   return H+bar+tabs+`<div style="height:12px"></div>`+tbl(['Worker','Salary','Pay by','Status',''],shown.map(row),f==='all'?`No salary for ${monName(mon)} yet.`:'Nothing here for this month.');
@@ -102,36 +105,49 @@ function salViewModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),h=hom
   return `<div class="mhd"><div><h2>${esc(w.name)}</h2><p class="sm mut">${monName(c.ym)} salary · pay by ${fmt(c.due)}</p></div><button class="x" data-act="close">×</button></div>
   <p style="margin:0 0 14px">${pill(v[1],v[2])}</p>
   <dl class="dl"><dt>Salary</dt><dd>${mw(w,c.salary)}</dd>
-  ${isSplit(w)?(c.paidVia==='mark'?`<dt>Goes home</dt><dd>${fName(w)} sends it herself in the Naya app</dd>`:`<dt>Goes home</dt><dd>${mw(w,h)} (${c.remitPct}%) · ${mw(w,h-fee)} arrives after the ${mw(w,fee)} fee</dd>`):''}
-  <dt>How you paid</dt><dd>${c.paidVia==='naya'?'Paid in Naya':r?`${esc(r.method)} · ${fmt(r.on)}`:'Not paid yet'}</dd>
+  ${isSplit(w)?`<dt>Salary to ${fName(w)}</dt><dd>${mw(w,c.cashDue)} · ${c.paidVia==='naya'?'Paid online':r?`${esc(r.method)} · ${fmt(r.on)}`:'Not paid yet'}</dd><dt>Send home</dt><dd>${mw(w,h)} · ${homeDone(c)?`Sent by ${PARTNER} · ${mw(w,h-fee)} arrives`:'Not sent yet'}</dd>`:`<dt>How you paid</dt><dd>${c.paidVia==='naya'?'Paid online':r?`${esc(r.method)} · ${fmt(r.on)}`:'Not paid yet'}</dd>`}
   ${r&&c.paidVia==='mark'?`<dt>Amount paid</dt><dd>${mw(w,r.amt)}</dd><dt>Proof</dt><dd>${esc(r.file)}</dd>`:''}
   ${c.paidVia==='mark'?`<dt>${fName(w)} confirmed</dt><dd>${c.cashConfirmed==null?'Not yet':mw(w,c.cashConfirmed)}</dd>`:''}</dl>
   <div class="mft"><button class="btn" data-act="close">Close</button>${v[0]==='topay'?`<button class="btn p" data-act="paySal" data-id="${c.id}">Pay</button>`:''}</div>`;
 }
 /* Two or three simple choices shown as buttons (same look as tabs) */
 const choice=(act,opts,v)=>`<div class="segc" role="radiogroup" style="margin-bottom:14px">${opts.map(([k,l])=>`<button role="radio" aria-checked="${v===k}" class="${v===k?'on':''}" data-act="${act}" data-k="${k}">${l}</button>`).join('')}</div>`;
-/* Pay salary popup: step choose → naya | mark → done */
-function paySalModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w.employerId),C=curOf(e)[0],fn=esc(w.name.split(' ')[0]),h=homeAmt(c),fee=SEND_FEE[e.country]||0,st=MS.step||'choose',err=MS.err||{};
+/* Pay salary popup.
+   Full salary: choose → online | mark → done.
+   Split salary (Hong Kong): parts → (salary: choose → online | mark) and (home: send) → back to parts.
+   Pay online and Send home go through a licensed payment partner (prototype: Nium). Pending legal check. */
+function paySalModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w.employerId),C=curOf(e)[0],fn=fName(w),h=homeAmt(c),fee=SEND_FEE[e.country]||0,err=MS.err||{};
+  const split=isSplit(w), saudi=isSaudi(w), amt=split?c.cashDue:c.salary, st=MS.step||(split?'parts':'choose');
   const top=`<div class="mhd"><div><h2>Pay ${esc(w.name)}</h2><p class="sm mut">${monName(c.ym)} salary · pay by ${fmt(c.due)} · ${mw(w,c.salary)}</p></div><button class="x" data-act="close">×</button></div>`;
-  const split=isSplit(w), saudi=isSaudi(w);
   const card=(act,t,d,dis)=>`<button ${dis?'disabled':`data-act="${act}"`} style="display:block;width:100%;text-align:left;padding:14px 16px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;${dis?'opacity:.6;cursor:not-allowed':'cursor:pointer'}"><b>${t}</b>${dis?' <span class="pill">Coming soon</span>':''}<br><span class="sm mut">${d}</span></button>`;
-  if(st==='choose')return top+`<p class="sm" style="margin:0 0 12px">How do you want to pay?</p>`+
-    (saudi?`<div class="note" style="margin-bottom:12px">In Saudi Arabia, salary must be paid through Musaned. Pay there first, then mark it as paid here.</div>`:card('psNaya','Pay in Naya',split?`Pay ${mw(w,c.salary)} here by card or bank. Naya pays ${fn} ${mw(w,c.salary-h)} and sends ${mw(w,h)} home. No upload.`:`Pay ${mw(w,c.salary)} here by card or bank. Naya pays it to ${fn}'s bank. No upload.`))+
-    card('psMark','Mark as paid',saudi?'You already paid through Musaned. Upload the Musaned receipt.':split?`You already paid ${fn} by bank transfer or cash. Upload the proof. ${fn} sends money home herself in the Naya app.`:`You already paid ${fn} by bank transfer or cash. Upload the proof.`)+
-    card('','Connect payroll','Your payroll system tells Naya by itself. Nothing to upload.',1)+`<div class="mft"><button class="btn" data-act="close">Cancel</button></div>`;
-  if(st==='naya'){const pm=MS.pm||'bank';return top+`<dl class="dl">${split?`<dt>To ${fn}'s bank</dt><dd>${mw(w,c.salary-h)}</dd><dt>Sent home (${c.remitPct}%)</dt><dd>${mw(w,h)} · ${fn} pays the ${mw(w,fee)} fee, so ${mw(w,h-fee)} arrives</dd>`:`<dt>To ${fn}'s bank</dt><dd>${mw(w,c.salary)}</dd>`}<dt>You pay</dt><dd><b>${mw(w,c.salary)}</b></dd></dl>
-    <p class="sm b" style="margin:4px 0 8px">Pay with</p>${choice('psPm',[['bank',e.country==='Hong Kong'?'FPS':'PayNow'],['card','Card']],pm)}
-    <div class="mft"><button class="btn" data-act="psBack">Back</button><button class="btn p" data-act="psNayaPay">Pay ${mw(w,c.salary)}</button></div>`}
-  if(st==='done')return top+`<div class="keybox green"><div class="kl">Paid</div><div class="kv">${mw(w,c.salary)}</div><div class="ks">${split?`${fn} gets ${mw(w,c.salary-h)} in her bank. ${mw(w,h-fee)} is sent home after the ${mw(w,fee)} fee.`:`${fn} gets ${mw(w,c.salary)} in her bank.`}</div></div><p class="sm mut">${fn} is told in the Naya app. No upload needed.</p><div class="mft"><button class="btn p" data-act="close">Done</button></div>`;
+  const legal=`<p class="sm mut" style="margin:6px 0 0">Prototype: done by a licensed payment partner (${PARTNER}). Pending legal check.</p>`;
+  const part=(n,t,a,done,doneTxt,btn)=>`<div style="display:flex;gap:12px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px"><div style="flex:1"><span class="sm mut">Part ${n}</span><br><b>${t} · ${a}</b><br><span class="sm ${done?'st-g':'mut'}">${done?'✓ '+doneTxt:'Not done yet'}</span></div>${done?'':btn}</div>`;
+  if(st==='parts'){const sd=salDone(c),hd=homeDone(c);
+    return top+`<p class="sm" style="margin:0 0 12px">${fn}'s salary is paid in 2 parts.</p>`+
+    part(1,`Salary to ${fn}`,mw(w,c.cashDue),sd,c.paidVia==='naya'?'Paid online':c.cashRec?`Marked as paid · ${esc(c.cashRec.method)}`:'',`<button class="btn s p" data-act="psSal">Pay</button>`)+
+    part(2,'Send home',mw(w,h),hd,`Sent by ${PARTNER} · ${mw(w,h-fee)} arrives`,`<button class="btn s p" data-act="psHome">Send</button>`)+
+    `<div class="mft"><button class="btn ${sd&&hd?'p':''}" data-act="close">${sd&&hd?'Done':'Close'}</button></div>`}
+  const back=`<button class="btn" data-act="psBack">Back</button>`;
+  if(st==='home'){const pm=MS.pm||'bank';return top+`<p class="sm b" style="margin:0 0 8px">Part 2 · Send home</p><dl class="dl"><dt>You send</dt><dd><b>${mw(w,h)}</b> (${c.remitPct}% of ${fn}'s salary)</dd><dt>Fee</dt><dd>${mw(w,fee)}, paid by ${fn}</dd><dt>Arrives in the Philippines</dt><dd>${mw(w,h-fee)} to ${esc((w.app&&w.app.wallet)||fn+"'s account")}</dd></dl>
+    <p class="sm b" style="margin:4px 0 8px">Pay with</p>${choice('psPm',[['bank',e.country==='Hong Kong'?'FPS':'PayNow'],['card','Card']],pm)}${legal}
+    <div class="mft">${back}<button class="btn p" data-act="psHomeSend">Send ${mw(w,h)}</button></div>`}
+  if(st==='choose')return top+(split?`<p class="sm b" style="margin:0 0 8px">Part 1 · Salary to ${fn} · ${mw(w,amt)}</p>`:'')+`<p class="sm" style="margin:0 0 12px">How do you want to pay?</p>`+
+    card('psMark','Mark as paid',saudi?'You already paid through Musaned. Upload the Musaned receipt.':`You already paid ${fn} by bank transfer or cash. Upload the proof.`)+
+    (saudi?`<div class="note" style="margin-bottom:10px">In Saudi Arabia, salary must be paid through Musaned, so you can't pay online here.</div>`:card('psNaya','Pay online',`Pay ${mw(w,amt)} by ${e.country==='Hong Kong'?'FPS':'PayNow'} or card. It goes to ${fn}'s bank. No upload.`))+
+    card('','Connect payroll','Your payroll system tells Naya by itself. Nothing to upload.',1)+`<div class="mft">${split?back:'<button class="btn" data-act="close">Cancel</button>'}</div>`;
+  if(st==='naya'){const pm=MS.pm||'bank';return top+`<dl class="dl"><dt>To ${fn}'s bank</dt><dd><b>${mw(w,amt)}</b></dd></dl>
+    <p class="sm b" style="margin:4px 0 8px">Pay with</p>${choice('psPm',[['bank',e.country==='Hong Kong'?'FPS':'PayNow'],['card','Card']],pm)}${legal}
+    <div class="mft"><button class="btn" data-act="psChoose">Back</button><button class="btn p" data-act="psNayaPay">Pay ${mw(w,amt)}</button></div>`}
+  if(st==='done')return top+`<div class="keybox green"><div class="kl">Paid</div><div class="kv">${mw(w,amt)}</div><div class="ks">${fn} gets ${mw(w,amt)} in her bank.</div></div><p class="sm mut">${fn} is told in the Naya app. No upload needed.</p><div class="mft"><button class="btn p" data-act="close">Done</button></div>`;
   /* mark as paid */
-  const f=MS.f, ms=saudi?['Musaned']:['Bank transfer','Cash'], m=f.method;
+  const f=MS.f, m=f.method;
   const proofLbl=m==='Cash'?`Receipt signed by you and ${fn}`:m==='Musaned'?'Musaned receipt':'Bank transfer screenshot';
-  return top+`<div class="fg"><label class="f">Amount paid (${C})<input id="cra" type="number" min="0" step="0.01" value="${esc(f.amt)}">${err.amt?`<span class="ferr">${err.amt}</span>`:''}</label>
+  return top+(split?`<p class="sm b" style="margin:0 0 8px">Part 1 · Salary to ${fn}</p>`:'')+`<div class="fg"><label class="f">Amount paid (${C})<input id="cra" type="number" min="0" step="0.01" value="${esc(f.amt)}">${err.amt?`<span class="ferr">${err.amt}</span>`:''}</label>
   <label class="f">Paid on<input id="crd" type="date" value="${esc(f.on)}" max="${S.date}">${err.on?`<span class="ferr">${err.on}</span>`:''}</label></div>
   <p class="sm b" style="margin:4px 0 8px">How you paid</p>${saudi?`<p class="sm" style="margin:0 0 12px">Through Musaned</p>`:choice('psMethod',[['Bank transfer','Bank transfer'],['Cash','Cash']],m)}
   ${drop('rcpt',proofLbl,(MS.files||{}).rcpt)}${err.file?`<span class="ferr">${err.file}</span>`:''}
-  <p class="sm mut" style="margin-top:10px">${fn} sees this amount and the proof in the Naya app and confirms what she got.${split?` Then ${fn} sends money home herself in the app.`:''}</p>
-  <div class="mft"><button class="btn" data-act="psBack">Back</button><button class="btn p" data-act="psMarkSave">Mark as paid</button></div>`;
+  <p class="sm mut" style="margin-top:10px">${fn} sees this amount and the proof in the Naya app and confirms what she got.</p>
+  <div class="mft"><button class="btn" data-act="psChoose">Back</button><button class="btn p" data-act="psMarkSave">Mark as paid</button></div>`;
 }
 const PTYPE={GCash:'wallet',Maya:'wallet','Online banking':'bank','Credit / debit card':'card'};
 const ETYPE={bank:'bank',card:'card',dd:'dd',paynow:'qr',sadad:'bill'};
