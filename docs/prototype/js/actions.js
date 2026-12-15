@@ -381,11 +381,13 @@ Object.assign(A,{
 /* Salary (Sprint 3): Pay salary → Pay in Naya / Mark as paid */
 Object.assign(A,{
   paySal:d=>{const c=S.cycles.find(x=>x.id===d.id),w=W_(c.wid);openM(paySalModal,{id:c.id,step:'choose',f:{amt:c.salary,on:S.date,method:isSaudi(w)?'Musaned':'Bank transfer'},files:{},pm:'bank'});return false},
+  salView:d=>{openM(salViewModal,{id:d.id});return false},
+  prlMon:(d,el)=>{(S.sub=S.sub||{}).prlMon=el.value;S.sub.prlF='all'},
   psNaya:()=>{MS.step='naya';MS.err={}},
   psMark:()=>{MS.step='mark';MS.err={}},
   psBack:()=>{MS.step='choose';MS.err={}},
-  psPm:(d,el)=>{MS.pm=el.value},
-  psMethod:(d,el)=>{MS.f.method=el.value;MS.files={}},
+  psPm:d=>{MS.pm=d.k},
+  psMethod:d=>{MS.f.method=d.k;MS.files={};MS.err={}},
   psNayaPay:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w.employerId),h=homeAmt(c),fee=SEND_FEE[e.country]||0;
     c.paidVia='naya';c.cashRec={amt:r2(c.salary-h),on:S.date,method:'Pay in Naya',file:null,at:nowTs()};c.remitDue=h;c.remitSent=h;c.remitCredited=h;c.cashDue=r2(c.salary-h);c.cashConfirmed=c.cashDue;c.status='paid';
     notify('worker:'+w.id,h?`Your ${monName(c.ym)} salary is paid: ${mw(w,c.salary-h)} to your bank and ${mw(w,h-fee)} sent home (after the ${mw(w,fee)} fee).`:`Your ${monName(c.ym)} salary of ${mw(w,c.salary)} is paid to your bank.`);
@@ -404,6 +406,6 @@ Object.assign(A,{
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const k={cra:'amt',crd:'on',crm:'method'}[e.target.id];if(k&&MS.f)MS.f[k]=e.target.value}));
 
 /* Prototype only: demo employer switch */
-A.empPick=d=>{S.employerId=d.k;if(S.sub)delete S.sub.prl};
+A.empPick=d=>{S.employerId=d.k;if(S.sub){delete S.sub.prlF;delete S.sub.prlMon}};
 
 engine();render();
