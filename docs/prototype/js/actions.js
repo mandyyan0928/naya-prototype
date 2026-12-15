@@ -394,4 +394,7 @@ Object.assign(A,{
 /* keep what the user typed in the Record salary popup when it redraws (e.g. after a file upload) */
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const k={cra:'amt',crd:'on',crm:'method'}[e.target.id];if(k&&MS.f)MS.f[k]=e.target.value}));
 
+/* Prototype only: demo employer switch */
+A.empPick=(d,el)=>{S.employerId=el.value};
+
 engine();render();

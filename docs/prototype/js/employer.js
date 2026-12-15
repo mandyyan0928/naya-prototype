@@ -3,7 +3,7 @@ function empView(){
   S.empAuth=S.empAuth||{stage:'welcome'};
   const e=S.employers.find(x=>x.id===S.employerId&&!x.pendingSignup);
   if(!e)return empAuth();
-  const v={workers:empWorkers,payroll:empPayroll,methods:empMethods,payslips:empPayslips,company:empCompany}[tab()]();
+  const v=empSwitch(e)+{workers:empWorkers,payroll:empPayroll,methods:empMethods,payslips:empPayslips,company:empCompany}[tab()]();
   return portal('employer',eName(e),'Employer'+(e.country?' · '+e.country:''),v,`<p class="mut">${esc(e.email)}</p><button class="link" data-act="empLogout" ${cf('Log out?','You will return to the employer sign-in screen.','Log out')}>Log out</button>`);
 }
 const empInvites=()=>[...S.employers.filter(x=>x.pendingSignup&&x.email&&S.workers.some(w=>w.employerId===x.id&&w.docStatus==='approved')).map(x=>[x.email,'Placement approved for '+x.name])];
@@ -164,3 +164,7 @@ function empPayslips(){
 }
 function empCompany(){const e=E_(S.employerId),d=x=>x?esc(x):'<span class="mut">Added when an agency links your contract</span>';return head('Company','Login details from sign-up. Company details are taken from employment contracts verified on Naya.')+`<div class="card"><dl class="dl"><dt>Login email</dt><dd>${esc(e.email||'—')}</dd><dt>Contact number</dt><dd>${esc(e.phone||'—')}</dd><dt>Registered legal name</dt><dd>${d(e.name)}</dd><dt>Business address</dt><dd>${d(e.address)}</dd><dt>Authorized representative</dt><dd>${d(e.rep)}</dd><dt>Contact</dt><dd>${d(e.contact)}</dd><dt>Workers on Naya</dt><dd>${empWs().length}</dd></dl></div>`}
 
+
+/* Prototype only: switch between demo employers to compare countries (Full vs Split salary). Not a real feature. */
+function empSwitch(e){const lbl=x=>{const r=salRuleOf(x.country);return `${eName(x)} · ${x.country}${r?' · '+(r.status==='active'?flowName(r):'not available yet'):''}`};
+  return `<div class="note" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px"><label for="empPick" class="sm b">Demo employer</label><select id="empPick" data-act="empPick" style="flex:0 1 420px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px;background:#fff;color:var(--ink);min-height:40px">${EMP_ACCTS().map(x=>`<option value="${x.id}" ${x.id===e.id?'selected':''}>${esc(lbl(x))}</option>`).join('')}</select><span class="sm mut">Prototype only. Switch to compare countries.</span></div>`}
