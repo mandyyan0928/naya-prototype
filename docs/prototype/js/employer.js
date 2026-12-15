@@ -77,6 +77,12 @@ function salState(c){const w=W_(c.wid),got=c.cashConfirmed,exp=c.cashRec?c.cashR
   if(isSplit(w)&&(a||h))return ['topay','1 of 2 done',c.due<S.date?'red':'amber'];
   return c.due<S.date?['topay','Overdue','red']:['topay','To pay','blue'];
 }
+/* This month's salary can change (overtime, allowances, unpaid leave…). Base stays the contract salary. Only before anything is paid. */
+const baseOf=c=>c.base??c.salary;
+const nothingPaid=c=>!c.cashRec&&c.paidVia!=='naya'&&!((c.remitSent||0)>0)&&!(c.status==='paid');
+function setSalary(c,amt){c.salary=r2(amt);if(isSplit(W_(c.wid))){c.remitDue=r2(c.salary*(c.remitPct||0)/100);c.cashDue=r2(c.salary-c.remitDue)}else{c.remitDue=0;c.cashDue=c.salary}}
+const adjSum=(w,b,t)=>`Base ${mw(w,b)}${t.earn?` + ${mw(w,t.earn)}`:''}${t.ded?` − ${mw(w,t.ded)}`:''}`;
+const adjNote=c=>{if(!c.adj)return '';const d=r2(c.salary-baseOf(c)),w=W_(c.wid);return d?`${d>0?'+':'−'}${mw(w,Math.abs(d))} this month`:'Changed this month'};
 const salStatus=c=>{const v=salState(c);return pill(v[1],v[2])};
 function empPayroll(){
   const e=E_(S.employerId), sr=salRuleOf(e.country);
@@ -95,7 +101,7 @@ function empPayroll(){
   const split=sr.flow==='split';
   const row=c=>{const w=W_(c.wid),h=homeAmt(c),v=salState(c);return `<tr class="click ${v[0]==='topay'&&c.due<S.date?'r-late':''}" data-act="salView" data-id="${c.id}">
     <td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(w.position||'')}</span></td>
-    <td class="r"><b>${mw(w,c.salary)}</b>${split&&h?`<br><span class="sm mut">${mw(w,h)} goes home</span>`:''}</td>
+    <td class="r"><b>${mw(w,c.salary)}</b>${c.adj?`<br><span class="sm mut">${adjNote(c)}</span>`:''}${split&&h?`<br><span class="sm mut">${mw(w,h)} goes home</span>`:''}</td>
     <td class="nw">${fmt(c.due)}</td><td>${pill(v[1],v[2])}</td>
     <td class="r nw" style="width:1%">${v[0]==='topay'?`<button class="btn s p" data-act="paySal" data-id="${c.id}">Pay</button>`:'<span class="mut" aria-hidden="true">›</span>'}</td></tr>`};
   return H+bar+tabs+`<div style="height:12px"></div>`+tbl(['Worker','Salary','Pay by','Status',''],shown.map(row),f==='all'?`No salary for ${monName(mon)} yet.`:'Nothing here for this month.');
@@ -104,7 +110,7 @@ function empPayroll(){
 function salViewModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),h=homeAmt(c),v=salState(c),fee=SEND_FEE[E_(w.employerId).country]||0,r=c.cashRec;
   return `<div class="mhd"><div><h2>${esc(w.name)}</h2><p class="sm mut">${monName(c.ym)} salary · pay by ${fmt(c.due)}</p></div><button class="x" data-act="close">×</button></div>
   <p style="margin:0 0 14px">${pill(v[1],v[2])}</p>
-  <dl class="dl"><dt>Salary</dt><dd>${mw(w,c.salary)}</dd>
+  <dl class="dl">${c.adj?`<dt>Base salary</dt><dd>${mw(w,baseOf(c))}</dd>${c.adj.lines.map(l=>`<dt>${l.kind==='earn'?'+':'−'} ${esc(l.item)}</dt><dd>${mw(w,l.amount)}</dd>`).join('')}`:''}<dt>Salary${c.adj?' this month':''}</dt><dd><b>${mw(w,c.salary)}</b></dd>
   ${isSplit(w)?`<dt>Salary to ${fName(w)}</dt><dd>${mw(w,c.cashDue)} · ${c.paidVia==='naya'?'Paid online':r?`${esc(r.method)} · ${fmt(r.on)}`:'Not paid yet'}</dd><dt>Send home</dt><dd>${mw(w,h)} · ${homeDone(c)?`Sent by ${PARTNER} · ${mw(w,h-fee)} arrives`:'Not sent yet'}</dd>`:`<dt>How you paid</dt><dd>${c.paidVia==='naya'?'Paid online':r?`${esc(r.method)} · ${fmt(r.on)}`:'Not paid yet'}</dd>`}
   ${r&&c.paidVia==='mark'?`<dt>Amount paid</dt><dd>${mw(w,r.amt)}</dd><dt>Proof</dt><dd>${esc(r.file)}</dd>`:''}
   ${c.paidVia==='mark'?`<dt>${fName(w)} confirmed</dt><dd>${c.cashConfirmed==null?'Not yet':mw(w,c.cashConfirmed)}</dd>`:''}</dl>
@@ -122,8 +128,19 @@ function paySalModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w
   const card=(act,t,d,dis)=>`<button ${dis?'disabled':`data-act="${act}"`} style="display:block;width:100%;text-align:left;padding:14px 16px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;${dis?'opacity:.6;cursor:not-allowed':'cursor:pointer'}"><b>${t}</b>${dis?' <span class="pill">Coming soon</span>':''}<br><span class="sm mut">${d}</span></button>`;
   const legal=`<p class="sm mut" style="margin:6px 0 0">Prototype: done by a licensed payment partner (${PARTNER}). Pending legal check.</p>`;
   const part=(n,t,a,done,doneTxt,btn)=>`<div style="display:flex;gap:12px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px"><div style="flex:1"><span class="sm mut">Part ${n}</span><br><b>${t} · ${a}</b><br><span class="sm ${done?'st-g':'mut'}">${done?'✓ '+doneTxt:'Not done yet'}</span></div>${done?'':btn}</div>`;
+  const bar=`<div class="note" style="display:flex;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px"><span>Salary this month <b>${mw(w,c.salary)}</b>${c.adj?` <span class="sm mut">· base ${mw(w,baseOf(c))}</span>`:''}</span>${nothingPaid(c)?`<button class="link" data-act="psAdj">Change</button>`:''}</div>`;
+  if(st==='adj'){const L=MS.adj,t=slipTot(baseOf(c),L.map(l=>({...l,amount:+l.amount||0}))),ist='padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:15px;min-height:42px;background:var(--card);color:var(--ink)';
+    const opt=(k,v)=>SLIP_ITEMS[k].map(x=>`<option ${v===x?'selected':''}>${x}</option>`).join('');
+    return top+`<p class="sm b" style="margin:0 0 8px">Change this month's salary</p><dl class="dl"><dt>Base salary (contract)</dt><dd>${mw(w,baseOf(c))}</dd></dl>
+    ${L.length?'':`<p class="sm mut">No changes. Add an amount or a deduction.</p>`}
+    ${L.map((l,i)=>`<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><b style="width:14px;text-align:center">${l.kind==='earn'?'+':'−'}</b><select data-adjitem="${i}" aria-label="Reason" style="flex:1;${ist}">${opt(l.kind,l.item)}</select><input data-adjamt="${i}" type="number" min="0" step="0.01" value="${esc(l.amount)}" placeholder="Amount (${C})" aria-label="Amount" style="width:150px;${ist}"><button class="x" data-act="adjDel" data-i="${i}" aria-label="Remove line">×</button></div>`).join('')}
+    <div style="display:flex;gap:8px;margin:6px 0 14px"><button class="btn s" data-act="adjAdd" data-k="earn">+ Add</button><button class="btn s" data-act="adjAdd" data-k="ded">− Deduct</button></div>
+    ${err.adj?`<p class="ferr" style="margin:0 0 10px">${err.adj}</p>`:''}
+    <div class="keybox"><div class="kl">Salary this month</div><div class="kv" id="adjNet">${mw(w,t.net)}</div><div class="ks" id="adjSum">${adjSum(w,baseOf(c),t)}</div></div>
+    <p class="sm mut">${fn} sees each reason in the Naya app. Only deductions allowed by law, and not more than half of the salary.</p>
+    <div class="mft"><button class="btn" data-act="psBack">Back</button><button class="btn p" data-act="adjSave">Save</button></div>`}
   if(st==='parts'){const sd=salDone(c),hd=homeDone(c);
-    return top+`<p class="sm" style="margin:0 0 12px">${fn}'s salary is paid in 2 parts.</p>`+
+    return top+bar+`<p class="sm" style="margin:0 0 12px">${fn}'s salary is paid in 2 parts.</p>`+
     part(1,`Salary to ${fn}`,mw(w,c.cashDue),sd,c.paidVia==='naya'?'Paid online':c.cashRec?`Marked as paid · ${esc(c.cashRec.method)}`:'',`<button class="btn s p" data-act="psSal">Pay</button>`)+
     part(2,'Send home',mw(w,h),hd,`Sent by ${PARTNER} · ${mw(w,h-fee)} arrives`,`<button class="btn s p" data-act="psHome">Send</button>`)+
     `<div class="mft"><button class="btn ${sd&&hd?'p':''}" data-act="close">${sd&&hd?'Done':'Close'}</button></div>`}
@@ -131,7 +148,7 @@ function paySalModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w
   if(st==='home'){const pm=MS.pm||'bank';return top+`<p class="sm b" style="margin:0 0 8px">Part 2 · Send home</p><dl class="dl"><dt>You send</dt><dd><b>${mw(w,h)}</b> (${c.remitPct}% of ${fn}'s salary)</dd><dt>Fee</dt><dd>${mw(w,fee)}, paid by ${fn}</dd><dt>Arrives in the Philippines</dt><dd>${mw(w,h-fee)} to ${esc((w.app&&w.app.wallet)||fn+"'s account")}</dd></dl>
     <p class="sm b" style="margin:4px 0 8px">Pay with</p>${choice('psPm',[['bank',e.country==='Hong Kong'?'FPS':'PayNow'],['card','Card']],pm)}${legal}
     <div class="mft">${back}<button class="btn p" data-act="psHomeSend">Send ${mw(w,h)}</button></div>`}
-  if(st==='choose')return top+(split?`<p class="sm b" style="margin:0 0 8px">Part 1 · Salary to ${fn} · ${mw(w,amt)}</p>`:'')+`<p class="sm" style="margin:0 0 12px">How do you want to pay?</p>`+
+  if(st==='choose')return top+(split?'':bar)+(split?`<p class="sm b" style="margin:0 0 8px">Part 1 · Salary to ${fn} · ${mw(w,amt)}</p>`:'')+`<p class="sm" style="margin:0 0 12px">How do you want to pay?</p>`+
     card('psMark','Mark as paid',saudi?'You already paid through Musaned. Upload the Musaned receipt.':`You already paid ${fn} by bank transfer or cash. Upload the proof.`)+
     (saudi?`<div class="note" style="margin-bottom:10px">In Saudi Arabia, salary must be paid through Musaned, so you can't pay online here.</div>`:card('psNaya','Pay online',`Pay ${mw(w,amt)} by ${e.country==='Hong Kong'?'FPS':'PayNow'} or card. It goes to ${fn}'s bank. No upload.`))+
     card('','Connect payroll','Your payroll system tells Naya by itself. Nothing to upload.',1)+`<div class="mft">${split?back:'<button class="btn" data-act="close">Cancel</button>'}</div>`;

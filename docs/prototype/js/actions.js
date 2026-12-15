@@ -382,9 +382,18 @@ Object.assign(A,{
 Object.assign(A,{
   paySal:d=>{const c=S.cycles.find(x=>x.id===d.id),w=W_(c.wid),sp=isSplit(w);openM(paySalModal,{id:c.id,step:sp?'parts':'choose',f:{amt:sp?c.cashDue:c.salary,on:S.date,method:isSaudi(w)?'Musaned':'Bank transfer'},files:{},pm:'bank'});return false},
   salView:d=>{openM(salViewModal,{id:d.id});return false},
-  salSlip:d=>{const c=S.cycles.find(x=>x.id===d.id);openM(slipFormModal,{wide:1,slip:{wid:c.wid,ym:c.ym,lines:[{kind:'earn',item:'Overtime',amount:''}]}});return false},
+  salSlip:d=>{const c=S.cycles.find(x=>x.id===d.id);openM(slipFormModal,{wide:1,slip:{wid:c.wid,ym:c.ym,lines:c.adj?c.adj.lines.map(l=>({...l})):[{kind:'earn',item:'Overtime',amount:''}]}});return false},
   prlMon:(d,el)=>{(S.sub=S.sub||{}).prlMon=el.value;S.sub.prlF='all'},
   psSal:()=>{MS.step='choose';MS.err={}},
+  psAdj:()=>{const c=S.cycles.find(x=>x.id===MS.id);MS.adj=c.adj?c.adj.lines.map(l=>({...l})):[{kind:'earn',item:'Overtime',amount:''}];MS.step='adj';MS.err={}},
+  adjAdd:d=>{MS.adj.push({kind:d.k,item:SLIP_ITEMS[d.k][0],amount:''})},
+  adjDel:d=>{MS.adj.splice(+d.i,1);MS.err={}},
+  adjSave:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),L=MS.adj.filter(l=>String(l.amount).trim()!=='');
+    if(L.some(l=>!(+l.amount>0))){MS.err={adj:'Enter an amount more than 0 on each line, or remove the line.'};return}
+    const base=baseOf(c),t=slipTot(base,L.map(l=>({...l,amount:+l.amount})));
+    if(t.ded>(base+t.earn)/2){MS.err={adj:'Deductions can’t be more than half of the salary.'};return}
+    if(c.base==null)c.base=c.salary;c.adj=L.length?{lines:L.map(l=>({kind:l.kind,item:l.item,amount:r2(+l.amount)}))}:null;setSalary(c,t.net);
+    MS.f.amt=isSplit(w)?c.cashDue:c.salary;MS.err={};MS.step=isSplit(w)?'parts':'choose';toast(`${monName(c.ym)} salary for ${w.name} is now ${mw(w,c.salary)}.`)},
   psHome:()=>{MS.step='home';MS.err={}},
   psChoose:()=>{MS.step='choose';MS.err={}},
   psBack:()=>{const c=S.cycles.find(x=>x.id===MS.id);MS.step=isSplit(W_(c.wid))?'parts':'choose';MS.err={}},
@@ -418,5 +427,10 @@ Object.assign(A,{
 
 /* Prototype only: demo employer switch */
 A.empPick=d=>{S.employerId=d.k;if(S.sub){delete S.sub.prlF;delete S.sub.prlMon}};
+
+/* Change this month's salary: keep typed lines; refresh the total when a field is left */
+const adjLive=()=>{const c=S.cycles.find(x=>x.id===MS.id),n=document.getElementById('adjNet');if(!c||!n)return;const w=W_(c.wid),t=slipTot(baseOf(c),MS.adj.map(l=>({...l,amount:+l.amount||0})));n.textContent=mw(w,t.net);document.getElementById('adjSum').textContent=adjSum(w,baseOf(c),t)};
+document.addEventListener('input',e=>{const t=e.target;if(!MS.adj)return;if(t.dataset.adjamt!=null){MS.adj[+t.dataset.adjamt].amount=t.value;adjLive()}});
+document.addEventListener('change',e=>{const t=e.target;if(!MS.adj)return;if(t.dataset.adjitem!=null)MS.adj[+t.dataset.adjitem].item=t.value});
 
 engine();render();
