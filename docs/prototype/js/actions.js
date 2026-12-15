@@ -395,6 +395,6 @@ Object.assign(A,{
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const k={cra:'amt',crd:'on',crm:'method'}[e.target.id];if(k&&MS.f)MS.f[k]=e.target.value}));
 
 /* Prototype only: demo employer switch */
-A.empPick=(d,el)=>{S.employerId=el.value};
+A.empPick=d=>{S.employerId=d.k};
 
 engine();render();
