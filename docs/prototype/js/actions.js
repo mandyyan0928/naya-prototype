@@ -333,7 +333,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');
   if(bellOpen&&!e.target.closest('.bell')){bellOpen=false;S.notes.filter(n=>n.to===ctx()).forEach(n=>n.read=true);if(!el){render();return}}
   if(!el||el.tagName==='SELECT'||el.type==='range')return;
-  if(el.type==='checkbox'&&!['selW','selAll','selPay','ck','selPrl','selPrlAll','wvSel','wvSelG'].includes(el.dataset.act))return;
+  if(el.type==='checkbox'&&!['selW','selAll','selPay','ck','selPrl','selPrlAll','wvSel','wvSelG','prlTick','prlAll'].includes(el.dataset.act))return;
   const fn=A[el.dataset.act]; if(!fn)return;
   if(el.tagName==='BUTTON')e.preventDefault();
   if(el.dataset.confirm&&!el.disabled){askConfirm(el);return}
@@ -383,7 +383,34 @@ Object.assign(A,{
   paySal:d=>{const c=S.cycles.find(x=>x.id===d.id),w=W_(c.wid),sp=isSplit(w);openM(paySalModal,{id:c.id,step:sp?'parts':'choose',f:{amt:sp?c.cashDue:c.salary,on:S.date,method:isSaudi(w)?'Musaned':'Bank transfer'},files:{},pm:'bank'});return false},
   salView:d=>{openM(salViewModal,{id:d.id});return false},
   salSlip:d=>{const c=S.cycles.find(x=>x.id===d.id);openM(slipFormModal,{wide:1,slip:{wid:c.wid,ym:c.ym,lines:c.adj?c.adj.lines.map(l=>({...l})):[{kind:'earn',item:'Overtime',amount:''}]}});return false},
-  prlMon:(d,el)=>{(S.sub=S.sub||{}).prlMon=el.value;S.sub.prlF='all'},
+  prlMon:(d,el)=>{(S.sub=S.sub||{}).prlMon=el.value;S.sub.prlF='all';S.sub.prlSel=[]},
+  /* Pay all (companies) */
+  prlTick:d=>{const s=prlSel(),i=s.indexOf(d.id);i<0?s.push(d.id):s.splice(i,1)},
+  prlAll:()=>{const s=prlSel(),all=PRL_OK.every(id=>s.includes(id));S.sub.prlSel=all?[]:PRL_OK.slice()},
+  payAll:()=>{const ids=prlSel().filter(id=>PRL_OK.includes(id));if(!ids.length)return false;const w0=W_(S.cycles.find(c=>c.id===ids[0]).wid);
+    openM(payAllModal,{all:1,ids,step:'choose',f:{on:S.date,method:isSaudi(w0)?'Musaned':'Bank transfer'},files:{},pm:'bank'});return false},
+  paChoose:()=>{MS.step='choose';MS.err={}},
+  paMark:()=>{MS.step='mark';MS.err={}},
+  paNaya:()=>{MS.step='naya';MS.err={};MS.pay={stage:'form',for:'sal'};MS.card={};MS.otp=''},
+  paHome:()=>{MS.step='home';MS.err={}},
+  paMarkSave:()=>{const f=MS.f,e={};f.on=val('paDate');
+    if(!f.on)e.on='Choose the date you paid.';else if(f.on>S.date)e.on='The date can’t be in the future.';
+    if(!(MS.files||{}).rcpt)e.file=f.method==='Cash'?'Upload the receipts signed by each worker.':f.method==='Musaned'?'Upload the Musaned receipt.':'Upload the bank payroll file or statement.';
+    MS.err=e;if(Object.keys(e).length)return;const bid='PB-'+String(Date.now()).slice(-6);
+    MS.ids.forEach(id=>{const c=S.cycles.find(x=>x.id===id),w=W_(c.wid),sp=isSplit(w);c.paidVia='mark';if(!sp){c.remitDue=0;c.remitSent=0;c.cashDue=c.salary}
+      c.cashRec={amt:r2(c.cashDue),on:f.on,method:f.method,file:MS.files.rcpt,at:nowTs(),batch:bid};
+      notify('worker:'+w.id,`Your employer marked ${mw(w,c.cashDue)} as paid on ${fmt(f.on)} (${f.method}). Check the proof and confirm in the app.`)});
+    MS.how='mark';S.sub.prlSel=[];MS.step=isSplit(W_(S.cycles.find(x=>x.id===MS.ids[0]).wid))?'home':'done'},
+  paNayaPay:()=>{const ref='PO-'+String(Date.now()).slice(-6);
+    MS.ids.forEach(id=>{const c=S.cycles.find(x=>x.id===id),w=W_(c.wid),sp=isSplit(w),amt=sp?c.cashDue:c.salary;c.paidVia='naya';if(!sp){c.remitDue=0;c.cashDue=c.salary}
+      c.cashRec={amt:r2(amt),on:S.date,method:'Paid online',file:null,ref,at:nowTs(),batch:ref};
+      notify('worker:'+w.id,`Your ${monName(c.ym)} salary of ${mw(w,amt)} is paid to your bank. Please check the amount and confirm.`)});
+    MS.how='naya';S.sub.prlSel=[];MS.step=isSplit(W_(S.cycles.find(x=>x.id===MS.ids[0]).wid))?'home':'done'},
+  paHomeSend:()=>{const p=R_(MS.with||PROV[0].id),ref='TR-'+String(Date.now()).slice(-6);
+    MS.ids.forEach(id=>{const c=S.cycles.find(x=>x.id===id),w=W_(c.wid),h=homeAmt(c),k=sendCalc(w,h,p);
+      c.remitSent=h;c.remitCredited=h;c.homeAt=S.date;c.homeVia={prov:p.id,fee:k.fl,php:k.php,ref};
+      notify('worker:'+w.id,`${peso(k.php)} from your ${monName(c.ym)} salary was sent home with ${p.name} (fee ${mw(w,k.fl)}).`)});
+    MS.step='done'},
   psSal:()=>{MS.step='choose';MS.err={}},
   psAdj:()=>{const c=S.cycles.find(x=>x.id===MS.id);MS.adj=c.adj?c.adj.lines.map(l=>({...l})):[{kind:'earn',item:'Overtime',amount:''}];MS.step='adj';MS.err={}},
   adjAdd:d=>{MS.adj.push({kind:d.k,item:SLIP_ITEMS[d.k][0],amount:''})},
@@ -405,7 +432,7 @@ Object.assign(A,{
   demoCard:()=>{MS.card={num:'4242 4242 4242 4242',exp:'12/28',cvv:'123'};MS.err={}},
   payCard:()=>{const K=MS.card||{},n=String(K.num||'').replace(/\s/g,'');if(!/^\d{13,19}$/.test(n)||!/^\d{2}\/\d{2}$/.test(K.exp||'')||!/^\d{3,4}$/.test(K.cvv||'')){MS.err={card:'Check the card number, expiry (MM/YY) and CVV.'};return}MS.err={};MS.otp='';MS.pay.stage='otp'},
   otpOk:()=>{if(!/^\d{6}$/.test(MS.otp||'')){MS.err={otp:'Enter the 6-digit code from your bank.'};return}A.payOk()},
-  payOk:()=>{const f=(MS.pay||{}).for;MS.pay={stage:'form',for:f};MS.card={};MS.otp='';MS.err={};if(f==='home')A.psHomeSend();else A.psNayaPay()},
+  payOk:()=>{const f=(MS.pay||{}).for;MS.pay={stage:'form',for:f};MS.card={};MS.otp='';MS.err={};if(MS.all){if(f==='home')A.paHomeSend();else A.paNayaPay();return}if(f==='home')A.psHomeSend();else A.psNayaPay()},
   payFail:()=>{MS.pay.stage='fail';MS.err={}},
   payRetry:()=>{MS.pay.stage='form';MS.err={}},
   psMethod:d=>{MS.f.method=d.k;MS.files={};MS.err={}},
@@ -430,10 +457,10 @@ Object.assign(A,{
     closeM();toast(`Marked as paid. Waiting for ${w.name} to confirm.`);return false}
 });
 /* keep what the user typed in the Record salary popup when it redraws (e.g. after a file upload) */
-['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const k={cra:'amt',crd:'on',crm:'method'}[e.target.id];if(k&&MS.f)MS.f[k]=e.target.value}));
+['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const k={cra:'amt',crd:'on',crm:'method',paDate:'on'}[e.target.id];if(k&&MS.f)MS.f[k]=e.target.value}));
 
 /* Prototype only: demo employer switch */
-A.empPick=d=>{S.employerId=d.k;if(S.sub){delete S.sub.prlF;delete S.sub.prlMon}};
+A.empPick=d=>{S.employerId=d.k;if(S.sub){delete S.sub.prlF;delete S.sub.prlMon;delete S.sub.prlSel}};
 
 /* Change this month's salary: keep typed lines; refresh the total when a field is left */
 const adjLive=()=>{const c=S.cycles.find(x=>x.id===MS.id),n=document.getElementById('adjNet');if(!c||!n)return;const w=W_(c.wid),t=slipTot(baseOf(c),MS.adj.map(l=>({...l,amount:+l.amount||0})));n.textContent=mw(w,t.net);document.getElementById('adjSum').textContent=adjSum(w,baseOf(c),t)};

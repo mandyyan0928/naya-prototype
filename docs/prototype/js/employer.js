@@ -91,6 +91,11 @@ function setSalary(c,amt){c.salary=r2(amt);if(isSplit(W_(c.wid))){c.remitDue=r2(
 const adjSum=(w,b,t)=>`Base ${mw(w,b)}${t.earn?` + ${mw(w,t.earn)}`:''}${t.ded?` − ${mw(w,t.ded)}`:''}`;
 const adjNote=c=>{if(!c.adj)return '';const d=r2(c.salary-baseOf(c)),w=W_(c.wid);return d?`${d>0?'+':'−'}${mw(w,Math.abs(d))} this month`:'Changed this month'};
 const salStatus=c=>{const v=salState(c);return pill(v[1],v[2])};
+/* Pay all (companies): tick workers whose salary is not paid at all yet, then pay them together.
+   One proof (e.g. bank payroll file) or one online payment for all. Each worker still confirms their own amount. */
+const canBatch=c=>salState(c)[0]==='topay'&&nothingPaid(c);
+const prlSel=()=>(S.sub=S.sub||{}).prlSel||(S.sub.prlSel=[]);
+let PRL_OK=[];
 function empPayroll(){
   const e=E_(S.employerId), sr=salRuleOf(e.country);
   if(!sr||sr.status!=='active')return head('Salary','')+`<div class="tw"><div class="empty">Salary tracking for ${esc(e.country)} is not available yet.</div></div>`;
@@ -105,13 +110,15 @@ function empPayroll(){
   const bar=`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px"><select data-act="prlMon" aria-label="Month" style="padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-weight:700;background:var(--card);color:var(--ink);min-height:40px">${(mons.length?mons:[cur]).map(m=>`<option value="${m}" ${m===mon?'selected':''}>${monName(m)}</option>`).join('')}</select>
     <span class="sm mut">${cs.length} worker${cs.length===1?'':'s'} · ${money(C,total)} in total</span></div>`;
   const tabs=seg('prlF',[['all','All',cs.length],['topay','To pay',n('topay')],['wait','Waiting',n('wait')],['paid','Done',n('paid')]].concat(n('problem')?[['problem','Problems',n('problem')]]:[]),'all');
-  const split=sr.flow==='split';
+  const split=sr.flow==='split', batch=cs.length>1, ok=cs.filter(canBatch);PRL_OK=ok.map(c=>c.id);
+  const sel=prlSel().filter(id=>PRL_OK.includes(id)), selAmt=cs.filter(c=>sel.includes(c.id)).reduce((a,c)=>a+c.salary,0);
+  const bulk=batch&&ok.length?`<div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)"><label class="chk" style="padding:0"><input type="checkbox" data-act="prlAll" ${sel.length===ok.length?'checked':''}>Select all not paid yet (${ok.length})</label><button class="btn p" data-act="payAll" ${sel.length?'':'disabled'}>${sel.length?`Pay ${sel.length} selected · ${money(C,selAmt)}`:'Pay selected'}</button></div>`:'';
   const row=c=>{const w=W_(c.wid),h=homeAmt(c),v=salState(c);return `<tr class="click ${v[0]==='topay'&&c.due<S.date?'r-late':''}" data-act="salView" data-id="${c.id}">
-    <td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(w.position||'')}</span></td>
+    ${batch?`<td style="width:1%">${canBatch(c)?`<input type="checkbox" data-act="prlTick" data-id="${c.id}" aria-label="Select ${esc(w.name)}" ${sel.includes(c.id)?'checked':''}>`:''}</td>`:''}<td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(w.position||'')}</span></td>
     <td class="r"><b>${mw(w,c.salary)}</b>${c.adj?`<br><span class="sm mut">${adjNote(c)}</span>`:''}${split&&h?`<br><span class="sm mut">${mw(w,h)} goes home</span>`:''}</td>
     <td class="nw">${fmt(c.due)}</td><td>${pill(v[1],v[2])}</td>
     <td class="r nw" style="width:1%">${v[0]==='topay'?`<button class="btn s p" data-act="paySal" data-id="${c.id}">Pay</button>`:'<span class="mut" aria-hidden="true">›</span>'}</td></tr>`};
-  return H+bar+tabs+`<div style="height:12px"></div>`+tbl(['Worker','Salary','Pay by','Status',''],shown.map(row),f==='all'?`No salary for ${monName(mon)} yet.`:'Nothing here for this month.');
+  return H+bar+tabs+bulk+`<div style="height:12px"></div>`+tbl((batch?['']:[]).concat(['Worker','Salary','Pay by','Status','']),shown.map(row),f==='all'?`No salary for ${monName(mon)} yet.`:'Nothing here for this month.');
 }
 /* Salary details (tap a row) */
 function salViewModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),h=homeAmt(c),v=salState(c),r=c.cashRec;
@@ -198,6 +205,38 @@ function paySalModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w
   <p class="sm mut" style="margin-top:10px">${fn} sees this amount and the proof in the Naya app and confirms what she got.</p>
   <div class="mft"><button class="btn" data-act="psChoose">Back</button><button class="btn p" data-act="psMarkSave">Mark as paid</button></div>`;
 }
+/* Pay all popup: choose → (mark | naya) → [split: home → hpay] → done */
+function payAllModal(){const cs=MS.ids.map(id=>S.cycles.find(c=>c.id===id)),w0=W_(cs[0].wid),e=E_(w0.employerId),C=curOf(e)[0],M=n=>money(C,n),err=MS.err||{},st=MS.step||'choose';
+  const split=isSplit(w0),saudi=isSaudi(w0),n=cs.length,sal=c=>split?c.cashDue:c.salary,tSal=r2(cs.reduce((a,c)=>a+sal(c),0)),tHome=r2(cs.reduce((a,c)=>a+homeAmt(c),0));
+  const steps=split?['Salary','Send home','Done']:['Salary','Done'],sb=i=>stepBar(steps,i);
+  const top=`<div class="mhd"><div><h2>Pay ${n} workers</h2><p class="sm mut">${monName(cs[0].ym)} salary · ${M(r2(tSal+tHome))} in total</p></div><button class="x" data-act="close">×</button></div>`;
+  const card=(act,t,d,dis)=>`<button ${dis?'disabled':`data-act="${act}"`} style="display:block;width:100%;text-align:left;padding:14px 16px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;${dis?'opacity:.6;cursor:not-allowed':'cursor:pointer'}"><b>${t}</b>${dis?' <span class="pill">Coming soon</span>':''}<br><span class="sm mut">${d}</span></button>`;
+  const list=`<div class="calc" style="margin-bottom:12px">${cs.map(c=>`<span>${esc(W_(c.wid).name)}</span><span class="r">${M(sal(c))}${split?` <span class="sm mut">+ ${M(homeAmt(c))} home</span>`:''}</span>`).join('')}<span class="t">${split?'Salary to workers':'Total'}</span><span class="r t">${M(tSal)}</span>${split?`<span class="t">Send home</span><span class="r t">${M(tHome)}</span>`:''}</div>`;
+  const qn=e.country==='Hong Kong'?'FPS':'PayNow';
+  if(st==='choose')return top+sb(0)+list+`<p class="sm" style="margin:0 0 12px">How do you want to pay the ${split?'salaries (part 1)':'salaries'}?</p>`+
+    card('paMark','Mark as paid',saudi?'You already paid all of them through Musaned. Upload the Musaned receipt for all.':'You already paid all of them by bank transfer or cash. Upload one proof for all, e.g. the bank payroll file.')+
+    (saudi?`<div class="note" style="margin-bottom:10px">In Saudi Arabia, salary must be paid through Musaned, so you can't pay online here.</div>`:card('paNaya','Pay online',`Pay ${M(tSal)} once by ${qn} or card. The payment partner pays each worker's bank. No upload.`))+
+    card('','Connect payroll','Your payroll system tells Naya by itself. Nothing to upload.',1)+`<div class="mft"><button class="btn" data-act="close">Cancel</button></div>`;
+  if(st==='mark'){const f=MS.f,m=f.method,lbl=m==='Cash'?'Receipts signed by you and each worker (one file)':m==='Musaned'?'Musaned receipt':'Bank payroll file or statement showing each payment';
+    return top+sb(0)+list+`<label class="f">Paid on<input id="paDate" type="date" value="${esc(f.on)}" max="${S.date}">${err.on?`<span class="ferr">${err.on}</span>`:''}</label>
+    <p class="sm b" style="margin:4px 0 8px">How you paid</p>${saudi?`<p class="sm" style="margin:0 0 12px">Through Musaned</p>`:choice('psMethod',[['Bank transfer','Bank transfer'],['Cash','Cash']],m)}
+    ${drop('rcpt',lbl,(MS.files||{}).rcpt)}${err.file?`<span class="ferr">${err.file}</span>`:''}
+    <p class="sm mut" style="margin-top:10px">Each worker sees their own amount and this proof in the Naya app, and confirms what they got.</p>
+    <div class="mft"><button class="btn" data-act="paChoose">Back</button><button class="btn p" data-act="paMarkSave">Mark ${n} as paid</button></div>`}
+  if(st==='naya')return top+sb(0)+`<p class="sm" style="margin:0 0 10px">Pay <b>${M(tSal)}</b> once. It goes to ${n} workers' banks.</p>`+secureBox(qn+' or card',payBox(w0,e,tSal))+`<div class="mft"><button class="btn" data-act="paChoose">Back</button></div>`;
+  if(st==='home'){const sel=MS.with?R_(MS.with):null,k=p=>{let fee=0;const fam=cs.map(c=>{const x=sendCalc(W_(c.wid),homeAmt(c),p);fee+=x.fl;return x.php});return {fee:r2(fee),fam,rate:sendCalc(w0,tHome,p).rate}};
+    return top+sb(1)+`<div class="note" style="margin-bottom:12px">✓ Salaries ${MS.how==='naya'?'paid online':'marked as paid'} · ${M(tSal)}</div><p class="sm b" style="margin:0 0 2px">Choose how to send ${M(tHome)} home for ${n} workers</p><p class="sm mut" style="margin:0 0 12px">Each worker's fee comes out of their own part.</p>
+    <div style="display:grid;gap:10px">${PROV.map(p=>{const x=k(p);return `<button class="choice ${MS.with===p.id?'on':''}" data-act="hWith" data-k="${p.id}" style="padding:14px"><div style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div style="display:flex;gap:12px;align-items:center">${provLogo(p,40)}<div><b>Send with ${esc(p.name)}</b><br><span class="sm mut">${esc(p.blurb)}</span></div></div>${pill(p.tag,'blue')}</div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;font-size:13px"><div><span class="mut">Fees (all workers)</span><br><b>${x.fee?M(x.fee):'Free'}</b></div><div><span class="mut">Rate</span><br><b>1 ${C} = ₱${x.rate}</b></div><div><span class="mut">Arrives</span><br><b>${esc(p.eta)}</b></div></div></button>`}).join('')}</div>
+    ${sel?`<div class="calc" style="margin-top:14px">${cs.map((c,i)=>`<span>${esc(W_(c.wid).name)}'s family gets</span><span class="r">${peso(k(sel).fam[i])}</span>`).join('')}</div>`:''}
+    <p class="sm mut" style="margin-top:10px">Each one is a licensed money transfer company. Prototype: pending legal check.</p>
+    <div class="mft"><button class="btn" data-act="close">Later</button><button class="btn p" data-act="hPay" ${sel?'':'disabled'}>Continue to pay</button></div>`}
+  if(st==='hpay'){const p=R_(MS.with);return top+sb(1)+`<p class="sm" style="margin:0 0 10px">You pay <b>${esc(p.name)}</b> ${M(tHome)} once. ${esc(p.name)} sends each worker's part to their family.</p>`+secureBox(esc(p.name),payBox(w0,e,tHome,p.name))+`<div class="mft"><button class="btn" data-act="paHome">Back</button></div>`}
+  /* done */
+  return top+sb(steps.length)+`<div class="keybox green" style="margin-bottom:12px"><div class="kl">${MS.how==='naya'?'Paid':'Marked as paid'}</div><div class="kv">${M(r2(tSal+(split?tHome:0)))}</div><div class="ks">${n} workers${split&&MS.with?` · sent home with ${esc(R_(MS.with).name)}`:''}</div></div>
+  <div class="calc" style="margin-bottom:12px">${cs.map(c=>{const v=salState(c);return `<span>${esc(W_(c.wid).name)} · ${M(c.salary)}</span><span class="r">${pill(v[1],v[2])}</span>`}).join('')}</div>
+  <p class="sm mut">Next: each worker checks their amount in the Naya app. No reply in 7 days counts as Done.</p><div class="mft"><button class="btn p" data-act="close">Done</button></div>`;
+}
 const PTYPE={GCash:'wallet',Maya:'wallet','Online banking':'bank','Credit / debit card':'card'};
 const ETYPE={bank:'bank',card:'card',dd:'dd',paynow:'qr',sadad:'bill'};
 function remitModal(){
@@ -278,4 +317,6 @@ function empCompany(){const e=E_(S.employerId),d=x=>x?esc(x):'<span class="mut">
 
 /* Prototype only: switch the demo between the 3 target countries (Full vs Split salary). Not a real feature. */
 const DEMO_CTRY=[['Singapore','E2'],['Hong Kong','E12'],['Saudi Arabia','E3']];
-function empSwitch(e){return `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:20px"><span class="sm mut b">Demo country</span><div class="segc" role="tablist">${DEMO_CTRY.map(([c,id])=>`<button role="tab" class="${e.country===c?'on':''}" data-act="empPick" data-k="${id}">${c}</button>`).join('')}</div><span class="sm mut">Prototype only</span></div>`}
+/* Hong Kong has both kinds of employer: a household with 1 helper, and a company with many staff (Pay all). */
+const DEMO_HK=[['Household','E12'],['Company','E13']];
+function empSwitch(e){return `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:20px"><span class="sm mut b">Demo country</span><div class="segc" role="tablist">${DEMO_CTRY.map(([c,id])=>`<button role="tab" class="${e.country===c?'on':''}" data-act="empPick" data-k="${id}">${c}</button>`).join('')}</div>${e.country==='Hong Kong'?`<div class="segc" role="tablist" aria-label="Employer type">${DEMO_HK.map(([l,id])=>`<button role="tab" class="${e.id===id?'on':''}" data-act="empPick" data-k="${id}">${l}</button>`).join('')}</div>`:''}<span class="sm mut">Prototype only</span></div>`}
