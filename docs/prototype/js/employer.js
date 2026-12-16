@@ -68,7 +68,7 @@ const homeTxt=c=>{const x=c.homeVia;return x?`Sent with ${esc(R_(x.prov).name)} 
 const salDone=c=>c.paidVia==='naya'||!!c.cashRec||c.status==='paid'&&!c.cashRec;
 const homeDone=c=>!isSplit(W_(c.wid))||!(c.remitDue>0)||(c.remitSent||0)>=c.remitDue||c.status==='paid'&&!c.cashRec&&c.paidVia!=='naya';
 const salDue=c=>!(salDone(c)&&homeDone(c));
-const salWait=c=>salDone(c)&&homeDone(c)&&!!c.cashRec&&c.paidVia!=='naya'&&c.cashConfirmed==null;
+const salWait=c=>salState(c)[0]==='wait';
 const PARTNER='Nium';
 const sRule=w=>salRuleOf(E_(w.employerId).country)||{flow:'full'};
 const isSplit=w=>sRule(w).flow==='split';
@@ -76,10 +76,12 @@ const isSaudi=w=>E_(w.employerId).country==='Saudi Arabia';
 const homeAmt=c=>isSplit(W_(c.wid))?r2(c.remitDue||0):0;
 const fName=w=>esc(w.name.split(' ')[0]);
 /* One plain status per salary. Red only when something is wrong. */
-function salState(c){const w=W_(c.wid),got=c.cashConfirmed,exp=c.cashRec?c.cashRec.amt:c.cashDue,a=salDone(c),h=homeDone(c);
-  if(got!=null&&got<exp&&c.paidVia!=='naya')return [got>0?'less':'none',got>0?`${fName(w)} got less`:`${fName(w)} got nothing`,'red'];
-  if(a&&h)return c.cashRec&&c.paidVia!=='naya'&&got==null?['wait',`Waiting for ${fName(w)}`,'amber']:['paid','Paid','green'];
-  if(isSplit(w)&&(a||h))return ['topay','1 of 2 done',c.due<S.date?'red':'amber'];
+/* Every way of paying (Mark as paid, Pay online, Send home) waits for the worker to confirm.
+   No reply in 7 days → Done by itself (set in engine(), core.js). The worker can still report a problem later through Naya Shield. */
+function salState(c){const w=W_(c.wid),fn=fName(w),got=c.cashConfirmed,exp=c.cashRec?c.cashRec.amt:c.cashDue,a=salDone(c),h=homeDone(c);
+  if(got!=null&&got<exp)return [got>0?'less':'none',got>0?`${fn} reports getting less`:`${fn} reports getting nothing`,'red'];
+  if(a&&h){if(got==null&&c.cashRec&&!c.autoDone)return ['wait',`Waiting for ${fn} to confirm`,'amber'];return ['paid',c.autoDone?`Done · no reply from ${fn}`:'Done','green']}
+  if(isSplit(w)&&(a||h))return ['topay',a?'Salary paid · send home left':'Sent home · salary left',c.due<S.date?'red':'amber'];
   return c.due<S.date?['topay','Overdue','red']:['topay','To pay','blue'];
 }
 /* This month's salary can change (overtime, allowances, unpaid leave…). Base stays the contract salary. Only before anything is paid. */
@@ -102,7 +104,7 @@ function empPayroll(){
   const H=head('Salary',`${flowName(sr)} · ${esc(e.country)}. ${flowDesc(sr)}`,`<button class="btn" disabled title="Coming soon">Connect payroll · Coming soon</button>`);
   const bar=`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px"><select data-act="prlMon" aria-label="Month" style="padding:9px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-weight:700;background:var(--card);color:var(--ink);min-height:40px">${(mons.length?mons:[cur]).map(m=>`<option value="${m}" ${m===mon?'selected':''}>${monName(m)}</option>`).join('')}</select>
     <span class="sm mut">${cs.length} worker${cs.length===1?'':'s'} · ${money(C,total)} in total</span></div>`;
-  const tabs=seg('prlF',[['all','All',cs.length],['topay','To pay',n('topay')],['wait','Waiting',n('wait')],['paid','Paid',n('paid')]].concat(n('problem')?[['problem','Problems',n('problem')]]:[]),'all');
+  const tabs=seg('prlF',[['all','All',cs.length],['topay','To pay',n('topay')],['wait','Waiting',n('wait')],['paid','Done',n('paid')]].concat(n('problem')?[['problem','Problems',n('problem')]]:[]),'all');
   const split=sr.flow==='split';
   const row=c=>{const w=W_(c.wid),h=homeAmt(c),v=salState(c);return `<tr class="click ${v[0]==='topay'&&c.due<S.date?'r-late':''}" data-act="salView" data-id="${c.id}">
     <td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(w.position||'')}</span></td>
@@ -118,7 +120,7 @@ function salViewModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),h=hom
   <dl class="dl">${c.adj?`<dt>Base salary</dt><dd>${mw(w,baseOf(c))}</dd>${c.adj.lines.map(l=>`<dt>${l.kind==='earn'?'+':'−'} ${esc(l.item)}</dt><dd>${mw(w,l.amount)}</dd>`).join('')}`:''}<dt>Salary${c.adj?' this month':''}</dt><dd><b>${mw(w,c.salary)}</b></dd>
   ${isSplit(w)?`<dt>Salary to ${fName(w)}</dt><dd>${mw(w,c.cashDue)} · ${c.paidVia==='naya'?'Paid online':r?`${esc(r.method)} · ${fmt(r.on)}`:'Not paid yet'}</dd><dt>Send home</dt><dd>${mw(w,h)} · ${homeDone(c)?homeTxt(c)+(c.homeVia?` · fee ${mw(w,c.homeVia.fee)} paid by ${fName(w)}`:''):'Not sent yet'}</dd>`:`<dt>How you paid</dt><dd>${c.paidVia==='naya'?'Paid online':r?`${esc(r.method)} · ${fmt(r.on)}`:'Not paid yet'}</dd>`}
   ${r&&c.paidVia==='mark'?`<dt>Amount paid</dt><dd>${mw(w,r.amt)}</dd><dt>Proof</dt><dd>${esc(r.file)}</dd>`:''}
-  ${c.paidVia==='mark'?`<dt>${fName(w)} confirmed</dt><dd>${c.cashConfirmed==null?'Not yet':mw(w,c.cashConfirmed)}</dd>`:''}</dl>
+  ${c.cashRec?`<dt>${fName(w)} confirmed</dt><dd>${c.cashConfirmed!=null?mw(w,c.cashConfirmed):c.autoDone?'No reply in 7 days · marked Done':'Not yet · Done by itself after 7 days with no reply'}</dd>`:''}</dl>
   <div class="mft"><button class="btn" data-act="close">Close</button>${v[0]==='topay'?`<button class="btn p" data-act="paySal" data-id="${c.id}">Pay</button>`:`<button class="btn p" data-act="salSlip" data-id="${c.id}">Create payslip</button>`}</div>`;
 }
 /* Two or three simple choices shown as buttons (same look as tabs) */
@@ -176,7 +178,7 @@ function paySalModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w
     <div class="mft">${back}<button class="btn p" data-act="hPay" ${sel?'':'disabled'}>Continue to pay</button></div>`}
   if(st==='hpay'){const p=R_(MS.with);return top+stepBar(['Send with','Pay','Done'],1)+`<p class="sm" style="margin:0 0 10px">You pay <b>${esc(p.name)}</b> ${mw(w,h)}. ${esc(p.name)} sends it to ${fn}'s family.</p>`+secureBox(esc(p.name),payBox(w,e,h,p.name))+`<div class="mft"><button class="btn" data-act="psHome">Back</button></div>`}
   if(st==='hdone'){const x=c.homeVia,p=R_(x.prov);return top+stepBar(['Send with','Pay','Done'],3)+`<div class="keybox green" style="margin-bottom:12px"><div class="kl">Sent home</div><div class="kv">${peso(x.php)}</div><div class="ks">to ${esc((w.app&&w.app.wallet)||fn+"'s family")} · arrives ${esc(p.eta.toLowerCase())}</div></div>
-    <dl class="dl"><dt>Sent with</dt><dd>${provTag(p,22)}</dd><dt>Reference</dt><dd>${esc(x.ref)}</dd><dt>You paid</dt><dd>${mw(w,h)}</dd><dt>Fee (paid by ${fn})</dt><dd>${mw(w,x.fee)}</dd></dl><p class="sm mut">${fn} is told in the Naya app.</p>
+    <dl class="dl"><dt>Sent with</dt><dd>${provTag(p,22)}</dd><dt>Reference</dt><dd>${esc(x.ref)}</dd><dt>You paid</dt><dd>${mw(w,h)}</dd><dt>Fee (paid by ${fn})</dt><dd>${mw(w,x.fee)}</dd></dl><p class="sm mut">Next: ${fn} checks it in the Naya app. No reply in 7 days counts as Done.</p>
     <div class="mft"><button class="btn p" data-act="psBack">Back to ${fn}'s salary</button></div>`}
   if(st==='choose')return top+(split?'':bar)+(split?`<p class="sm b" style="margin:0 0 8px">Part 1 · Salary to ${fn} · ${mw(w,amt)}</p>`:'')+`<p class="sm" style="margin:0 0 12px">How do you want to pay?</p>`+
     card('psMark','Mark as paid',saudi?'You already paid through Musaned. Upload the Musaned receipt.':`You already paid ${fn} by bank transfer or cash. Upload the proof.`)+
@@ -184,7 +186,7 @@ function paySalModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w
     card('','Connect payroll','Your payroll system tells Naya by itself. Nothing to upload.',1)+`<div class="mft">${split?back:'<button class="btn" data-act="close">Cancel</button>'}</div>`;
   if(st==='naya')return top+stepBar(['Pay','Done'],0)+`<p class="sm" style="margin:0 0 10px">Pay <b>${mw(w,amt)}</b> to ${fn}'s bank.</p>`+secureBox(e.country==='Hong Kong'?'FPS or card':'PayNow or card',payBox(w,e,amt))+`<div class="mft"><button class="btn" data-act="psChoose">Back</button></div>`;
   if(st==='done'){const r=c.cashRec||{};return top+stepBar(['Pay','Done'],2)+`<div class="keybox green" style="margin-bottom:12px"><div class="kl">Paid</div><div class="kv">${mw(w,amt)}</div><div class="ks">to ${fn}'s bank · usually within minutes</div></div>
-    <dl class="dl"><dt>Reference</dt><dd>${esc(r.ref||'—')}</dd><dt>Paid on</dt><dd>${fmt(r.on||S.date)}</dd></dl><p class="sm mut">${fn} is told in the Naya app. No upload needed.</p>
+    <dl class="dl"><dt>Reference</dt><dd>${esc(r.ref||'—')}</dd><dt>Paid on</dt><dd>${fmt(r.on||S.date)}</dd></dl><p class="sm mut">Next: ${fn} checks the amount in the Naya app. No reply in 7 days counts as Done.</p>
     <div class="mft">${split?`<button class="btn p" data-act="psBack">Back to ${fn}'s salary</button>`:'<button class="btn p" data-act="close">Done</button>'}</div>`}
   /* mark as paid */
   const f=MS.f, m=f.method;

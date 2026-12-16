@@ -410,13 +410,12 @@ Object.assign(A,{
   payRetry:()=>{MS.pay.stage='form';MS.err={}},
   psMethod:d=>{MS.f.method=d.k;MS.files={};MS.err={}},
   psNayaPay:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),sp=isSplit(w),amt=sp?c.cashDue:c.salary;
-    c.paidVia='naya';c.cashRec={amt:r2(amt),on:S.date,method:'Paid online',file:null,ref:'PO-'+String(Date.now()).slice(-6),at:nowTs()};c.cashConfirmed=r2(amt);
+    c.paidVia='naya';c.cashRec={amt:r2(amt),on:S.date,method:'Paid online',file:null,ref:'PO-'+String(Date.now()).slice(-6),at:nowTs()};
     if(!sp){c.remitDue=0;c.cashDue=c.salary}
-    if(homeDone(c))c.status='paid';
-    notify('worker:'+w.id,`Your ${monName(c.ym)} salary of ${mw(w,amt)} is paid to your bank.`);
+    notify('worker:'+w.id,`Your ${monName(c.ym)} salary of ${mw(w,amt)} is paid to your bank. Please check the amount and confirm.`);
     MS.step='done'},
   psHomeSend:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),h=homeAmt(c),p=R_(MS.with||PROV[0].id),k=sendCalc(w,h,p);
-    c.remitSent=h;c.remitCredited=h;c.homeAt=S.date;c.homeVia={prov:p.id,fee:k.fl,php:k.php,ref:'TR-'+String(Date.now()).slice(-6)};if(c.paidVia==='naya')c.status='paid';
+    c.remitSent=h;c.remitCredited=h;c.homeAt=S.date;c.homeVia={prov:p.id,fee:k.fl,php:k.php,ref:'TR-'+String(Date.now()).slice(-6)};
     notify('worker:'+w.id,`${peso(k.php)} from your ${monName(c.ym)} salary was sent home with ${p.name} (fee ${mw(w,k.fl)}).`);
     MS.step='hdone'},
   psMarkSave:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),sp=isSplit(w),max=sp?c.cashDue:c.salary,f=MS.f;f.amt=val('cra');f.on=val('crd');const e={},a=+f.amt;
