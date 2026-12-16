@@ -394,7 +394,9 @@ Object.assign(A,{
     if(t.ded>(base+t.earn)/2){MS.err={adj:'Deductions can’t be more than half of the salary.'};return}
     if(c.base==null)c.base=c.salary;c.adj=L.length?{lines:L.map(l=>({kind:l.kind,item:l.item,amount:r2(+l.amount)}))}:null;setSalary(c,t.net);
     MS.f.amt=isSplit(w)?c.cashDue:c.salary;MS.err={};MS.step=isSplit(w)?'parts':'choose';toast(`${monName(c.ym)} salary for ${w.name} is now ${mw(w,c.salary)}.`)},
-  psHome:()=>{MS.step='home';MS.err={};MS.pay={stage:'form',for:'home'};MS.card={};MS.otp=''},
+  psHome:()=>{MS.step='home';MS.err={}},
+  hWith:d=>{MS.with=d.k},
+  hPay:()=>{if(!MS.with)return;MS.step='hpay';MS.err={};MS.pay={stage:'form',for:'home'};MS.card={};MS.otp=''},
   psChoose:()=>{MS.step='choose';MS.err={}},
   psBack:()=>{const c=S.cycles.find(x=>x.id===MS.id);MS.step=isSplit(W_(c.wid))?'parts':'choose';MS.err={}},
   psNaya:()=>{MS.step='naya';MS.err={};MS.pay={stage:'form',for:'sal'};MS.card={};MS.otp=''},
@@ -408,15 +410,15 @@ Object.assign(A,{
   payRetry:()=>{MS.pay.stage='form';MS.err={}},
   psMethod:d=>{MS.f.method=d.k;MS.files={};MS.err={}},
   psNayaPay:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),sp=isSplit(w),amt=sp?c.cashDue:c.salary;
-    c.paidVia='naya';c.cashRec={amt:r2(amt),on:S.date,method:'Paid online',file:null,at:nowTs()};c.cashConfirmed=r2(amt);
+    c.paidVia='naya';c.cashRec={amt:r2(amt),on:S.date,method:'Paid online',file:null,ref:'PO-'+String(Date.now()).slice(-6),at:nowTs()};c.cashConfirmed=r2(amt);
     if(!sp){c.remitDue=0;c.cashDue=c.salary}
     if(homeDone(c))c.status='paid';
     notify('worker:'+w.id,`Your ${monName(c.ym)} salary of ${mw(w,amt)} is paid to your bank.`);
-    MS.step=sp?'parts':'done';if(sp)toast(`Salary paid. ${mw(w,amt)} is on its way to ${w.name.split(' ')[0]}'s bank.`)},
-  psHomeSend:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),h=homeAmt(c),fee=SEND_FEE[E_(w.employerId).country]||0;
-    c.remitSent=h;c.remitCredited=h;c.homeAt=S.date;if(c.paidVia==='naya')c.status='paid';
-    notify('worker:'+w.id,`${mw(w,h-fee)} from your ${monName(c.ym)} salary was sent home (fee ${mw(w,fee)}).`);
-    MS.step='parts';toast(`Sent home. ${mw(w,h-fee)} arrives in the Philippines.`)},
+    MS.step='done'},
+  psHomeSend:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),h=homeAmt(c),p=R_(MS.with||PROV[0].id),k=sendCalc(w,h,p);
+    c.remitSent=h;c.remitCredited=h;c.homeAt=S.date;c.homeVia={prov:p.id,fee:k.fl,php:k.php,ref:'TR-'+String(Date.now()).slice(-6)};if(c.paidVia==='naya')c.status='paid';
+    notify('worker:'+w.id,`${peso(k.php)} from your ${monName(c.ym)} salary was sent home with ${p.name} (fee ${mw(w,k.fl)}).`);
+    MS.step='hdone'},
   psMarkSave:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),sp=isSplit(w),max=sp?c.cashDue:c.salary,f=MS.f;f.amt=val('cra');f.on=val('crd');const e={},a=+f.amt;
     if(!(a>0)||a>max)e.amt=`Enter an amount from 0.01 to ${mw(w,max)}.`;
     if(!f.on)e.on='Choose the date you paid.';else if(f.on>S.date)e.on='The date can’t be in the future.';
