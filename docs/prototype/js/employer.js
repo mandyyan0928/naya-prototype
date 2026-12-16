@@ -128,7 +128,7 @@ function salViewModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),h=hom
   ${isSplit(w)?`<dt>Salary to ${fName(w)}</dt><dd>${mw(w,c.cashDue)} · ${c.paidVia==='naya'?'Paid online':r?`${esc(r.method)} · ${fmt(r.on)}`:'Not paid yet'}</dd><dt>Send home</dt><dd>${mw(w,h)} · ${homeDone(c)?homeTxt(c)+(c.homeVia?` · fee ${mw(w,c.homeVia.fee)} paid by ${fName(w)}`:''):'Not sent yet'}</dd>`:`<dt>How you paid</dt><dd>${c.paidVia==='naya'?'Paid online':r?`${esc(r.method)} · ${fmt(r.on)}`:'Not paid yet'}</dd>`}
   ${r&&c.paidVia==='mark'?`<dt>Amount paid</dt><dd>${mw(w,r.amt)}</dd><dt>Proof</dt><dd>${esc(r.file)}</dd>`:''}
   ${c.cashRec?`<dt>${fName(w)} confirmed</dt><dd>${c.cashConfirmed!=null?mw(w,c.cashConfirmed):c.autoDone?'No reply in 7 days · marked Done':'Not yet · Done by itself after 7 days with no reply'}</dd>`:''}</dl>
-  <div class="mft"><button class="btn" data-act="close">Close</button>${v[0]==='topay'?`<button class="btn p" data-act="paySal" data-id="${c.id}">Pay</button>`:`<button class="btn p" data-act="salSlip" data-id="${c.id}">Create payslip</button>`}</div>`;
+  <div class="mft"><button class="btn" data-act="close">Close</button><button class="btn ${v[0]==='topay'?'':'p'}" data-act="salSlip" data-id="${c.id}">${slipOf(c)?(nothingPaid(c)?'Edit payslip':'View payslip'):'Create payslip'}</button>${v[0]==='topay'?`<button class="btn p" data-act="paySal" data-id="${c.id}">Pay</button>`:''}</div>`;
 }
 /* Two or three simple choices shown as buttons (same look as tabs) */
 const choice=(act,opts,v)=>`<div class="segc" role="radiogroup" style="margin-bottom:14px">${opts.map(([k,l])=>`<button role="radio" aria-checked="${v===k}" class="${v===k?'on':''}" data-act="${act}" data-k="${k}">${l}</button>`).join('')}</div>`;
@@ -161,8 +161,8 @@ function paySalModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w
   const part=(n,t,a,done,doneTxt,btn)=>`<div style="display:flex;gap:12px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px"><div style="flex:1"><span class="sm mut">Part ${n}</span><br><b>${t} · ${a}</b><br><span class="sm ${done?'st-g':'mut'}">${done?'✓ '+doneTxt:'Not done yet'}</span></div>${done?'':btn}</div>`;
   const bar=`<div class="note" style="display:flex;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px"><span>Salary this month <b>${mw(w,c.salary)}</b>${c.adj?` <span class="sm mut">· base ${mw(w,baseOf(c))}</span>`:''}</span>${nothingPaid(c)?`<button class="link" data-act="psAdj">Change</button>`:''}</div>`;
   if(st==='adj'){const L=MS.adj,t=slipTot(baseOf(c),L.map(l=>({...l,amount:+l.amount||0}))),ist='padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:15px;min-height:42px;background:var(--card);color:var(--ink)';
-    const opt=(k,v)=>SLIP_ITEMS[k].map(x=>`<option ${v===x?'selected':''}>${x}</option>`).join('');
-    return top+`<p class="sm b" style="margin:0 0 8px">Change this month's salary</p><dl class="dl"><dt>Base salary (contract)</dt><dd>${mw(w,baseOf(c))}</dd></dl>
+    const opt=(k,v)=>(SLIP_ITEMS[k].includes(v)?SLIP_ITEMS[k]:[...SLIP_ITEMS[k],v]).map(x=>`<option ${v===x?'selected':''}>${esc(x)}</option>`).join('');
+    return top+`<p class="sm b" style="margin:0 0 8px">Change this month's salary</p>${slipOf(c)?`<p class="sm mut" style="margin:0 0 10px">The ${monName(c.ym)} payslip changes too.</p>`:''}<dl class="dl"><dt>Base salary (contract)</dt><dd>${mw(w,baseOf(c))}</dd></dl>
     ${L.length?'':`<p class="sm mut">No changes. Add an amount or a deduction.</p>`}
     ${L.map((l,i)=>`<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><b style="width:14px;text-align:center">${l.kind==='earn'?'+':'−'}</b><select data-adjitem="${i}" aria-label="Reason" style="flex:1;${ist}">${opt(l.kind,l.item)}</select><input data-adjamt="${i}" type="number" min="0" step="0.01" value="${esc(l.amount)}" placeholder="Amount (${C})" aria-label="Amount" style="width:150px;${ist}"><button class="x" data-act="adjDel" data-i="${i}" aria-label="Remove line">×</button></div>`).join('')}
     <div style="display:flex;gap:8px;margin:6px 0 14px"><button class="btn s" data-act="adjAdd" data-k="earn">+ Add</button><button class="btn s" data-act="adjAdd" data-k="ded">− Deduct</button></div>
@@ -273,44 +273,57 @@ function cycModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),x=[...S.t
   <div class="keybox ${ok?'green':c.status==='claim'||c.status==='shortfall'?'red':'amber'}"><div class="kl">${ok?'Paid in full':'Paid so far'}</div><div class="kv">${mw(w,v)} <span style="font-size:16px;font-weight:600">of ${mw(w,c.salary)}</span></div><div class="ks">${cyclePill(c)}</div></div>
   <dl class="dl"><dt>Base salary</dt><dd>${mw(w,c.salary)}</dd>${isSplit(w)?`<dt>Sent home</dt><dd>${c.remitPct}% · ${mw(w,homeAmt(c))}${c.paidVia==='mark'?' (worker sends it herself)':''}</dd>`:''}<dt>How paid</dt><dd>${c.paidVia==='naya'?'Pay in Naya':c.cashRec?`Marked as paid · ${esc(c.cashRec.method)} · ${mw(w,c.cashRec.amt)} on ${fmt(c.cashRec.on)}`:'Not paid yet'}</dd>${c.cashRec&&c.cashRec.file?`<dt>Proof</dt><dd>${esc(c.cashRec.file)}</dd>`:''}<dt>Worker confirmed</dt><dd>${c.paidVia==='naya'?'Not needed (paid in Naya)':c.cashConfirmed==null?'Not yet':mw(w,c.cashConfirmed)}</dd><dt>Status</dt><dd>${salStatus(c)}</dd>${c.lateDays?`<dt>Paid late</dt><dd>${c.lateDays} days after payday</dd>`:''}${x?`<dt>Transfer</dt><dd>${x.id}</dd><dt>Provider</dt><dd>${provTag(R_(x.prov),22)} <span class="sm mut">fee ${usd(x.fee||0)}</span></dd><dt>Paid by</dt><dd>${esc(x.method)}</dd>`:''}</dl><div class="mft"><button class="btn" data-act="close">Close</button></div>`}
 const SLIP_ITEMS={earn:['Overtime','Housing allowance','Food allowance','Transport allowance','Night differential','Holiday pay','Bonus','Commission','Leave encashment'],ded:['Unpaid leave','Late / undertime','Salary advance repayment','Loan repayment','Accommodation','Uniform','Social insurance contribution','Income tax']};
-const slipTot=(base,lines)=>{const e=lines.filter(l=>l.kind==='earn').reduce((a,l)=>a+(+l.amount||0),0),d=lines.filter(l=>l.kind==='ded').reduce((a,l)=>a+(+l.amount||0),0);return {gross:r2(base+e),earn:r2(e),ded:r2(d),net:r2(base+e-d)}};
 const lblOf=l=>l.item==='__new'?(l.custom||'').trim():l.item;
-function slipDoc(e,w,ym,base,lines){const t=slipTot(base,lines),row=(l,sg)=>`<tr><td>${esc(l.label)}</td><td class="r ${sg==='-'?'st-r':''}">${sg==='-'?'−':''}${mw(w,l.amount)}</td></tr>`;
+/* Payslip (NAYA-163). One set of numbers: the payslip and the month's salary always have the same lines.
+   Before anything is paid: editing the payslip also changes the salary. After paying: locked, no corrections for now. */
+const cycOf=(wid,k)=>S.cycles.find(c=>c.wid===wid&&c.ym===k);
+const slipOf=c=>S.payslips.find(p=>p.wid===c.wid&&p.ym===c.ym);
+const slipMonths=wid=>S.cycles.filter(c=>c.wid===wid).map(c=>c.ym).sort().reverse();
+const slipStart=c=>({wid:c.wid,ym:c.ym,lines:c.adj?c.adj.lines.map(l=>SLIP_ITEMS[l.kind].includes(l.item)?{...l}:{...l,item:'__new',custom:l.item}):[]});
+const salLines=c=>(c.adj?c.adj.lines:[]).map(l=>({kind:l.kind,label:l.item,amount:l.amount}));
+const slipCap=(base,t)=>t.ded>(base+t.earn)/2;
+/* How the month was paid, shown on the payslip. Hidden when the payslip is older than the salary record (demo seed). */
+function slipPaid(c,w,net){if(!c||r2(c.salary)!==r2(net))return '';const r=c.cashRec,fn=fName(w),h=homeAmt(c),x=c.homeVia,row=(l,v)=>`<tr><td>${l}</td><td class="r">${v}</td></tr>`;
+  const sal=salDone(c)?(r?`${mw(w,r.amt)} · ${esc(r.method)} · ${fmt(r.on)}`:`${mw(w,c.salary-h)} · Paid`):`${mw(w,isSplit(w)?c.cashDue:c.salary)} · Not paid yet`;
+  return `<p class="subh" style="margin-top:16px">How it is paid</p><table><tbody>${row(`Salary to ${fn}`,sal)}${h?row('Send home',x?`${mw(w,h)} · ${esc(R_(x.prov).name)} · ${fmt(c.homeAt)}`:`${mw(w,h)} · ${homeDone(c)?'Sent':'Not sent yet'}`)+(x?row(`Fee <span class="sm mut">(paid by ${fn} from the money sent home)</span>`,x.fee?mw(w,x.fee):'Free'):''):''}</tbody></table>`}
+function slipDoc(e,w,ym,base,lines){const t=slipTot(base,lines),c=cycOf(w.id,ym),row=(l,sg)=>`<tr><td>${esc(l.label)}</td><td class="r ${sg==='-'?'st-r':''}">${sg==='-'?'−':''}${mw(w,l.amount)}</td></tr>`;
   return `<div class="slipdoc"><div class="row sp" style="align-items:flex-start"><div><b style="font-size:16px">${esc(e.name)}</b><p class="sm mut">${esc(e.address)}</p></div><div style="text-align:right"><b>PAYSLIP</b><p class="sm mut">${monName(ym)}</p></div></div>
-  <div class="facts" style="margin:14px 0">${fact('Employee',esc(w.name))}${fact('Position',esc(w.position))}${fact('Pay date',fmt(payIn(ym,w.payday)))}</div>
+  <div class="facts" style="margin:14px 0">${fact('Employee',esc(w.name))}${fact('Position',esc(w.position))}${fact('Pay by',fmt(c?c.due:payIn(ym,w.payday)))}</div>
   <div class="grid k2" style="gap:16px"><div><p class="subh" style="margin-top:0">Earnings</p><table><tbody><tr><td>Base salary <span class="sm mut">(contract)</span></td><td class="r">${mw(w,base)}</td></tr>${lines.filter(l=>l.kind==='earn').map(l=>row(l,'+')).join('')}<tr class="tot"><td>Gross pay</td><td class="r">${mw(w,t.gross)}</td></tr></tbody></table></div>
-  <div><p class="subh" style="margin-top:0">Deductions</p><table><tbody>${lines.filter(l=>l.kind==='ded').map(l=>row(l,'-')).join('')||'<tr><td class="mut">No deductions</td><td></td></tr>'}<tr class="tot"><td>Total deductions</td><td class="r">−${mw(w,t.ded)}</td></tr></tbody></table></div></div>
-  <div class="keybox green" style="margin:16px 0 0;display:flex;justify-content:space-between;align-items:center"><div><div class="kl">Net pay</div><div class="ks">${mw(w,t.gross)} − ${mw(w,t.ded)}</div></div><div class="kv">${mw(w,t.net)}</div></div></div>`}
+  <div><p class="subh" style="margin-top:0">Deductions</p><table><tbody>${lines.filter(l=>l.kind==='ded').map(l=>row(l,'-')).join('')||'<tr><td class="mut">No deductions</td><td></td></tr>'}<tr class="tot"><td>Total deductions</td><td class="r">${t.ded?'−':''}${mw(w,t.ded)}</td></tr></tbody></table></div></div>
+  <div class="keybox green" style="margin:16px 0 0;display:flex;justify-content:space-between;align-items:center"><div><div class="kl">Net pay</div><div class="ks">${mw(w,t.gross)} − ${mw(w,t.ded)}</div></div><div class="kv">${mw(w,t.net)}</div></div>${slipPaid(c,w,t.net)}</div>`}
+/* Create / edit payslip: build → review. Already paid: straight to a locked preview. */
 function slipFormModal(){
-  const ws=empWs(), sl=MS.slip, w=W_(sl.wid), e=E_(S.employerId);
-  if(MS.step==='review'){const lines=sl.lines.map(l=>({kind:l.kind,label:lblOf(l),amount:+l.amount})),dup=S.payslips.find(p=>p.wid===w.id&&p.ym===sl.ym);
-    return `<div class="mhd"><div><h2>Review payslip</h2><p class="sm mut">This is what ${esc(w.name)} will see in the Naya app.</p></div><button class="x" data-act="close">×</button></div>
-    <div class="steps"><span class="done"><i>✓</i>Build</span><span class="on"><i>2</i>Review and issue</span></div>
-    ${dup?`<div class="note a" style="margin-bottom:12px">A payslip for ${monName(sl.ym)} was already issued on ${fmt(dup.sent)}. Issuing this one sends a corrected payslip.</div>`:''}
-    ${slipDoc(e,w,sl.ym,w.salary,lines)}
-    <p class="sm mut" style="margin-top:10px">Payslips are for the worker’s records. Naya Shield only checks the contract base salary of ${mw(w,w.salary)}.</p>
-    <div class="mft"><button class="btn" data-act="slipBack">Back to edit</button><button class="btn p" data-act="sendSlip" ${cf('Issue this payslip?',`${w.name} will receive the ${monName(sl.ym)} payslip in the Naya app. Net pay ${mw(w,slipTot(w.salary,lines).net)}.`,'Issue payslip')}>Issue payslip</button></div>`}
-  const t=slipTot(w.salary,sl.lines);
+  const ws=empWs().filter(x=>slipMonths(x.id).length), sl=MS.slip, w=W_(sl.wid), e=E_(S.employerId), c=cycOf(sl.wid,sl.ym), base=baseOf(c), old=slipOf(c), open=nothingPaid(c), fn=fName(w);
+  const pick=`<div class="fg"><label class="f">Worker<select data-sl="w" data-f="wid">${ws.map(x=>`<option value="${x.id}" ${x.id===w.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><label class="f">Month<select data-sl="w" data-f="ym">${slipMonths(w.id).map(m=>`<option value="${m}" ${m===sl.ym?'selected':''}>${monName(m)}</option>`).join('')}</select></label></div>`;
+  const hd=(t,s)=>`<div class="mhd"><div><h2>${t}</h2><p class="sm mut">${s}</p></div><button class="x" data-act="close">×</button></div>`;
+  if(!open){const b=old?old.base:base,ls=old?slipLines(old):salLines(c);
+    return hd(old?'Payslip':'Create payslip',`${esc(w.name)} · ${monName(c.ym)}`)+pick+`<div class="note" style="margin-bottom:12px">${old?`Sent to ${fn} on ${fmt(old.sent)}. `:''}This salary is already paid, so the amounts can’t be changed.</div>${slipDoc(e,w,c.ym,b,ls)}
+    <div class="mft"><button class="btn" data-act="close">${old?'Close':'Cancel'}</button>${old?'':`<button class="btn p" data-act="sendSlip">Send payslip to ${fn}</button>`}</div>`}
+  if(MS.step==='review'){const lines=sl.lines.map(l=>({kind:l.kind,label:lblOf(l),amount:+l.amount})),net=slipTot(base,lines).net;
+    return hd('Review payslip',`This is what ${esc(w.name)} will see in the Naya app.`)+stepBar(['Amounts','Review and send'],1)+
+    (r2(net)!==r2(c.salary)?`<div class="note a" style="margin-bottom:12px">${fn}’s ${monName(c.ym)} salary changes from ${mw(w,c.salary)} to <b>${mw(w,net)}</b>.</div>`:'')+slipDoc(e,w,c.ym,base,lines)+
+    `<p class="sm mut" style="margin-top:10px">You can still change it until you pay. After you pay, the payslip is locked.</p>
+    <div class="mft"><button class="btn" data-act="slipBack">Back</button><button class="btn p" data-act="sendSlip">${old?'Send updated payslip':`Send payslip to ${fn}`}</button></div>`}
+  const t=slipTot(base,sl.lines);
   const line=(l,i)=>{const opts=SLIP_ITEMS[l.kind];return `<div class="sline ${l.kind}"><span class="pill ${l.kind==='earn'?'green':'red'}">${l.kind==='earn'?'Add':'Deduct'}</span>
     <select class="inp" data-sl="${i}" data-f="item" aria-label="Item">${opts.map(o=>`<option ${l.item===o?'selected':''}>${o}</option>`).join('')}<option value="__new" ${l.item==='__new'?'selected':''}>+ New item (type your own)</option></select>
     ${l.item==='__new'?`<input class="inp" data-sl="${i}" data-f="custom" placeholder="Item name, e.g. Safety bonus" value="${esc(l.custom||'')}" aria-label="Item name">`:''}
     <input class="inp amt" type="number" min="0" step="0.01" data-sl="${i}" data-f="amount" placeholder="0.00" value="${l.amount??''}" aria-label="Amount (${curW(w)})">
     <button class="x" data-act="slipDel" data-i="${i}" aria-label="Remove line">×</button></div>`};
-  return `<div class="mhd"><div><h2>New payslip</h2><p class="sm mut">Start from the contract base salary, then add or deduct any items.</p></div><button class="x" data-act="close">×</button></div>
-  <div class="steps"><span class="on"><i>1</i>Build</span><span><i>2</i>Review and issue</span></div>
-  <div class="fg"><label class="f">Worker<select data-sl="w" data-f="wid">${ws.map(x=>`<option value="${x.id}" ${x.id===w.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><label class="f">Pay period<input type="month" data-sl="w" data-f="ym" value="${sl.ym}"></label></div>
-  <div class="sline base"><span class="pill blue">Base</span><span class="b" style="flex:1">Base salary <span class="sm mut">· from contract</span></span><b class="nw">${mw(w,w.salary)}</b></div>
+  return hd(old?'Edit payslip':'Create payslip','Starts with this month’s salary. Changes here also change the salary you pay.')+stepBar(['Amounts','Review and send'],0)+pick+`
+  <div class="sline base"><span class="pill blue">Base</span><span class="b" style="flex:1">Base salary <span class="sm mut">· from contract</span></span><b class="nw">${mw(w,base)}</b></div>
   ${sl.lines.map(line).join('')}
-  <div class="row" style="margin:10px 0 4px"><button class="btn s" data-act="slipAdd" data-k="earn">+ Add earning</button><button class="btn s" data-act="slipAdd" data-k="ded">− Add deduction</button></div>
+  <div class="row" style="margin:10px 0 4px"><button class="btn s" data-act="slipAdd" data-k="earn">+ Add</button><button class="btn s" data-act="slipAdd" data-k="ded">− Deduct</button></div>
   ${MS.err?`<div class="note r" style="margin-top:10px">${esc(MS.err)}</div>`:''}
-  <div class="calc" style="margin-top:14px"><span>Gross pay</span><span class="r" id="sg">${mw(w,t.gross)}</span><span>Deductions</span><span class="r st-r" id="sd">−${mw(w,t.ded)}</span><span class="t">Net pay</span><span class="t r" id="sn">${mw(w,t.net)}</span></div>
-  <div class="mft"><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="slipNext">Continue to review</button></div>`;
+  <div class="calc" style="margin-top:14px"><span>Gross pay</span><span class="r" id="sg">${mw(w,t.gross)}</span><span>Deductions</span><span class="r st-r" id="sd">${t.ded?'−':''}${mw(w,t.ded)}</span><span class="t">Net pay</span><span class="t r" id="sn">${mw(w,t.net)}</span></div>
+  <div class="mft"><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="slipNext">Continue</button></div>`;
 }
-function slipModal(){const p=S.payslips.find(x=>x.id===MS.id);return `<div class="mhd"><div><h2>Payslip · ${esc(W_(p.wid).name)}</h2><p class="sm mut">Issued ${fmt(p.sent)}</p></div><button class="x" data-act="close">×</button></div>${slipDoc(E_(p.employerId),W_(p.wid),p.ym,p.base,slipLines(p))}<div class="mft"><button class="btn" data-act="close">Close</button></div>`}
+function slipModal(){const p=S.payslips.find(x=>x.id===MS.id),w=W_(p.wid),c=cycOf(p.wid,p.ym),open=c&&nothingPaid(c);return `<div class="mhd"><div><h2>Payslip · ${esc(w.name)}</h2><p class="sm mut">Sent ${fmt(p.sent)} · ${open?'You can change it until you pay':'Locked because the salary is paid'}</p></div><button class="x" data-act="close">×</button></div>${slipDoc(E_(p.employerId),w,p.ym,p.base,slipLines(p))}<div class="mft"><button class="btn ${open?'':'p'}" data-act="close">Close</button>${open?`<button class="btn p" data-act="salSlip" data-id="${c.id}">Edit payslip</button>`:''}</div>`}
 function empPayslips(){
-  const ps=S.payslips.filter(p=>p.employerId===S.employerId).sort((a,b)=>b.sent.localeCompare(a.sent));
-  return head('Payslips','Payslips with overtime and deductions. You can also create one from a salary on the Salary page.',`<button class="btn p" data-act="slipNew" ${empWs().length?'':'disabled'}>Create payslip</button>`)+
-  tbl(['Worker','Month','Net pay','Sent'],ps.map(p=>`<tr class="click" data-act="slipView" data-id="${p.id}"><td>${esc(W_(p.wid).name)}</td><td class="nw">${monShort(p.ym)}</td><td class="r b">${mw(W_(p.wid),slipNet(p))}</td><td class="nw">${fmt(p.sent)}</td></tr>`),'No payslips sent yet.');
+  const ps=S.payslips.filter(p=>p.employerId===S.employerId).sort((a,b)=>b.sent.localeCompare(a.sent)||b.ym.localeCompare(a.ym));
+  return head('Payslips','Each payslip has the same amounts as the month’s salary. You can change it until you pay.',`<button class="btn p" data-act="slipNew" ${empWs().some(w=>slipMonths(w.id).length)?'':'disabled'}>Create payslip</button>`)+
+  tbl(['Worker','Month','Net pay','Sent','Status'],ps.map(p=>{const c=cycOf(p.wid,p.ym),open=c&&nothingPaid(c);return `<tr class="click" data-act="slipView" data-id="${p.id}"><td>${esc(W_(p.wid).name)}</td><td class="nw">${monShort(p.ym)}</td><td class="r b">${mw(W_(p.wid),slipNet(p))}</td><td class="nw">${fmt(p.sent)}</td><td>${open?pill('Can still change','blue'):pill('Locked','')}</td></tr>`}),'No payslips sent yet.');
 }
 function empCompany(){const e=E_(S.employerId),d=x=>x?esc(x):'<span class="mut">Added when an agency links your contract</span>';return head('Company','Login details from sign-up. Company details are taken from employment contracts verified on Naya.')+`<div class="card"><dl class="dl"><dt>Login email</dt><dd>${esc(e.email||'—')}</dd><dt>Contact number</dt><dd>${esc(e.phone||'—')}</dd><dt>Registered legal name</dt><dd>${d(e.name)}</dd><dt>Business address</dt><dd>${d(e.address)}</dd><dt>Authorized representative</dt><dd>${d(e.rep)}</dd><dt>Contact</dt><dd>${d(e.contact)}</dd><dt>Workers on Naya</dt><dd>${empWs().length}</dd></dl></div>`}
 

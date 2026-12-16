@@ -159,12 +159,12 @@ const A={
   premView:d=>{openM(premModal,{id:d.id});return false},
   trView:d=>{openM(trModal,{id:d.id});return false},
   cycView:d=>{openM(cycModal,{id:d.id});return false},
-  slipNew:()=>{const w=empWs()[0];openM(slipFormModal,{wide:1,slip:{wid:w.id,ym:ym(S.date),lines:[{kind:'earn',item:'Overtime',amount:''}]}});return false},
+  slipNew:()=>{const ws=empWs().filter(w=>slipMonths(w.id).length),cs=ws.map(w=>cycOf(w.id,slipMonths(w.id)[0])),c=cs.find(x=>!slipOf(x))||cs[0];if(!c)return false;openM(slipFormModal,{wide:1,slip:slipStart(c)});return false},
   slipAdd:d=>{MS.slip.lines.push({kind:d.k,item:SLIP_ITEMS[d.k][0],amount:''});MS.err='';render();return false},
   slipDel:d=>{MS.slip.lines.splice(+d.i,1);render();return false},
   slipBack:()=>{MS.step='build';render();return false},
-  slipNext:()=>{const ls=MS.slip.lines;for(const l of ls){if(l.item==='__new'&&!(l.custom||'').trim()){MS.err='Type a name for each new item.';render();return false}if(!(+l.amount>0)){MS.err='Enter an amount above 0 for every line, or remove the line.';render();return false}}
-    const t=slipTot(W_(MS.slip.wid).salary,ls);if(t.net<0){MS.err='Deductions are more than gross pay. Check the amounts.';render();return false}MS.err='';MS.step='review';render();return false},
+  slipNext:()=>{const ls=MS.slip.lines,c=cycOf(MS.slip.wid,MS.slip.ym),base=baseOf(c);for(const l of ls){if(l.item==='__new'&&!(l.custom||'').trim()){MS.err='Type a name for each new item.';render();return false}if(!(+l.amount>0)){MS.err='Enter an amount more than 0 on each line, or remove the line.';render();return false}}
+    if(slipCap(base,slipTot(base,ls))){MS.err='Deductions can’t be more than half of the salary.';render();return false}MS.err='';MS.step='review';render();return false},
   slipView:d=>{openM(slipModal,{id:d.id});return false},
   lrow:d=>{openM(lrowModal,{i:+d.i});return false},
   // admin
@@ -261,7 +261,9 @@ const A={
   selPrl:d=>{MS.prl=MS.prl||[];const i=MS.prl.indexOf(d.id);i<0?MS.prl.push(d.id):MS.prl.splice(i,1)},
   selPrlAll:()=>{const ids=empWs().map(w=>w.id),due=S.cycles.filter(c=>ids.includes(c.wid)&&payable(c)).map(c=>c.id);MS.prl=(MS.prl||[]).length===due.length?[]:due},
   payBulk:()=>{const ids=(MS.prl||[]).filter(id=>{const c=S.cycles.find(x=>x.id===id);return c&&payable(c)});const amts={};ids.forEach(id=>amts[id]=remLeft(S.cycles.find(c=>c.id===id)));openM(remitModal,{ids,amts,step:'provider',wide:1});return false},
-  sendSlip:()=>{const sl=MS.slip,w=W_(sl.wid);S.payslips.push({id:'PS-'+Date.now(),wid:w.id,employerId:w.employerId,ym:sl.ym,base:w.salary,lines:sl.lines.map(l=>({kind:l.kind,label:lblOf(l),amount:+l.amount})),sent:S.date});notify('worker:'+w.id,'New payslip from '+E_(w.employerId).name+' for '+monName(sl.ym));modal=null;MS={};toast('Payslip issued to '+w.name)},
+  sendSlip:()=>{const sl=MS.slip,w=W_(sl.wid),c=cycOf(sl.wid,sl.ym);
+    if(nothingPaid(c)){const L=sl.lines.map(l=>({kind:l.kind,item:lblOf(l),amount:r2(+l.amount)}));if(c.base==null)c.base=c.salary;c.adj=L.length?{lines:L}:null;setSalary(c,slipTot(c.base,L).net)}
+    const upd=slipSave(c);modal=null;MS={};toast(upd?`Updated payslip sent to ${w.name}.`:`Payslip sent to ${w.name}.`)},
   // worker app
   lang:d=>{S.lang=d.k},
   appStage:d=>{S.appS.stage=d.k;S.appS.err=0;S.appS.unv=false;if(d.k==='home')S.appS.tab='home'},
@@ -352,11 +354,15 @@ document.addEventListener('change',e=>{
   if(el.dataset.logo&&el.files[0]){const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d'),s=Math.min(img.width,img.height);x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,96,96);keepCo();S.praAuth.draft.logo=c.toDataURL('image/png');render()};img.src=r.result};r.readAsDataURL(el.files[0])}
 });
 function keepCo(){const d=S.praAuth.draft=S.praAuth.draft||{};if($('#cn')){d.name=val('cn');d.license=val('cl');d.phone=val('ccc')+' '+val('cph')}}
+/* Save the month's payslip from the salary. One payslip per worker per month; sending again replaces it. Returns true if it was an update. */
+function slipSave(c){const w=W_(c.wid),old=slipOf(c),v={base:baseOf(c),lines:salLines(c),sent:S.date};
+  if(old){delete old.ot;delete old.allow;delete old.ded;Object.assign(old,v)}else S.payslips.push({id:'PS-'+Date.now(),wid:w.id,employerId:w.employerId,ym:c.ym,...v});
+  notify('worker:'+w.id,old?`Your ${monName(c.ym)} payslip was updated. Net pay ${mw(w,c.salary)}.`:'New payslip from '+E_(w.employerId).name+' for '+monName(c.ym));return !!old}
 function slipField(el,rerender){const sl=MS.slip;if(!sl)return;const f=el.dataset.f;
-  if(el.dataset.sl==='w'){sl[f]=el.value;if(rerender)render();return}
+  if(el.dataset.sl==='w'){const id=f==='wid'?el.value:sl.wid,ms=slipMonths(id),k=f==='ym'?el.value:ms.includes(sl.ym)?sl.ym:ms[0];MS.slip=slipStart(cycOf(id,k));MS.step='build';MS.err='';if(rerender)render();return}
   const l=sl.lines[+el.dataset.sl];l[f]=el.value;
   if(rerender){render();return}
-  const t=slipTot(W_(sl.wid).salary,sl.lines),g=$('#sg'),d=$('#sd'),n=$('#sn');if(g){const w=W_(sl.wid);g.textContent=mw(w,t.gross);d.textContent='−'+mw(w,t.ded);n.textContent=mw(w,t.net)}}
+  const t=slipTot(baseOf(cycOf(sl.wid,sl.ym)),sl.lines),g=$('#sg'),d=$('#sd'),n=$('#sn');if(g){const w=W_(sl.wid);g.textContent=mw(w,t.gross);d.textContent=(t.ded?'−':'')+mw(w,t.ded);n.textContent=mw(w,t.net)}}
 document.addEventListener('input',e=>{
   const tg=e.target;if(tg.dataset&&(tg.dataset.w||tg.dataset.e)&&typeof addWorkerModal!=='undefined'&&modal===addWorkerModal&&MS.step===3){const o=awCard(),k=tg.dataset.w||tg.dataset.e;o[k]=tg.value;o._t=o._t||{};o._t[k]=1;if(o._ok){o._ok=false;const pl=document.querySelector('.awrev h3 .pill');if(pl)pl.remove()}
     awCheck();return}
@@ -382,7 +388,7 @@ Object.assign(A,{
 Object.assign(A,{
   paySal:d=>{const c=S.cycles.find(x=>x.id===d.id),w=W_(c.wid),sp=isSplit(w);openM(paySalModal,{id:c.id,step:sp?'parts':'choose',f:{amt:sp?c.cashDue:c.salary,on:S.date,method:isSaudi(w)?'Musaned':'Bank transfer'},files:{},pm:'bank'});return false},
   salView:d=>{openM(salViewModal,{id:d.id});return false},
-  salSlip:d=>{const c=S.cycles.find(x=>x.id===d.id);openM(slipFormModal,{wide:1,slip:{wid:c.wid,ym:c.ym,lines:c.adj?c.adj.lines.map(l=>({...l})):[{kind:'earn',item:'Overtime',amount:''}]}});return false},
+  salSlip:d=>{const c=S.cycles.find(x=>x.id===d.id);openM(slipFormModal,{wide:1,slip:slipStart(c)});return false},
   prlMon:(d,el)=>{(S.sub=S.sub||{}).prlMon=el.value;S.sub.prlF='all';S.sub.prlSel=[]},
   /* Pay all (companies) */
   prlTick:d=>{const s=prlSel(),i=s.indexOf(d.id);i<0?s.push(d.id):s.splice(i,1)},
@@ -418,8 +424,8 @@ Object.assign(A,{
   adjSave:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),L=MS.adj.filter(l=>String(l.amount).trim()!=='');
     if(L.some(l=>!(+l.amount>0))){MS.err={adj:'Enter an amount more than 0 on each line, or remove the line.'};return}
     const base=baseOf(c),t=slipTot(base,L.map(l=>({...l,amount:+l.amount})));
-    if(t.ded>(base+t.earn)/2){MS.err={adj:'Deductions can’t be more than half of the salary.'};return}
-    if(c.base==null)c.base=c.salary;c.adj=L.length?{lines:L.map(l=>({kind:l.kind,item:l.item,amount:r2(+l.amount)}))}:null;setSalary(c,t.net);
+    if(slipCap(base,t)){MS.err={adj:'Deductions can’t be more than half of the salary.'};return}
+    if(c.base==null)c.base=c.salary;c.adj=L.length?{lines:L.map(l=>({kind:l.kind,item:l.item,amount:r2(+l.amount)}))}:null;setSalary(c,t.net);if(slipOf(c))slipSave(c);
     MS.f.amt=isSplit(w)?c.cashDue:c.salary;MS.err={};MS.step=isSplit(w)?'parts':'choose';toast(`${monName(c.ym)} salary for ${w.name} is now ${mw(w,c.salary)}.`)},
   psHome:()=>{MS.step='home';MS.err={}},
   hWith:d=>{MS.with=d.k},

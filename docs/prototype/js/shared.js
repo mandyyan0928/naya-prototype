@@ -159,6 +159,7 @@ function authView(o){
 
 const slipLines=p=>p.lines||[...(p.ot?[{kind:'earn',label:'Overtime',amount:p.ot}]:[]),...(p.allow?[{kind:'earn',label:'Allowances',amount:p.allow}]:[]),...(p.ded?[{kind:'ded',label:'Deductions',amount:p.ded}]:[])];
 
+const slipTot=(base,lines)=>{const e=lines.filter(l=>l.kind==='earn').reduce((a,l)=>a+(+l.amount||0),0),d=lines.filter(l=>l.kind==='ded').reduce((a,l)=>a+(+l.amount||0),0);return {gross:r2(base+e),earn:r2(e),ded:r2(d),net:r2(base+e-d)}};
 const slipNet=p=>slipTot(p.base,slipLines(p)).net;
 
 /* =========================================================
