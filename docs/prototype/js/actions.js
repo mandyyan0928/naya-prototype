@@ -394,12 +394,18 @@ Object.assign(A,{
     if(t.ded>(base+t.earn)/2){MS.err={adj:'Deductions can’t be more than half of the salary.'};return}
     if(c.base==null)c.base=c.salary;c.adj=L.length?{lines:L.map(l=>({kind:l.kind,item:l.item,amount:r2(+l.amount)}))}:null;setSalary(c,t.net);
     MS.f.amt=isSplit(w)?c.cashDue:c.salary;MS.err={};MS.step=isSplit(w)?'parts':'choose';toast(`${monName(c.ym)} salary for ${w.name} is now ${mw(w,c.salary)}.`)},
-  psHome:()=>{MS.step='home';MS.err={}},
+  psHome:()=>{MS.step='home';MS.err={};MS.pay={stage:'form',for:'home'};MS.card={};MS.otp=''},
   psChoose:()=>{MS.step='choose';MS.err={}},
   psBack:()=>{const c=S.cycles.find(x=>x.id===MS.id);MS.step=isSplit(W_(c.wid))?'parts':'choose';MS.err={}},
-  psNaya:()=>{MS.step='naya';MS.err={}},
+  psNaya:()=>{MS.step='naya';MS.err={};MS.pay={stage:'form',for:'sal'};MS.card={};MS.otp=''},
   psMark:()=>{MS.step='mark';MS.err={}},
-  psPm:d=>{MS.pm=d.k},
+  psPm:d=>{MS.pm=d.k;MS.pay={stage:'form',for:(MS.pay||{}).for||'sal'};MS.err={}},
+  demoCard:()=>{MS.card={num:'4242 4242 4242 4242',exp:'12/28',cvv:'123'};MS.err={}},
+  payCard:()=>{const K=MS.card||{},n=String(K.num||'').replace(/\s/g,'');if(!/^\d{13,19}$/.test(n)||!/^\d{2}\/\d{2}$/.test(K.exp||'')||!/^\d{3,4}$/.test(K.cvv||'')){MS.err={card:'Check the card number, expiry (MM/YY) and CVV.'};return}MS.err={};MS.otp='';MS.pay.stage='otp'},
+  otpOk:()=>{if(!/^\d{6}$/.test(MS.otp||'')){MS.err={otp:'Enter the 6-digit code from your bank.'};return}A.payOk()},
+  payOk:()=>{const f=(MS.pay||{}).for;MS.pay={stage:'form',for:f};MS.card={};MS.otp='';MS.err={};if(f==='home')A.psHomeSend();else A.psNayaPay()},
+  payFail:()=>{MS.pay.stage='fail';MS.err={}},
+  payRetry:()=>{MS.pay.stage='form';MS.err={}},
   psMethod:d=>{MS.f.method=d.k;MS.files={};MS.err={}},
   psNayaPay:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),sp=isSplit(w),amt=sp?c.cashDue:c.salary;
     c.paidVia='naya';c.cashRec={amt:r2(amt),on:S.date,method:'Paid online',file:null,at:nowTs()};c.cashConfirmed=r2(amt);
@@ -432,5 +438,8 @@ A.empPick=d=>{S.employerId=d.k;if(S.sub){delete S.sub.prlF;delete S.sub.prlMon}}
 const adjLive=()=>{const c=S.cycles.find(x=>x.id===MS.id),n=document.getElementById('adjNet');if(!c||!n)return;const w=W_(c.wid),t=slipTot(baseOf(c),MS.adj.map(l=>({...l,amount:+l.amount||0})));n.textContent=mw(w,t.net);document.getElementById('adjSum').textContent=adjSum(w,baseOf(c),t)};
 document.addEventListener('input',e=>{const t=e.target;if(!MS.adj)return;if(t.dataset.adjamt!=null){MS.adj[+t.dataset.adjamt].amount=t.value;adjLive()}});
 document.addEventListener('change',e=>{const t=e.target;if(!MS.adj)return;if(t.dataset.adjitem!=null)MS.adj[+t.dataset.adjitem].item=t.value});
+
+/* Demo payment: keep what was typed in the card / bank code boxes */
+document.addEventListener('input',e=>{const id=e.target.id;if(!MS.pay)return;const k={cdNum:'num',cdExp:'exp',cdCvv:'cvv'}[id];if(k)(MS.card=MS.card||{})[k]=e.target.value;else if(id==='cdOtp')MS.otp=e.target.value});
 
 engine();render();

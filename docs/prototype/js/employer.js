@@ -118,6 +118,24 @@ function salViewModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),h=hom
 }
 /* Two or three simple choices shown as buttons (same look as tabs) */
 const choice=(act,opts,v)=>`<div class="segc" role="radiogroup" style="margin-bottom:14px">${opts.map(([k,l])=>`<button role="radio" aria-checked="${v===k}" class="${v===k?'on':''}" data-act="${act}" data-k="${k}">${l}</button>`).join('')}</div>`;
+/* Demo online payment inside the popup (prototype only, no real money).
+   QR (FPS in Hong Kong / PayNow in Singapore): scan with the bank app; the popup updates when the partner confirms.
+   Card: the partner's secure card fields inside the popup, then the bank's one-time code, also inside the popup. */
+function payBox(w,e,amt){const P=MS.pay||(MS.pay={stage:'form'}),pm=MS.pm||'bank',qn=e.country==='Hong Kong'?'FPS':'PayNow',err=MS.err||{},K=MS.card||{};
+  const ist='width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px;min-height:44px;background:var(--card);color:var(--ink)';
+  const box=b=>`<div style="padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card)">${b}</div>`;
+  const demo=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)"><span class="sm mut" style="flex:1 1 100%">Prototype only · no real payment</span><button class="btn s" data-act="payOk">Pretend it worked</button><button class="btn s" data-act="payFail">Pretend it failed</button></div>`;
+  const sec=`<p class="sm mut" style="margin:10px 0 0">Secured by ${PARTNER}, a licensed payment partner. Naya never sees your card or bank details. Pending legal check.</p>`;
+  let body;
+  if(P.stage==='fail')body=box(`<b class="st-r">Payment didn't go through</b><p class="sm" style="margin:6px 0 12px">${pm==='card'?`Your bank declined the card. Try again, use another card, or pay by ${qn}.`:`We didn't get the payment. Try again or pay by card.`} No money was taken.</p><button class="btn p" data-act="payRetry">Try again</button>`);
+  else if(pm==='bank')body=box(`<div style="text-align:center"><b>Scan with your bank app</b><p class="sm mut" style="margin:4px 0 12px">${qn} · ${mw(w,amt)} · valid for 15 minutes</p><div style="width:170px;margin:0 auto">${qrSvg(Math.round(amt))}</div><p class="sm b" style="margin:12px 0 2px">Waiting for payment…</p><p class="sm mut" style="margin:0">This screen changes by itself when your bank confirms.</p></div>`+demo);
+  else if(P.stage==='otp')body=box(`<p class="sm mut" style="margin:0">Your bank</p><b>Confirm this payment</b><p class="sm" style="margin:6px 0 12px">Enter the 6-digit code we sent to your phone to pay <b>${mw(w,amt)}</b>.</p><label class="f">Code<input id="cdOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" value="${esc(MS.otp||'')}" style="${ist};letter-spacing:.3em">${err.otp?`<span class="ferr">${err.otp}</span>`:''}</label><button class="btn p" data-act="otpOk">Confirm</button>`+demo);
+  else body=box(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>Card details</b><button class="link sm" data-act="demoCard">Use demo card</button></div>
+    <label class="f">Card number<input id="cdNum" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" value="${esc(K.num||'')}" style="${ist}"></label>
+    <div class="fg"><label class="f">Expiry<input id="cdExp" placeholder="MM/YY" autocomplete="cc-exp" value="${esc(K.exp||'')}" style="${ist}"></label><label class="f">CVV<input id="cdCvv" inputmode="numeric" maxlength="4" autocomplete="cc-csc" value="${esc(K.cvv||'')}" style="${ist}"></label></div>
+    ${err.card?`<p class="ferr" style="margin:0 0 10px">${err.card}</p>`:''}<button class="btn p" data-act="payCard" style="width:100%">Pay ${mw(w,amt)}</button>`);
+  return `<p class="sm b" style="margin:4px 0 8px">Pay with</p>${choice('psPm',[['bank',qn],['card','Card']],pm)}${body}${sec}`;
+}
 /* Pay salary popup.
    Full salary: choose → online | mark → done.
    Split salary (Hong Kong): parts → (salary: choose → online | mark) and (home: send) → back to parts.
@@ -126,7 +144,6 @@ function paySalModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w
   const split=isSplit(w), saudi=isSaudi(w), amt=split?c.cashDue:c.salary, st=MS.step||(split?'parts':'choose');
   const top=`<div class="mhd"><div><h2>Pay ${esc(w.name)}</h2><p class="sm mut">${monName(c.ym)} salary · pay by ${fmt(c.due)} · ${mw(w,c.salary)}</p></div><button class="x" data-act="close">×</button></div>`;
   const card=(act,t,d,dis)=>`<button ${dis?'disabled':`data-act="${act}"`} style="display:block;width:100%;text-align:left;padding:14px 16px;margin-bottom:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;${dis?'opacity:.6;cursor:not-allowed':'cursor:pointer'}"><b>${t}</b>${dis?' <span class="pill">Coming soon</span>':''}<br><span class="sm mut">${d}</span></button>`;
-  const legal=`<p class="sm mut" style="margin:6px 0 0">Prototype: done by a licensed payment partner (${PARTNER}). Pending legal check.</p>`;
   const part=(n,t,a,done,doneTxt,btn)=>`<div style="display:flex;gap:12px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px"><div style="flex:1"><span class="sm mut">Part ${n}</span><br><b>${t} · ${a}</b><br><span class="sm ${done?'st-g':'mut'}">${done?'✓ '+doneTxt:'Not done yet'}</span></div>${done?'':btn}</div>`;
   const bar=`<div class="note" style="display:flex;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px"><span>Salary this month <b>${mw(w,c.salary)}</b>${c.adj?` <span class="sm mut">· base ${mw(w,baseOf(c))}</span>`:''}</span>${nothingPaid(c)?`<button class="link" data-act="psAdj">Change</button>`:''}</div>`;
   if(st==='adj'){const L=MS.adj,t=slipTot(baseOf(c),L.map(l=>({...l,amount:+l.amount||0}))),ist='padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:15px;min-height:42px;background:var(--card);color:var(--ink)';
@@ -146,15 +163,15 @@ function paySalModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w
     `<div class="mft"><button class="btn ${sd&&hd?'p':''}" data-act="close">${sd&&hd?'Done':'Close'}</button></div>`}
   const back=`<button class="btn" data-act="psBack">Back</button>`;
   if(st==='home'){const pm=MS.pm||'bank';return top+`<p class="sm b" style="margin:0 0 8px">Part 2 · Send home</p><dl class="dl"><dt>You send</dt><dd><b>${mw(w,h)}</b> (${c.remitPct}% of ${fn}'s salary)</dd><dt>Fee</dt><dd>${mw(w,fee)}, paid by ${fn}</dd><dt>Arrives in the Philippines</dt><dd>${mw(w,h-fee)} to ${esc((w.app&&w.app.wallet)||fn+"'s account")}</dd></dl>
-    <p class="sm b" style="margin:4px 0 8px">Pay with</p>${choice('psPm',[['bank',e.country==='Hong Kong'?'FPS':'PayNow'],['card','Card']],pm)}${legal}
-    <div class="mft">${back}<button class="btn p" data-act="psHomeSend">Send ${mw(w,h)}</button></div>`}
+    ${payBox(w,e,h)}
+    <div class="mft">${back}</div>`}
   if(st==='choose')return top+(split?'':bar)+(split?`<p class="sm b" style="margin:0 0 8px">Part 1 · Salary to ${fn} · ${mw(w,amt)}</p>`:'')+`<p class="sm" style="margin:0 0 12px">How do you want to pay?</p>`+
     card('psMark','Mark as paid',saudi?'You already paid through Musaned. Upload the Musaned receipt.':`You already paid ${fn} by bank transfer or cash. Upload the proof.`)+
     (saudi?`<div class="note" style="margin-bottom:10px">In Saudi Arabia, salary must be paid through Musaned, so you can't pay online here.</div>`:card('psNaya','Pay online',`Pay ${mw(w,amt)} by ${e.country==='Hong Kong'?'FPS':'PayNow'} or card. It goes to ${fn}'s bank. No upload.`))+
     card('','Connect payroll','Your payroll system tells Naya by itself. Nothing to upload.',1)+`<div class="mft">${split?back:'<button class="btn" data-act="close">Cancel</button>'}</div>`;
   if(st==='naya'){const pm=MS.pm||'bank';return top+`<dl class="dl"><dt>To ${fn}'s bank</dt><dd><b>${mw(w,amt)}</b></dd></dl>
-    <p class="sm b" style="margin:4px 0 8px">Pay with</p>${choice('psPm',[['bank',e.country==='Hong Kong'?'FPS':'PayNow'],['card','Card']],pm)}${legal}
-    <div class="mft"><button class="btn" data-act="psChoose">Back</button><button class="btn p" data-act="psNayaPay">Pay ${mw(w,amt)}</button></div>`}
+    ${payBox(w,e,amt)}
+    <div class="mft"><button class="btn" data-act="psChoose">Back</button></div>`}
   if(st==='done')return top+`<div class="keybox green"><div class="kl">Paid</div><div class="kv">${mw(w,amt)}</div><div class="ks">${fn} gets ${mw(w,amt)} in her bank.</div></div><p class="sm mut">${fn} is told in the Naya app. No upload needed.</p><div class="mft"><button class="btn p" data-act="close">Done</button></div>`;
   /* mark as paid */
   const f=MS.f, m=f.method;
