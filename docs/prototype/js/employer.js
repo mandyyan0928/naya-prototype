@@ -77,7 +77,7 @@ const adjNote=c=>{if(!c.adj)return '';const d=r2(c.salary-baseOf(c)),w=W_(c.wid)
    Mark as paid: one optional proof per worker (each worker sees only their own). Pay online: one payment for all. Each worker still confirms their own amount. */
 const canBatch=c=>salState(c)[0]==='topay'&&nothingPaid(c);
 const prlSel=()=>(S.sub=S.sub||{}).prlSel||(S.sub.prlSel=[]);
-let PRL_OK=[];
+let PRL_OK=[],PRL_HIT=[];/* can be paid in this tab; the same, after the search */
 /* Money left to pay / already paid this month. A worker who reports less counts with the amount they got. */
 function salLeft(c){if(salState(c)[0]!=='topay')return 0;const sp=isSplit(W_(c.wid));return r2((salDone(c)?0:sp?c.cashDue:c.salary)+(homeDone(c)?0:homeAmt(c)))}
 function salPaidAmt(c){const v=salState(c)[0],due=isSplit(W_(c.wid))?c.cashDue:c.salary;if(v==='less'||v==='none')return r2(homeAmt(c)+Math.min(c.cashConfirmed,due));
@@ -104,9 +104,10 @@ function empPayroll(){
   /* list: opens on To pay while something is left */
   const d=n('topay')?'topay':'all', f=sub('prlF',d), shown=cs.filter(c=>is(c,f));
   const tabs=seg('prlF',[['topay','To pay',n('topay')],['wait','Waiting',nw],['paid','Done',n('paid')]].concat(np?[['problem','Problems',np]]:[],[['all','All',cs.length]]),d);
-  const ok=shown.filter(canBatch);PRL_OK=ok.map(c=>c.id);
+  const big=e.type!=='Household',found=big?shown.filter(c=>findOk('prl',W_(c.wid).name,W_(c.wid).position)):shown,P=big?paged('prl',found,'worker'):{rows:found,foot:''};
+  const ok=found.filter(canBatch);PRL_OK=shown.filter(canBatch).map(c=>c.id);PRL_HIT=ok.map(c=>c.id);
   const sel=prlSel().filter(id=>PRL_OK.includes(id)), selAmt=cs.filter(c=>sel.includes(c.id)).reduce((x,c)=>x+c.salary,0), tick=batch&&ok.length>0;
-  const selAll=tick?`<label class="chk" style="padding:0;margin:0 0 10px"><input type="checkbox" data-act="prlAll" ${sel.length===ok.length?'checked':''}>Select all not paid yet (${ok.length})</label>`:'';
+  const selAll=tick?`<label class="chk" style="padding:0;margin:0 0 10px"><input type="checkbox" data-act="prlAll" ${PRL_HIT.every(id=>sel.includes(id))?'checked':''}>${big&&sub('prlQ','').trim()?'Select all found':'Select all not paid yet'} (${ok.length})</label>`:'';
   const stp=(done,l,x)=>`<span class="salstp ${done?'ok':''}"><i aria-hidden="true">${done?'✓':''}</i><span>${l} <b>${x}</b>${done?'<span class="vh"> done</span>':''}</span></span>`;
   const row=c=>{const w=W_(c.wid),h=homeAmt(c),v=salState(c),ab=autoBy(c),note=v[0]==='topay'?(lateTxt(c)||`Pay by ${fmt(c.due)}`):notYet(c)?(S.date<c.ans.askOn?`Naya asks again on ${fmt(c.ans.askOn)}`:`Naya asked again on ${fmt(c.ans.askOn)}`):ab?`Done by ${ab} if no reply`:'';return `<tr class="click" data-act="salView" data-id="${c.id}">
     ${tick?`<td style="width:1%">${canBatch(c)?`<input type="checkbox" data-act="prlTick" data-id="${c.id}" aria-label="Select ${esc(w.name)}" ${sel.includes(c.id)?'checked':''}>`:''}</td>`:''}<td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(w.position||'')}</span></td>
@@ -114,8 +115,8 @@ function empPayroll(){
     ${split?`<td>${stp(salDone(c)||c.cashConfirmed!=null,'To worker',mw(w,c.cashDue))}${h?stp(homeDone(c),'Send home',mw(w,h)):''}</td>`:''}
     <td>${pill(v[1],v[2])}${note?`<br><span class="sm mut">${note}</span>`:''}</td>
     <td class="r nw" style="width:1%">${v[0]==='topay'?payBtn(c,'s'):'<span class="mut" aria-hidden="true">›</span>'}</td></tr>`};
-  const bulk=sel.length?`<div class="salpay"><span><b>${sel.length} worker${sel.length===1?'':'s'} selected</b><br><span class="sm">${sel.map(id=>fName(W_(cs.find(c=>c.id===id).wid))).join(', ')}</span></span><span class="row"><button class="btn" data-act="prlClear">Clear</button><button class="btn p" data-act="payAll">Pay ${sel.length} · ${M(selAmt)}</button></span></div>`:'';
-  return H+sum+tabs+selAll+tbl((tick?['']:[]).concat(['Worker','Salary'],split?['Steps']:[],['Status','']),shown.map(row),'Nothing here for this month.')+bulk;
+  const bulk=sel.length?`<div class="salpay"><span><b>${sel.length} worker${sel.length===1?'':'s'} selected</b><br><span class="sm">${sel.slice(0,5).map(id=>fName(W_(cs.find(c=>c.id===id).wid))).join(', ')}${sel.length>5?` and ${sel.length-5} more`:''}</span></span><span class="row"><button class="btn" data-act="prlClear">Clear</button><button class="btn p" data-act="payAll">Pay ${sel.length} · ${M(selAmt)}</button></span></div>`:'';
+  return H+sum+tabs+(big?`<div class="fndr">${findBox('prl','Find a worker')}</div>`:'')+selAll+tbl((tick?['']:[]).concat(['Worker','Salary'],split?['Steps']:[],['Status','']),P.rows.map(row),shown.length?'No worker found.':'Nothing here for this month.')+P.foot+bulk;
 }
 /* Salary details (tap a row): what happened, what is next. */
 function salViewModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),x=salSteps(c),v=x.v,sl=slipOf(c);

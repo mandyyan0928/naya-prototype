@@ -2,7 +2,7 @@
 function openM(fn,state={}){MS=Object.assign({},state);modal=fn;render()}
 function closeM(){modal=null;MS={wf:MS.wf,pay:MS.pay,sm:MS.sm,am:MS.am,wv:MS.wv};render()}
 const A={
-  role:d=>{S.role=d.k;bellOpen=false;modal=null},
+  role:d=>{S.role=d.k;Object.keys(S.sub||{}).forEach(k=>{if(/^(vs|prl[QPZ])/.test(k))delete S.sub[k]});bellOpen=false;modal=null},
   tab:d=>{S.tab[S.role]=d.k;bellOpen=false},
   bell:()=>{bellOpen=!bellOpen;if(!bellOpen)S.notes.filter(n=>n.to===ctx()).forEach(n=>n.read=true)},
   guide:()=>{S.guide=!S.guide},
@@ -131,7 +131,7 @@ const A={
   confirmPay:d=>{modal=null;MS={};const x=S.tx.find(t=>t.id===d.id),i=I_(x.insurerId);x.confirmed=true;x.confOn=S.date;x.orNo='OR-'+i.code+'-2026-'+(S.seq.or++);notify('pra:'+x.praId,`${i.name} confirmed payment ${x.id} · official receipt ${x.orNo}`);notify('admin',`${i.name} confirmed ${x.id} (${x.orNo})`);toast('Receipt '+x.orNo+' issued')},
   rmon:(d,el)=>{MS[el.dataset.k]=el.value;MS.rday=null},
   rday:d=>{MS.rday=MS.rday===d.k?null:d.k},
-  seg:d=>{S.sub=S.sub||{};S.sub[d.g]=d.k},
+  seg:d=>{S.sub=S.sub||{};S.sub[d.g]=d.k;if(d.g==='vsF')S.sub.vsP=1;if(d.g==='prlF')S.sub.prlP=1},
   perSel:(d,el)=>{S.per=S.per||{};S.per[S.role]=el.value;MS.rday=null},
   goIns:d=>{modal=null;MS={};S.tab.pra='insurance';S.sub=S.sub||{};S.sub.pins=d.k},
   authNext:()=>{const a=MS.auth;a.err='';
@@ -392,17 +392,19 @@ Object.assign(A,{
   salView:d=>{openM(salViewModal,{id:d.id});return false},
   salSlip:d=>{const c=S.cycles.find(x=>x.id===d.id);openM(slipFormModal,{wide:1,slip:slipStart(c)});return false},
   /* Salary page, view only (agency, Naya Admin, FPA) */
-  vsMon:(d,el)=>{(S.sub=S.sub||{}).vsMon=el.value},
-  vsGo:d=>{(S.sub=S.sub||{}).vsMon=d.k},
-  vsEmp:d=>{openM(vsEmpModal,{id:d.id,ym:d.k});return false},
+  vsMon:(d,el)=>{(S.sub=S.sub||{}).vsMon=el.value;S.sub.vsP=S.sub.vsEP=1},
+  vsEmp:d=>{Object.assign(S.sub=S.sub||{},{vsV:'w',vsEm:d.id,vsF:'all',vsQ:'',vsP:1})},
+  vsSel:(d,el)=>{(S.sub=S.sub||{})[d.g]=el.value;S.sub[d.p+'P']=1},
+  pgGo:d=>{(S.sub=S.sub||{})[d.g+'P']=+d.k},
+  pgSize:(d,el)=>{(S.sub=S.sub||{})[d.g+'Z']=+el.value;S.sub[d.g+'P']=1},
   vsSee:d=>{openM(vsModal,{id:d.id,back:d.b||''});return false},
-  vsBack:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid);if(MS.back==='w')openM(workerModal,{id:w.id});else openM(vsEmpModal,{id:w.employerId,ym:c.ym});return false},
+  vsBack:()=>{openM(workerModal,{id:S.cycles.find(x=>x.id===MS.id).wid});return false},
   vsProof:()=>{MS.proof=!MS.proof},
-  prlMon:(d,el)=>{(S.sub=S.sub||{}).prlMon=el.value;delete S.sub.prlF;S.sub.prlSel=[]},
+  prlMon:(d,el)=>{(S.sub=S.sub||{}).prlMon=el.value;delete S.sub.prlF;S.sub.prlSel=[];S.sub.prlP=1},
   /* Pay all (companies) */
   prlTick:d=>{const s=prlSel(),i=s.indexOf(d.id);i<0?s.push(d.id):s.splice(i,1)},
   prlClear:()=>{S.sub.prlSel=[]},
-  prlAll:()=>{const s=prlSel(),all=PRL_OK.every(id=>s.includes(id));S.sub.prlSel=all?[]:PRL_OK.slice()},
+  prlAll:()=>{const s=prlSel(),all=PRL_HIT.every(id=>s.includes(id));S.sub.prlSel=all?s.filter(id=>!PRL_HIT.includes(id)):[...new Set([...s,...PRL_HIT])]},
   payAll:()=>{const ids=prlSel().filter(id=>PRL_OK.includes(id));if(!ids.length)return false;const w0=W_(S.cycles.find(c=>c.id===ids[0]).wid);
     openM(payAllModal,{all:1,ids,step:'choose',f:{on:S.date,method:isSaudi(w0)?'Musaned':'Bank transfer'},files:{},pm:'bank'});return false},
   paChoose:()=>{MS.step='choose';MS.err={}},
@@ -482,7 +484,7 @@ Object.assign(A,{
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{const k={cra:'amt',crd:'on',crm:'method',paDate:'on'}[e.target.id];if(k&&MS.f)MS.f[k]=e.target.value}));
 
 /* Prototype only: demo employer switch */
-A.empPick=d=>{S.employerId=d.k;if(S.sub){delete S.sub.prlF;delete S.sub.prlMon;delete S.sub.prlSel}};
+A.empPick=d=>{S.employerId=d.k;if(S.sub){['prlF','prlMon','prlSel','prlQ','prlP'].forEach(k=>delete S.sub[k])}};
 
 /* Change this month's salary: keep typed lines; refresh the total when a field is left */
 const adjLive=()=>{const c=S.cycles.find(x=>x.id===MS.id),n=document.getElementById('adjNet');if(!c||!n)return;const w=W_(c.wid),t=slipTot(baseOf(c),MS.adj.map(l=>({...l,amount:+l.amount||0})));n.textContent=mw(w,t.net);document.getElementById('adjSum').textContent=adjSum(w,baseOf(c),t)};
@@ -491,6 +493,12 @@ document.addEventListener('change',e=>{const t=e.target;if(!MS.adj)return;if(t.d
 
 /* Demo payment: keep what was typed in the card / bank code boxes */
 document.addEventListener('input',e=>{const id=e.target.id;if(!MS.pay)return;const k={cdNum:'num',cdExp:'exp',cdCvv:'cvv'}[id];if(k)(MS.card=MS.card||{})[k]=e.target.value;else if(id==='cdOtp')MS.otp=e.target.value});
+
+/* Search boxes: filter while typing, keep the cursor */
+let findT;
+const findGo=el=>{const k=el.dataset.find,pos=el.selectionStart;(S.sub=S.sub||{})[k+'Q']=el.value;S.sub[k+'P']=1;clearTimeout(findT);findT=setTimeout(()=>{render();const n=document.getElementById(k+'Q');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(_){}}},120)};
+document.addEventListener('input',e=>{if(e.target.dataset.find&&!e.isComposing)findGo(e.target)});
+document.addEventListener('compositionend',e=>{if(e.target.dataset&&e.target.dataset.find)findGo(e.target)});
 
 engine();render();
 

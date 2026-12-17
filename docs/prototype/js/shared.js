@@ -236,15 +236,15 @@ function salSteps(c,view){const w=W_(c.wid),h=homeAmt(c),v=salState(c),r=c.cashR
     v[0]==='wait'&&notYet(c)?['a',fn+' hasn’t received it yet.',`Money can take a day or two to arrive. ${S.date<c.ans.askOn?`Naya asks ${fn} again`:`Naya asked ${fn} again`} on ${fmt(c.ans.askOn)}.`]:v[0]==='wait'?['','You’re done. Now '+fn+' checks it.',short?`You paid ${mw(w,r2(c.cashDue-r.amt))} less than the salary.`:auto?`No reply by ${auto}? It becomes Done by itself.`:'']:
     paid?['',`Next: send ${mw(w,h)} home.`,by]:['',`Next: pay ${fn} ${mw(w,amt)}.`,by];
   const st=[];
-  if(view){const mark=c.paidVia==='mark',miss=bad?r2(c.cashDue-got):0,open=MS.proof;
-    const vn=bad?['r',got>0?`${mw(w,miss)} is missing`:`${fn} got nothing`,`${r?`The employer recorded ${mw(w,r.amt)}. `:`The salary is ${mw(w,c.cashDue)}. `}${fn} got ${mw(w,got)}.`]:
+  if(view){const mark=c.paidVia==='mark',[vg,vd]=vsGot(c),miss=bad?r2(vd-vg):0,open=MS.proof;
+    const vn=bad?['r',vg>0?`${mw(w,miss)} is missing`:`${fn} got nothing`,`${r?`The employer recorded ${mw(w,r.amt)}. `:`The salary is ${mw(w,vd)}. `}${fn} got ${mw(w,vg)}.`]:
       done?(c.autoDone?['a',`${fn} didn’t reply in 7 days.`,'So Naya doesn’t know if the full salary arrived.']:['g',got!=null?`${fn} got the full salary.`:'This salary is done.','']):
       v[0]==='wait'?(notYet(c)?['a',fn+' hasn’t received it yet.',`Naya ${S.date<c.ans.askOn?'asks':'asked'} ${fn} again on ${fmt(c.ans.askOn)}.`]:['',`Waiting for ${fn} to check it.`,short?`The employer paid ${mw(w,r2(c.cashDue-r.amt))} less than the salary.`:auto?`If ${fn} doesn’t reply by ${auto}, it shows as No reply.`:'']):
       [lateTxt(c)?'r':'',paid?`${mw(w,h)} is not sent home yet.`:sent&&h?`${fn} is not paid yet.`:'Not paid yet.',by];
     st.push([paid?'ok':'now',paid?`Employer paid ${fn}${r?' '+mw(w,r.amt):''}`:`Employer pays ${fn} ${mw(w,amt)}`,paid&&r?`${fmt(r.on)} · ${esc(r.method)}${mark?(r.file?' · Proof added':' · No proof added'):r.ref?' · Ref '+esc(r.ref):''}${r.fixed?` · Corrected ${fmt(r.fixed)}`:''}`:'',
       mark&&r&&r.file?`<button class="btn s" style="margin-top:8px" data-act="vsProof" aria-expanded="${!!open}">${open?'Close proof':'View proof'}</button>${open?`<div class="wsproof" style="margin:10px 0 0"><b>${esc(r.file)}</b><span class="sm mut">Prototype: the employer’s photo opens here.</span></div>`:''}`:'']);
     if(h)st.push([sent?'ok':paid?'now':'',sent?`Employer sent ${mw(w,h)} home`:`Employer sends ${mw(w,h)} home`,sent&&x?`${fmt(c.homeAt)} · ${esc(R_(x.prov).name)} · family gets ${peso(x.php)}`:'']);
-    if(bad)st.push(['bad',v[1],`${c.ans?fmt(c.ans.on)+' · ':''}Got ${mw(w,got)}`]);
+    if(bad)st.push(['bad',v[1],`${c.ans?fmt(c.ans.on)+' · ':''}Got ${mw(w,vg)}`]);
     else if(c.autoDone)st.push(['',`No reply from ${fn}`,fmt(c.autoDone)]);
     else if(!(done&&got==null))st.push([done?'ok':all?'now':'',got!=null?`${fn} confirmed ${mw(w,got)}`:`${fn} confirms`,got!=null&&c.ans?fmt(c.ans.on):'']);
     return {v,note:`<div class="note ${vn[0]}"><b>${vn[1]}</b>${vn[2]?`<br><span class="sm">${vn[2]}</span>`:''}</div>`,list:`<ol class="stl">${st.map((s,i)=>tlStep(s[0],i+1,s[1],s[2],s[3])).join('')}</ol>`}}
@@ -262,31 +262,46 @@ const salOn=w=>(salRuleOf(E_(w.employerId).country)||{}).status==='active';
 const vsWs=()=>S.workers.filter(w=>w.docStatus==='approved'&&salOn(w)&&linkInfo(w).active&&(S.role==='pra'?w.praId===S.praId:S.role==='fpa'?FPA_EMP.includes(w.employerId):true));
 /* One group per salary. "No reply" is never counted as confirmed. */
 const vsGrp=c=>{const v=salState(c)[0];return v==='less'||v==='none'?'problem':v==='topay'?(c.due<S.date?'late':'topay'):v==='wait'?'wait':c.autoDone?'noreply':'ok'};
-const VS=[['problem','Problem','Worker got less or nothing','st-r'],['late','Late','Not paid by the date','st-r'],['topay','To pay','Not due yet',''],['wait','Waiting','Paid, worker checks',''],['noreply','No reply','Worker never answered','st-a'],['ok','Confirmed','Worker got it all','st-g']];
+const VS={late:'Late',topay:'To pay',wait:'Waiting',noreply:'No reply',ok:'Confirmed'};
 const VP={problem:'red',late:'red',topay:'blue',wait:'amber',noreply:'amber',ok:'green'};
-const vsPill=c=>{const g=vsGrp(c);return pill(g==='problem'?salState(c)[1]:g==='late'?'Late':VS.find(x=>x[0]===g)[1],VP[g])};
+const vsPill=c=>{const g=vsGrp(c);return pill(g==='problem'?salState(c)[1]:VS[g],VP[g])};
 const vsAll=()=>{const ids=new Set(vsWs().map(w=>w.id));return S.cycles.filter(c=>ids.has(c.wid))};
-const vsAtt=cs=>cs.filter(c=>['problem','late'].includes(vsGrp(c))).sort((a,b)=>vsGrp(b).localeCompare(vsGrp(a))||a.due.localeCompare(b.due));
-function vsWhat(c){const w=W_(c.wid);if(vsGrp(c)==='problem')return [salState(c)[1],`Got ${mw(w,c.cashConfirmed)} of ${mw(w,c.cashDue)}${c.ans?` · ${fmt(c.ans.on)}`:''}`];
+/* Needs action = problem or late, from every month, until it is solved (money recovered, or the case closed). */
+const vsSolved=c=>S.claims.some(x=>(x.cid===c.id||x.wid===c.wid&&x.ym===c.ym)&&(x.status==='withdrawn'||['Recovered','Written off'].includes(x.collection)));
+const vsAtt=cs=>cs.filter(c=>['problem','late'].includes(vsGrp(c))&&!vsSolved(c)).sort((a,b)=>vsGrp(b).localeCompare(vsGrp(a))||a.due.localeCompare(b.due));
+/* [got, should get]: the worker's part in Hong Kong, the whole salary everywhere else */
+const vsGot=c=>isSplit(W_(c.wid))?[c.cashConfirmed,c.cashDue]:[r2(verified(c)),c.salary];
+function vsWhat(c){const w=W_(c.wid);if(vsGrp(c)==='problem')return [salState(c)[1],`Got ${mw(w,vsGot(c)[0])} of ${mw(w,vsGot(c)[1])}${c.ans?` · ${fmt(c.ans.on)}`:''}`];
   return [salDone(c)?'Not sent home':isSplit(w)&&homeDone(c)?'Sent home, but worker not paid':'Not paid',`${lateTxt(c)} · pay by ${fmt(c.due)}`]}
 const seeBtn=(c,back,name)=>`<button class="btn s" data-act="vsSee" data-id="${c.id}" data-b="${back||''}" aria-label="See details, ${esc(name)}">See details</button>`;
+/* Long lists: search box + pages (20 per page; 10 or 50 if the user wants). k = name of the list. */
+const findBox=(k,ph)=>`<input type="search" class="inp fnd" id="${k}Q" data-find="${k}" value="${esc(sub(k+'Q',''))}" placeholder="${ph}" aria-label="${ph}" autocomplete="off">`;
+const findOk=(k,...t)=>{const q=String(sub(k+'Q','')).trim().toLowerCase();return !q||t.some(x=>String(x||'').toLowerCase().includes(q))};
+function paged(k,list,what){const n=list.length,z=+sub(k+'Z',20),last=Math.max(1,Math.ceil(n/z)),p=Math.min(last,Math.max(1,+sub(k+'P',1))),from=(p-1)*z,rows=list.slice(from,from+z);
+  if(!n)return {rows,foot:''};
+  const nums=[...new Set([1,p-1,p,p+1,last])].filter(x=>x>=1&&x<=last).sort((x,y)=>x-y),btn=(x,l,dis,on)=>`<button class="btn s ${on?'p':''}" data-act="pgGo" data-g="${k}" data-k="${x}" ${dis?'disabled':''} ${on?'aria-current="page"':''}>${l}</button>`;
+  return {rows,foot:`<div class="pgf"><span class="sm mut">Showing ${from+1}–${from+rows.length} of ${n} ${what}${n===1?'':'s'}</span><span class="row">${last>1?btn(p-1,'Previous',p===1)+nums.map((x,i)=>(i&&x-nums[i-1]>1?'<span class="mut">…</span>':'')+btn(x,x,0,x===p)).join('')+btn(p+1,'Next',p===last):''}<select class="monsel" data-act="pgSize" data-g="${k}" aria-label="Rows per page">${[10,20,50].map(x=>`<option value="${x}" ${x===z?'selected':''}>${x} per page</option>`).join('')}</select></span></div>`}}
 function vsView(){
-  const all=vsAll(),ms=[...new Set(all.map(c=>c.ym))].sort().reverse(),cur=ym(S.date),mon=sub('vsMon',ms.includes(cur)?cur:ms[0]||cur),cs=all.filter(c=>c.ym===mon),ag=S.role!=='pra';
-  const es=[...new Set(cs.map(c=>W_(c.wid).employerId))],n=(g,x=cs)=>x.filter(c=>vsGrp(c)===g).length,pl=(k,t)=>`${k} ${t}${k===1?'':'s'}`;
-  const H=head('Salary',`${pl(cs.length,'worker')} · ${pl(es.length,'employer')} · View only`,`<select data-act="vsMon" aria-label="Month" class="monsel">${(ms.length?ms:[cur]).map(m=>`<option value="${m}" ${m===mon?'selected':''}>${monName(m)}</option>`).join('')}</select>`);
-  if(!cs.length)return H+`<div class="tw"><div class="empty">No salary for ${monName(mon)} yet.</div></div>`;
-  const tiles=`<div class="vst">${VS.map(([g,l,s,k])=>{const x=n(g);return `<div class="kpi"><div class="v ${x?k:'mut'}">${x}</div><div class="b">${l}</div><div class="s">${s}</div></div>`}).join('')}</div>`;
-  const att=vsAtt(cs),old=vsAtt(all.filter(c=>c.ym!==mon)),om=[...new Set(old.map(c=>c.ym))].sort().reverse();
-  const more=om.map(m=>{const k=old.filter(c=>c.ym===m).length;return `<button class="link" data-act="vsGo" data-k="${m}" style="min-height:44px">${k} more in ${monName(m)}</button>`}).join(' ');
-  const A1=att.length?tbl(['Worker','Salary','What happened',''],att.map(c=>{const w=W_(c.wid),e=E_(w.employerId),x=vsWhat(c);return `<tr><td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(e.name)} · ${esc(e.country)}${ag?`<br>${esc(P_(w.praId).name)}`:''}</span></td><td class="r nw"><b>${mw(w,c.salary)}</b></td><td><b class="st-r">${x[0]}</b><br><span class="sm mut">${x[1]}</span></td><td class="r nw" style="width:1%">${seeBtn(c,'',w.name)}</td></tr>`})):`<div class="note g">No late or missing salary in ${monName(mon)}.</div>`;
-  const rows=es.map(id=>({e:E_(id),x:cs.filter(c=>W_(c.wid).employerId===id)})).sort((a,b)=>(n('problem',b.x)+n('late',b.x))-(n('problem',a.x)+n('late',a.x))||a.e.name.localeCompare(b.e.name)).map(({e,x})=>`<tr><td><b>${esc(e.name)}</b><br><span class="sm mut">${esc(e.country)}${ag?` · ${[...new Set(x.map(c=>P_(W_(c.wid).praId).name))].map(esc).join(', ')}`:''}</span></td><td class="vsn">${x.length}</td>${VS.map(([g,,,k])=>{const m=n(g,x);return `<td class="vsn ${m?k:'mut'}">${m||'–'}</td>`}).join('')}<td class="r nw" style="width:1%"><button class="btn s" data-act="vsEmp" data-id="${e.id}" data-k="${mon}" aria-label="See workers, ${esc(e.name)}">See workers</button></td></tr>`);
-  return H+tiles+`<h2 class="vsh">Needs your attention</h2>`+A1+(more?`<p class="sm" style="margin:4px 0 0">${more}</p>`:'')+`<h2 class="vsh">By employer</h2><div class="vsemp">`+tbl(['Employer','Workers',...VS.map(x=>x[1]),''],rows)+'</div>';
+  const all=vsAll(),ms=[...new Set(all.map(c=>c.ym))].sort().reverse(),cur=ym(S.date),mon=sub('vsMon',ms.includes(cur)?cur:ms[0]||cur),cs=all.filter(c=>c.ym===mon),act=vsAtt(all),ag=S.role!=='pra';
+  const emp=c=>E_(W_(c.wid).employerId),pl=(k,t)=>`${k} ${t}${k===1?'':'s'}`,ids=new Set([...cs,...act].map(c=>emp(c).id)),es=[...ids].map(E_).sort((a,b)=>a.name.localeCompare(b.name));
+  const H=head('Salary',`${pl(cs.length,'worker')} · ${pl(new Set(cs.map(c=>emp(c).id)).size,'employer')} · View only`,`<select data-act="vsMon" aria-label="Month" class="monsel">${(ms.length?ms:[cur]).map(m=>`<option value="${m}" ${m===mon?'selected':''}>${monName(m)}</option>`).join('')}</select>`)+
+    seg('vsV',[['w','Workers'],['e','Employers']],'w');
+  if(sub('vsV','w')==='e'){
+    const ctry=[...new Set(es.map(e=>e.country))].sort(),cv=sub('vsC',''),n=(x,g)=>x.filter(c=>vsGrp(c)===g).length;
+    const L=es.filter(e=>(!cv||e.country===cv)&&findOk('vsE',e.name,e.country)).map(e=>{const x=cs.filter(c=>emp(c).id===e.id);return {e,x,a:act.filter(c=>emp(c).id===e.id).length,r:n(x,'noreply'),w:n(x,'topay')+n(x,'wait'),k:n(x,'ok')}}).sort((p,q)=>q.a-p.a||q.r-p.r||p.e.name.localeCompare(q.e.name));
+    const P=paged('vsE',L,'employer'),num=(v,k)=>`<td class="vsn ${v?k:'mut'}">${v||'–'}</td>`;
+    return H+`<div class="fndr">${findBox('vsE','Find an employer')}<select class="monsel" data-act="vsSel" data-g="vsC" data-p="vsE" aria-label="Country"><option value="">All countries</option>${ctry.map(x=>`<option ${x===cv?'selected':''}>${esc(x)}</option>`).join('')}</select></div><div class="vsemp">`+
+      tbl(['Employer','Workers','Needs action','To pay or waiting','No reply','Confirmed',''],P.rows.map(({e,x,a,r,w,k})=>`<tr><td><b>${esc(e.name)}</b><br><span class="sm mut">${esc(e.country)}${ag?` · ${[...new Set(all.filter(c=>emp(c).id===e.id).map(c=>P_(W_(c.wid).praId).name))].map(esc).join(', ')}`:''}</span></td>${num(x.length,'')}${num(a,'st-r')}${num(w,'')}${num(r,'st-a')}${num(k,'st-g')}<td class="r nw" style="width:1%"><button class="btn s" data-act="vsEmp" data-id="${e.id}" aria-label="See workers, ${esc(e.name)}">See workers</button></td></tr>`),'No employer found.')+`</div>`+P.foot}
+  const ev=ids.has(sub('vsEm',''))?sub('vsEm',''):'',hit=c=>{const w=W_(c.wid),e=emp(c);return (!ev||e.id===ev)&&findOk('vs',w.name,e.name,ag?P_(w.praId).name:'')};
+  const A0=act.filter(hit),M0=cs.filter(hit).sort((a,b)=>W_(a.wid).name.localeCompare(W_(b.wid).name)),g=k=>k==='act'?A0:k==='all'?M0:M0.filter(c=>vsGrp(c)===k),d=act.length?'act':'all',f=sub('vsF',d),list=g(f),isA=f==='act';
+  const T=[['act','Needs action'],['topay','To pay'],['wait','Waiting'],['noreply','No reply'],['ok','Confirmed'],['all','All']];
+  const hint={act:'Got less, got nothing, or not paid on time. Every month is shown here until it is solved.',topay:'Not paid yet, and not late.',wait:'The employer paid. The worker still has to confirm.',noreply:'The worker didn’t answer in 7 days, so nobody knows if the full salary arrived.',ok:'The salary was paid in full.',all:`Every worker in ${monName(mon)}.`}[f];
+  const P=paged('vs',list,'worker'),rows=P.rows.map(c=>{const w=W_(c.wid),e=emp(c),x=isA?vsWhat(c):0;return `<tr><td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(e.name)} · ${esc(e.country)}${ag?`<br>${esc(P_(w.praId).name)}`:''}</span></td>${isA?`<td class="nw">${monName(c.ym)}</td>`:''}<td class="r nw"><b>${mw(w,c.salary)}</b></td><td>${isA?`<b class="st-r">${x[0]}</b><br><span class="sm mut">${x[1]}</span>`:vsPill(c)}</td><td class="r nw" style="width:1%">${seeBtn(c,'',w.name)}</td></tr>`});
+  const other=!list.length&&f!=='all'&&M0.length&&(ev||sub('vsQ',''));
+  return H+`<div class="fndr">${findBox('vs',ag?'Find a worker, employer or agency':'Find a worker or employer')}<select class="monsel" data-act="vsSel" data-g="vsEm" data-p="vs" aria-label="Employer"><option value="">All employers</option>${es.map(x=>`<option value="${x.id}" ${x.id===ev?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`+
+    seg('vsF',T.map(([k,l])=>[k,l,g(k).length]),d)+`<p class="sm mut" style="margin:-4px 0 10px">${hint}</p>`+
+    tbl(isA?['Worker','Month','Salary','What happened','']:['Worker','Salary','Status',''],rows,isA&&!act.length?'Nothing needs action.':`No worker here.${other?` <button class="link" data-act="seg" data-g="vsF" data-k="all">See ${M0.length} in All</button>`:''}`)+P.foot;
 }
-/* One employer's workers for one month */
-function vsEmpModal(){const e=E_(MS.id),cs=vsAll().filter(c=>c.ym===MS.ym&&W_(c.wid).employerId===MS.id).sort((a,b)=>W_(a.wid).name.localeCompare(W_(b.wid).name));
-  return `<div class="mhd"><div><h2>${esc(e.name)}</h2><p class="sm mut">${monName(MS.ym)} · ${esc(e.country)}</p></div><button class="x" data-act="close" aria-label="Close">×</button></div>
-  ${tbl(['Worker','Salary','Status',''],cs.map(c=>{const w=W_(c.wid);return `<tr><td><b>${esc(w.name)}</b></td><td class="r nw">${mw(w,c.salary)}</td><td>${vsPill(c)}</td><td class="r nw" style="width:1%">${seeBtn(c,'e',w.name)}</td></tr>`}))}
-  <div class="mft"><button class="btn" data-act="close">Close</button></div>`}
 /* One salary: what happened, the proof, who to call */
 function vsModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w.employerId),x=salSteps(c,1),u=Object.values(S.users||{}).find(u=>u.wid===w.id),ph=u&&(u.phones||[]).find(p=>p.main),tel=String(e.contact||'').split(' · ').pop();
   const ct=[['Employer',String(e.rep||e.name).split(',')[0],tel],['Worker',w.name,ph?ph.n:''],...(S.role==='pra'?[]:[['Agency',P_(w.praId).name,P_(w.praId).phone||'']])];
