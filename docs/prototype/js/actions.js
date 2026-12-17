@@ -395,7 +395,6 @@ Object.assign(A,{
   /* Pay all (companies) */
   prlTick:d=>{const s=prlSel(),i=s.indexOf(d.id);i<0?s.push(d.id):s.splice(i,1)},
   prlClear:()=>{S.sub.prlSel=[]},
-  salChange:d=>{A.paySal(d);A.psAdj()},
   prlAll:()=>{const s=prlSel(),all=PRL_OK.every(id=>s.includes(id));S.sub.prlSel=all?[]:PRL_OK.slice()},
   payAll:()=>{const ids=prlSel().filter(id=>PRL_OK.includes(id));if(!ids.length)return false;const w0=W_(S.cycles.find(c=>c.id===ids[0]).wid);
     openM(payAllModal,{all:1,ids,step:'choose',f:{on:S.date,method:isSaudi(w0)?'Musaned':'Bank transfer'},files:{},pm:'bank'});return false},

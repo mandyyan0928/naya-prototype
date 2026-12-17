@@ -109,7 +109,6 @@ function empPayroll(){
   const e=E_(S.employerId), sr=salRuleOf(e.country);
   if(!sr||sr.status!=='active')return head('Salary','')+`<div class="tw"><div class="empty">Salary tracking for ${esc(e.country)} is not available yet.</div></div>`;
   const ws=empWs(), ids=ws.map(w=>w.id), all=S.cycles.filter(c=>ids.includes(c.wid));
-  if(ws.length===1&&all.length)return empPayOne(ws[0],all);
   const mons=[...new Set(all.map(c=>c.ym))].sort().reverse();
   const cur=S.date.slice(0,7), mon=sub('prlMon',mons.includes(cur)?cur:mons[0]||cur);
   const st=c=>salState(c)[0], is=(c,k)=>k==='all'||(k==='problem'?['less','none'].includes(st(c)):st(c)===k);
@@ -139,21 +138,10 @@ function empPayroll(){
   const bulk=sel.length?`<div class="salpay"><span><b>${sel.length} worker${sel.length===1?'':'s'} selected</b><br><span class="sm">${sel.map(id=>fName(W_(cs.find(c=>c.id===id).wid))).join(', ')}</span></span><span class="row"><button class="btn" data-act="prlClear">Clear</button><button class="btn p" data-act="payAll">Pay ${sel.length} · ${M(selAmt)}</button></span></div>`:'';
   return H+sum+tabs+selAll+tbl((tick?['']:[]).concat(['Worker','Salary'],split?['Steps']:[],['Status','']),shown.map(row),'Nothing here for this month.')+bulk;
 }
-/* Employer with one worker (e.g. a household): one card for the latest month, older months below */
-function empPayOne(w,all){
-  const cs=all.slice().sort((a,b)=>b.ym.localeCompare(a.ym)),c=cs[0],x=salSteps(c),v=x.v,sl=slipOf(c),fn=fName(w),topay=v[0]==='topay';
-  const big=homeOnly(c)?`Send ${mw(w,homeAmt(c))} home`:`Pay ${fn} ${mw(w,isSplit(w)?c.cashDue:c.salary)}`;
-  return head('Salary','')+`<div class="salone"><section class="salcard"><div class="row sp" style="align-items:flex-start"><div><h2>${esc(w.name)}</h2><p class="sm mut">${esc(w.position||'')}</p></div><b>${monName(c.ym)}</b></div>
-    <div><div class="salbig">${mw(w,c.salary)}</div>${c.adj?`<p class="sm mut">${adjNote(c)}</p>`:''}${topay?`<b>${payByTxt(c)}</b>`:''}</div>
-    ${topay?'':x.note}${x.list}
-    ${topay?`<button class="btn p salgo" data-act="paySal" data-id="${c.id}"${homeOnly(c)?' data-step="home"':''}>${big}</button>${nothingPaid(c)?`<button class="btn" data-act="salChange" data-id="${c.id}">Change this month’s salary</button>`:''}`:''}
-    <div class="slrow" style="margin:0"><div><b>Payslip</b><p class="sm mut">${sl?`Sent ${fmt(sl.sent)}`:'Not sent yet'}</p></div><button class="btn" data-act="salSlip" data-id="${c.id}">${sl?(nothingPaid(c)?'Edit payslip':'View payslip'):'Create payslip'}</button></div></section>
-    ${cs.length>1?`<h2 style="margin:10px 0 0">Earlier months</h2>${cs.slice(1).map(o=>{const s=salState(o);return `<button class="salold" data-act="salView" data-id="${o.id}"><span><b>${monName(o.ym)}</b><br><span class="sm mut">${mw(w,o.salary)}</span></span><span class="row">${pill(s[1],s[2])}<span class="mut" aria-hidden="true">›</span></span></button>`}).join('')}`:''}</div>`;
-}
 /* Salary details (tap a row): what happened, what is next. */
 const canFix=c=>c.paidVia==='mark'&&!!c.cashRec&&c.cashConfirmed==null&&!c.autoDone;
 function tlStep(k,n,t,d,extra){return `<li class="${k}"><span class="stl-n" aria-hidden="true">${k==='ok'?'✓':k==='bad'?'!':n}</span><div><b>${t}</b>${d?`<p class="sm mut">${d}</p>`:''}${extra||''}</div></li>`}
-/* What happened and what is next: used by the details popup and the one-worker card */
+/* What happened and what is next: shown in the details popup */
 function salSteps(c){const w=W_(c.wid),h=homeAmt(c),v=salState(c),r=c.cashRec,x=c.homeVia,fn=fName(w),got=c.cashConfirmed;
   const bad=v[0]==='less'||v[0]==='none',paid=salDone(c)||got!=null,sent=homeDone(c),amt=isSplit(w)?c.cashDue:c.salary,all=paid&&sent,done=v[0]==='paid';
   const short=r&&r2(r.amt)<r2(c.cashDue),by=payByTxt(c),auto=autoBy(c);
