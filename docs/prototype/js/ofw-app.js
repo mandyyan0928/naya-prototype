@@ -4,9 +4,9 @@ function workerView(){
   const regs=Object.entries(S.users).filter(([,u])=>u.kyc);
   return `<div class="wa"><div class="phone"><div class="notch"><span>9:41</span><span>${fmt(S.date)}</span></div>${appScreen()}</div>
   <div class="helper"><div class="card"><h2>Worker app</h2><p class="sm mut" style="margin-top:4px">What an OFW sees. Switch Tagalog / English at the top of the app.</p></div>
+  <div class="card"><h3>Registered workers</h3>${regs.map(([em,u])=>`<div class="idrow"><span><b class="sm">${esc(W_(u.wid)?.name||em)}</b><br><span class="sm mut">${esc(em)}</span></span><button class="btn s" data-act="appAs" data-k="${esc(em)}">Open</button></div>`).join('')}<button class="btn s" style="margin-top:10px" data-act="appOut">Back to welcome screen</button></div>
   <div class="card"><h3>Invites (demo)</h3><p class="sm mut" style="margin:2px 0 6px">Invite emails open this sign-up page. Sent when Admin approves.</p>${(()=>{const inv=S.workers.filter(w=>w.docStatus==='approved'&&!w.app&&!w.idMis&&w.signupEmail&&!S.users[w.signupEmail.toLowerCase()]&&!wSigned(w));return inv.length?inv.map(w=>`<div class="idrow"><span><b class="sm">${esc(w.name)}</b><br><span class="sm mut">${esc(w.signupEmail)}</span></span><button class="btn s" data-act="ofwInvite" data-id="${w.id}">Open invite</button></div>`).join('')+`<button class="link sm" style="margin-top:8px" data-act="ofwInvite" data-id="${inv[0].id}" data-k="exp">Open an expired invite</button>`:'<p class="sm mut">No open invites.</p>'})()}</div>
-  <div class="card"><h3>New worker — use this ID at KYC</h3><p class="sm mut" style="margin:2px 0 6px">Verified by an agency, not on the app yet.</p>${ids.length?ids.map(w=>`<div class="idrow"><span><b class="sm">${esc(w.name)}</b><br><span class="sm mut">${esc(w.psn)}</span></span><span class="row">${w.shield==='active'?pill('Shield','green'):pill('No Shield')}<button class="btn s" data-act="useId" data-id="${w.id}">Use</button></span></div>`).join(''):'<p class="sm mut">Everyone is registered.</p>'}</div>
-  <div class="card"><h3>Registered workers</h3>${regs.map(([em,u])=>`<div class="idrow"><span><b class="sm">${esc(W_(u.wid)?.name||em)}</b><br><span class="sm mut">${esc(em)}</span></span><button class="btn s" data-act="appAs" data-k="${esc(em)}">Open</button></div>`).join('')}<button class="btn s" style="margin-top:10px" data-act="appOut">Back to welcome screen</button></div></div></div>`;
+  <div class="card"><h3>New worker — use this ID at KYC</h3><p class="sm mut" style="margin:2px 0 6px">Verified by an agency, not on the app yet.</p>${ids.length?ids.map(w=>`<div class="idrow"><span><b class="sm">${esc(w.name)}</b><br><span class="sm mut">${esc(w.psn)}</span></span><span class="row">${w.shield==='active'?pill('Shield','green'):pill('No Shield')}<button class="btn s" data-act="useId" data-id="${w.id}">Use</button></span></div>`).join(''):'<p class="sm mut">Everyone is registered.</p>'}</div></div></div>`;
 }
 function langT(){return `<div class="lang" role="group" aria-label="${t('lang')}"><button class="${S.lang==='tl'?'on':''}" data-act="lang" data-k="tl">TL</button><button class="${S.lang==='en'?'on':''}" data-act="lang" data-k="en">EN</button></div>`}
 const backB=k=>`<div class="back"><button class="ibtn" data-act="appStage" data-k="${k}" aria-label="${t('back')}">${svg('back')}</button><span style="flex:1"></span>${langT()}</div>`;
@@ -65,7 +65,8 @@ function appScreen(){
   if(!w){const mw0=S.workers.find(x=>x.idMis&&x.idMis.email===a.email);return sc(`<div class="back"><span style="flex:1"></span>${langT()}</div>${mw0?`<div class="acard"><p class="lbl2" style="margin:0 0 8px">${t('job_t')}</p><div class="mrow"><span class="aic">${svg('brief')}</span><div class="m"><b>${esc(mw0.position)}</b><span>${esc(E_(mw0.employerId).name)}</span></div></div><div class="note r" style="margin-top:10px">${t('idmis')}</div></div>`:`<div class="acard">${t('nolink')}</div>`}`)+tabs}
   const ns=S.notes.filter(n=>n.to==='worker:'+w.id), un=ns.filter(n=>!n.read).length;
   const hd=`<div class="apphd"><div class="who2"><span class="av">${initials(w)}</span><div><small>${t('hi')}</small><b>${firstName(w)}</b></div></div><div class="row" style="gap:8px">${langT()}<button class="ibtn" data-act="appNotif" aria-label="${t('notif')}">${svg('bell')}${un?'<span class="d"></span>':''}</button></div></div>`;
-  const c=a.notif?appNotifs(ns):(a.tab==='acc'&&a.pv)?phScreen(a.email):{home:appHome,salary:appSalary,shield:appShield,pay:appPayslips,acc:appAcc}[a.tab](w);
+  const wr=a.wrong&&S.cycles.find(x=>x.id===a.wrong&&x.wid===w.id),mo=a.mon&&S.cycles.find(x=>x.id===a.mon&&x.wid===w.id);
+  const c=a.notif?appNotifs(ns):wr&&a.tab==='home'?wsWrongView(w,wr):mo&&a.tab==='salary'?wsMonthView(w,mo):(a.tab==='acc'&&a.pv)?phScreen(a.email):{home:appHome,salary:appSalary,shield:appShield,pay:appPayslips,acc:appAcc}[a.tab](w);
   return `<div class="scr">${hd}${c}</div>${tabs}`;
 }
 function unvHome(){const jobs=jobsFor(S.appS.email).filter(w=>!w.idMis);if(jobs.length)return jobs.map(w=>`<div class="acard" style="margin-top:0;margin-bottom:12px"><p class="lbl2" style="margin:0 0 8px">${t('job_t')}</p><div class="mrow"><span class="aic">${svg('brief')}</span><div class="m"><b>${esc(w.position)}</b><span>${esc(E_(w.employerId).name)} · ${esc(E_(w.employerId).country)}</span></div></div><div class="mrow"><span class="aic green">${svg('wallet')}</span><div class="m"><span>${t('lk_1')}</span><b>${mw(w,w.salary)} · Day ${w.payday}</b></div></div><p style="margin:10px 0 0"><span class="pill amber">${t('job_act')}</span></p><button class="abtn" style="margin-top:12px" data-act="appStage" data-k="kyc">${t('nv_go')}</button></div>`).join('');const ph=(i,l)=>`<div class="acard" style="display:flex;align-items:center;gap:12px"><span class="aic">${svg(i)}</span><div style="flex:1"><b>${t(l)}</b><p class="sm mut">— — —</p></div>${svg('lock').replace('<svg','<svg style="width:16px;height:16px;opacity:.5"')}</div>`;
@@ -88,13 +89,13 @@ function shieldCard(w){
 }
 function appCycles(w){return S.cycles.filter(c=>c.wid===w.id).sort((a,b)=>b.due.localeCompare(a.due))}
 function appCycleStatus(c){const v=cycView(c);return `<span class="b sm ${v[3]}">${v[2]}</span>`}
-const cycRow=c=>{const v=cycView(c);return `<div class="li"><span class="aic ${v[1]}">${svg(v[0])}</span><div class="m"><b>${monName(c.ym)}</b><span>${t('payday_on',{d:fmt(c.due)})}</span></div><div class="v">${mw(W_(c.wid),verified(c))}<span class="${v[3]}">${v[2]}</span></div></div>`};
+const cycRow=c=>{if(wsOn(W_(c.wid)))return wsRow(c);const v=cycView(c);return `<div class="li"><span class="aic ${v[1]}">${svg(v[0])}</span><div class="m"><b>${monName(c.ym)}</b><span>${t('payday_on',{d:fmt(c.due)})}</span></div><div class="v">${mw(W_(c.wid),verified(c))}<span class="${v[3]}">${v[2]}</span></div></div>`};
 function appHome(w){
   const np=nextPayFor(w), dn=np?daysBetween(S.date,np):null, prog=dn==null?0:Math.max(4,Math.round((1-dn/31)*100));
-  const cs=appCycles(w), pend=cs.filter(c=>c.status==='open'&&c.cashDue>0&&c.cashConfirmed===null);
-  const open=cs.filter(c=>c.status==='open'&&!pend.includes(c));
+  const cs=appCycles(w), pend=wsOn(w)?[]:cs.filter(c=>c.status==='open'&&c.cashDue>0&&c.cashConfirmed===null), ask=wsOn(w)?cs.filter(wsReady):[], told=wsOn(w)?cs.filter(c=>wsCanChange(c)):[];
+  const open=cs.filter(c=>c.status==='open'&&!pend.includes(c)&&!ask.includes(c)&&(!wsOn(w)||w.shield==='active'));
   const cl=S.claims.filter(c=>c.wid===w.id&&!['compensated','rejected','withdrawn'].includes(c.status));
-  return `${shieldCard(w)}
+  return `${ask.map(c=>wsAsk(w,c)).join('')}${told.map(c=>wsTold(w,c)).join('')}${ask.length||told.length?'<div style="height:14px"></div>':''}${shieldCard(w)}
   ${pend.map(c=>`<div class="acard act"><div class="ahd"><span class="aic amber">${svg('coins')}</span><span class="b sm st-a">${t('action')}</span></div><p class="q">${t('confirm_q',{a:mw(w,c.cashDue),m:monShort(c.ym)})}</p>
    ${S.appS.partial===c.id?`<label class="f" style="margin-top:12px">${t('howmuch')}<input id="pa" type="number" value="${(c.cashDue/2).toFixed(0)}"></label><button class="abtn" data-act="cashConf" data-id="${c.id}" data-k="part" ${cf(t('cft'),t('cf_part'),t('confirm'))}>${t('confirm')}</button>`:
    `<button class="abtn go" data-act="cashConf" data-id="${c.id}" data-k="full" ${cf(t('cft'),t('cf_full'),t('confirm'))}>${svg('check')}${t('yes')}</button><div class="duo"><button class="abtn sec" data-act="cashPart" data-id="${c.id}">${svg('half')}${t('part')}</button><button class="abtn sec" data-act="cashConf" data-id="${c.id}" data-k="none" ${cf(t('cft'),t('cf_none'),t('confirm'),1)}>${svg('x')}${t('no')}</button></div>`}</div>`).join('')}
@@ -119,7 +120,7 @@ function appSalary(w){
   <input type="range" min="0" max="100" step="5" value="${pct}" data-act="pct" aria-label="${t('toph')}">
   <div class="chips"><div class="chip"><span class="k"><i style="background:#0b63e5"></i>${t('toph')}</span><b id="sp1">${mw(w,w.salary*pct/100)}</b><small id="sp3">${phw(w,w.salary*pct/100)}</small></div><div class="chip"><span class="k"><i style="background:#2bc17a"></i>${t('keep')}</span><b id="sp2">${mw(w,w.salary*(100-pct)/100)}</b><small>${t('cashloc')}</small></div></div>
   <button class="abtn" data-act="savePct" ${cf(t('cft'),t('cf_split'),t('save'))}>${t('save')}</button></div>
-  <div class="sech"><h3>${t('hist')}</h3></div><div class="acard" style="margin-top:0;padding-block:6px">${cs.length?cs.map(cycRow).join(''):`<p class="nempty">—</p>`}</div>`;
+  <div class="sech"><h3>${t('hist')}</h3></div><div class="acard" style="margin-top:0;padding-block:6px">${cs.length?cs.map(cycRow).join(''):`<p class="nempty">—</p>`}</div>${wsOn(w)&&cs.length?`<p class="sm mut" style="margin:8px 2px">${t('ws_tap')}</p>`:''}`;
 }
 function destCard(w){const d=claimDest(w),co=E_(w.employerId).country,opt=(k,on,i,l,sub,acct)=>`<button class="dopt ${on?'on':''}" data-act="claimTo" data-k="${k}" aria-pressed="${on}"><span class="aic ${k==='local'?'amber':''}">${svg(i)}</span><span class="m"><b>${l}</b><span>${sub}</span><span class="acct">${esc(acct)}</span></span><i class="rad"></i></button>`;
   return `<div class="acard"><h3>${t('dest_t')}</h3><p class="sm mut" style="margin:4px 0 10px">${t('dest_s')}</p>${opt('ph',!d.local,'home',t('dest_ph'),t('dest_ph_s'),payoutOf(w))}${opt('local',d.local,'wallet',t('dest_loc',{c:esc(co)}),t('dest_loc_s',{u:curW(w)}),localOf(w))}<p class="sm mut" style="margin-top:10px">${t('late_rule')}</p></div>`}
@@ -170,3 +171,45 @@ function appAcc(w){
   <button class="abtn ghost" data-act="appOut" ${cf(t('cft'),t('cf_out'),t('logout'))}>${svg('out')}${t('logout')}</button>`;
 }
 
+
+/* =========================================================
+   Did you get your salary? (countries with an active salary rule)
+   The worker answers when the employer has finished paying: Yes / Not yet / Something is wrong.
+   Not yet: asked again after 2 days; the salary doesn't become Done by itself. Yes / wrong can be changed on the same day.
+   ========================================================= */
+const wsOn=w=>{const r=salRuleOf(E_(w.employerId).country);return !!r&&r.status==='active'};
+const wsHomeOk=c=>(c.remitSent||0)>=(c.remitDue||0);
+const wsReady=c=>!!c.cashRec&&wsHomeOk(c)&&c.cashConfirmed==null&&!c.autoDone;
+const wsCanChange=c=>!!c.ans&&c.ans.k!=='notyet'&&c.ans.on===S.date&&c.ans.prev!=='claim';
+const wsBankPay=c=>!!c.cashRec&&['Bank transfer','Paid online'].includes(c.cashRec.method);
+const wsHow=c=>!c.cashRec?t('ws_you'):c.cashRec.method==='Cash'?t('ws_cash'):c.cashRec.method==='Musaned'?t('ws_mus'):t('ws_bank');
+function wsPays(w,c,home=true){const r=c.cashRec,x=c.homeVia,pay=(ic,cl,l,amt,sub)=>`<div class="wsp"><span class="aic ${cl}">${svg(ic)}</span><div><div class="row sp" style="flex-wrap:nowrap"><b>${l}</b><b class="nw">${amt}</b></div>${sub.filter(Boolean).map(s=>`<span class="sm mut">${s}</span>`).join('')}</div></div>`;
+  const short=r&&r2(r.amt)<r2(c.cashDue);
+  return pay('wallet','',wsHow(c),mw(w,r?r.amt:c.cashDue),[r?fmt(r.on)+(r.method==='Paid online'?' · Paid online':''):c.cashConfirmed!=null||c.status==='paid'?t('payday_on',{d:fmt(c.due)}):t('ws_unpaid'),r&&r.ref?t('ws_ref',{r:esc(r.ref)}):'',short?`<span class="st-r b">${t('ws_short',{a:mw(w,r2(c.cashDue-r.amt))})}</span>`:''])+
+    (r&&r.file?`<button class="abtn sec wsb" data-act="wsProof" data-id="${c.id}" aria-expanded="${S.appS.proof===c.id}">${t(S.appS.proof===c.id?'ws_proof_x':'ws_proof')}</button>${S.appS.proof===c.id?`<div class="wsproof"><b>${esc(r.file)}</b><span class="sm mut">${t('ws_pd')}</span></div>`:''}`:'')+
+    (home&&c.remitDue>0?pay('send','green',t('ws_home'),mw(w,c.remitDue),c.remitSent?[(c.homeAt?fmt(c.homeAt):t('payday_on',{d:fmt(c.due)}))+(x?' · '+esc(R_(x.prov).name):''),x?[t('ws_fam',{p:'₱'+Number(x.php).toLocaleString('en-US')}),x.fee?t('ws_fee',{f:mw(w,x.fee)}):''].filter(Boolean).join(' · '):'',x&&x.ref?t('ws_ref',{r:esc(x.ref)}):'']:[t('ws_unpaid')]):'')}
+function wsAsk(w,c){const a=c.ans,r=c.cashRec,id=`data-id="${c.id}"`,wr=`<button class="abtn sec" data-act="wsWrong" ${id}>${t('ws_wr')}</button>`;
+  if(a&&a.k==='notyet'&&S.date<a.askOn)return `<div class="acard"><div class="ahd"><span class="aic amber">${svg('clock')}</span><h3 style="font-size:18px">${t('ws_ny_t',{d:fmt(a.askOn)})}</h3></div><p class="sm mut" style="margin:10px 0 4px">${t(wsBankPay(c)?'ws_ny_b':'ws_ny_s')}</p>${wsPays(w,c,false)}<button class="abtn go" data-act="wsYes" ${id}>${t('ws_now')}</button>${wr}</div>`;
+  return `<div class="acard act"><span class="b sm st-a">${t('ws_chk')}</span><h2 class="wsq">${t('ws_q',{m:monName(c.ym)})}</h2>${wsPays(w,c)}<p class="sm mut" style="margin:10px 0 0">${t(wsBankPay(c)?'ws_first_b':'ws_first')}</p>
+  <button class="abtn go" data-act="wsYes" ${id}>${r2(r.amt)<r2(c.cashDue)?t('ws_yes_s',{a:mw(w,r.amt)}):t('ws_yes')}</button><button class="abtn sec" data-act="wsNotYet" ${id}>${t('ws_ny')}</button>${wr}</div>`}
+const wsGot=(w,c)=>c.cashConfirmed>=c.cashDue?['check','green',t('ws_all'),'st-g']:['x','red',c.cashConfirmed>0?t('ws_part',{a:mw(w,c.cashConfirmed)}):t('ws_none'),'st-r'];
+function wsTold(w,c){const g=wsGot(w,c);return `<div class="acard"><div class="ahd"><span class="aic ${g[1]}">${svg(g[0])}</span><div><h3 class="${g[3]}">${g[2]}</h3><span class="sm mut">${monName(c.ym)} · ${t(c.ans.k==='yes'?'ws_conf':'ws_told',{d:fmt(c.ans.on)})}</span></div></div><button class="link sm wsl" data-act="wsChange" data-id="${c.id}">${t('ws_chg')}</button></div>`}
+function wsView(c){const w=W_(c.wid);if(c.status==='claim')return cycView(c);
+  if(wsReady(c))return c.ans&&c.ans.k==='notyet'?['clock','amber',t('ws_ny'),'st-a']:['clock','amber',t('ws_chk'),'st-a'];
+  if(c.autoDone)return ['check','green',t('ws_auto'),'mut'];
+  if(c.cashConfirmed!=null)return wsGot(w,c);
+  if(c.status==='paid')return ['check','green',t('ws_all'),'st-g'];
+  return ['clock','amber',t('ws_unpaid'),'st-a']}
+function wsRow(c){const v=wsView(c),w=W_(c.wid),on=[c.cashRec&&c.cashRec.on,c.homeAt].filter(Boolean).sort().pop();
+  return `<button class="li wsr" data-act="wsMonth" data-id="${c.id}"><span class="aic ${v[1]}">${svg(v[0])}</span><span class="m"><b>${monName(c.ym)}</b><span>${on&&wsHomeOk(c)&&c.cashRec?t('ws_paid',{d:fmt(on)}):t('payday_on',{d:fmt(c.due)})}</span></span><span class="v">${mw(w,c.salary)}<span class="${v[3]}">${v[2]}</span></span></button>`}
+function wsWrongView(w,c){const C=curW(w),s=String(S.appS.wa??''),n=+s.replace(/,/g,''),ok=s.trim()!==''&&n>=0&&n<c.cashRec.amt;
+  return `<h2 class="wsq" style="margin-top:6px">${t('ws_how')}</h2><p class="sub2" style="margin:6px 0 0">${t('ws_says',{a:mw(w,c.cashRec.amt)})}</p>
+  <div class="acard"><label class="f" style="margin:0">${t('ws_amt',{c:C})}<input id="wsAmt" inputmode="decimal" autocomplete="off" value="${esc(s)}" style="font-size:24px;font-weight:800;min-height:56px">${S.appS.we?`<span class="ferr" role="alert">${esc(S.appS.we)}</span>`:''}</label><p class="sm mut" style="margin:8px 0 12px">${t('ws_zero')}</p><div class="row sp b st-r"><span>${t('ws_miss')}</span><span id="wsMiss">${ok?mw(w,r2(c.cashDue-n)):'—'}</span></div></div>
+  <p class="sm mut" style="margin:12px 2px 0">${t('ws_see')}</p><button class="abtn" data-act="wsSend" data-id="${c.id}">${t('ws_send')}</button><button class="abtn sec" data-act="wsBack">${t('back')}</button>`}
+function wsMonthView(w,c){const v=wsView(c),p=S.payslips.find(x=>x.wid===w.id&&x.ym===c.ym),an=c.ans;
+  const sub=an&&an.k==='yes'?t('ws_conf',{d:fmt(an.on)}):an&&an.k==='wrong'?t('ws_told',{d:fmt(an.on)}):c.cashRec||c.status==='paid'||c.cashConfirmed!=null?'':t('ws_by',{d:fmt(c.due)});
+  return `<div class="row" style="flex-wrap:nowrap;gap:12px;margin-top:4px"><button class="ibtn" data-act="wsMonthBack" aria-label="${t('back')}">${svg('back')}</button><h2 style="font-size:22px">${monName(c.ym)}</h2></div>
+  <div class="acard"><div class="ahd"><span class="aic ${v[1]}">${svg(v[0])}</span><div><h3 class="${v[3]}">${v[2]}</h3>${sub?`<span class="sm mut">${sub}</span>`:''}</div></div>${wsPays(w,c)}<div class="row sp b" style="padding-top:14px;border-top:1px solid var(--line);font-size:17px"><span>${t('ws_tot')}</span><span>${mw(w,c.salary)}</span></div></div>
+  ${wsReady(c)?`<button class="abtn" data-act="appTab" data-k="home">${t('ws_chk')}</button>`:''}
+  <div class="acard"><div class="row sp" style="flex-wrap:nowrap"><div><b>${t('ws_slip')}</b><br><span class="sm mut">${p?t('ws_sent',{d:fmt(p.sent)}):t('ws_noslip')}</span></div>${p?`<button class="btn" data-act="appTab" data-k="pay">${t('ws_open')}</button>`:''}</div></div>
+  ${wsCanChange(c)?`<p class="sm mut" style="margin:14px 2px 0">${t('ws_chg_q')} <button class="link sm wsl" data-act="wsChange" data-id="${c.id}">${t('ws_chg')}</button></p>`:''}`}

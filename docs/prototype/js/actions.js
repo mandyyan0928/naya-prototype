@@ -295,7 +295,7 @@ const A={
   phVerify:()=>{const v=S.appS.pv;if(val('pco')!==OTP){v.err=1;return}S.users[S.appS.email].phones[v.i].v=true;S.appS.pv=null;toast(t('ph_ok'))},
   phMain:d=>{S.users[S.appS.email].phones.forEach((p,i)=>p.main=i===+d.k);S.appS.pv=null;toast(t('ph_main_ok'))},
   phRemove:d=>{const ps=S.users[S.appS.email].phones;if(ps[+d.k].main)return;ps.splice(+d.k,1);S.appS.pv=null;toast(t('ph_rm_ok'))},
-  appTab:d=>{const u=S.users[S.appS.email]||{};S.appS.tab=d.k;S.appS.pct=null;S.appS.notif=false;S.appS.pv=null},
+  appTab:d=>{const u=S.users[S.appS.email]||{};S.appS.tab=d.k;S.appS.pct=null;S.appS.notif=false;S.appS.pv=null;S.appS.mon=S.appS.wrong=S.appS.proof=null},
   unvTap:()=>{S.appS.unv=true},
   noop:()=>false,
   unvClose:()=>{S.appS.unv=false},
@@ -410,13 +410,13 @@ Object.assign(A,{
       notify('worker:'+w.id,`Your employer marked ${mw(w,c.cashDue)} as paid on ${fmt(f.on)} (${f.method}). ${c.cashRec.file?'Check the proof':'Check the amount'} and confirm in the app.`)});
     MS.how='mark';S.sub.prlSel=[];MS.step=isSplit(W_(S.cycles.find(x=>x.id===MS.ids[0]).wid))?'home':'done'},
   paNayaPay:()=>{const ref='PO-'+String(Date.now()).slice(-6);
-    MS.ids.forEach(id=>{const c=S.cycles.find(x=>x.id===id),w=W_(c.wid),sp=isSplit(w),amt=sp?c.cashDue:c.salary;c.paidVia='naya';if(!sp){c.remitDue=0;c.cashDue=c.salary}
-      c.cashRec={amt:r2(amt),on:S.date,method:'Paid online',file:null,ref,at:nowTs(),batch:ref};
+    MS.ids.forEach((id,i)=>{const c=S.cycles.find(x=>x.id===id),w=W_(c.wid),sp=isSplit(w),amt=sp?c.cashDue:c.salary;c.paidVia='naya';if(!sp){c.remitDue=0;c.cashDue=c.salary}
+      c.cashRec={amt:r2(amt),on:S.date,method:'Paid online',file:null,ref:ref+'-'+(i+1),at:nowTs(),batch:ref};
       notify('worker:'+w.id,`Your ${monName(c.ym)} salary of ${mw(w,amt)} is paid to your bank. Please check the amount and confirm.`)});
     MS.how='naya';S.sub.prlSel=[];MS.step=isSplit(W_(S.cycles.find(x=>x.id===MS.ids[0]).wid))?'home':'done'},
   paHomeSend:()=>{const p=R_(MS.with||PROV[0].id),ref='TR-'+String(Date.now()).slice(-6);
-    MS.ids.forEach(id=>{const c=S.cycles.find(x=>x.id===id),w=W_(c.wid),h=homeAmt(c),k=sendCalc(w,h,p);
-      c.remitSent=h;c.remitCredited=h;c.homeAt=S.date;c.homeVia={prov:p.id,fee:k.fl,php:k.php,ref};
+    MS.ids.forEach((id,i)=>{const c=S.cycles.find(x=>x.id===id),w=W_(c.wid),h=homeAmt(c),k=sendCalc(w,h,p);
+      c.remitSent=h;c.remitCredited=h;c.homeAt=S.date;c.homeVia={prov:p.id,fee:k.fl,php:k.php,ref:ref+'-'+(i+1)};
       notify('worker:'+w.id,`${peso(k.php)} from your ${monName(c.ym)} salary was sent home with ${p.name} (fee ${mw(w,k.fl)}).`)});
     MS.step='done'},
   psSal:()=>{MS.step='choose';MS.err={}},
@@ -462,7 +462,7 @@ Object.assign(A,{
       if(r2(a)===r2(o.amt)&&f.on===o.on&&f.method===o.method&&file!==o.file){o.file=file;/* only the proof: the 7 days don't start again */
         notify('worker:'+w.id,`Your employer added a proof for your ${monName(c.ym)} salary.`);toast(`Proof added. ${w.name} was told.`)}
       else if(r2(a)!==r2(o.amt)||f.on!==o.on||f.method!==o.method){
-        c.cashRec={...o,amt:r2(a),on:f.on,method:f.method,file,at:nowTs(),fixed:S.date};
+        c.cashRec={...o,amt:r2(a),on:f.on,method:f.method,file,at:nowTs(),fixed:S.date};c.ans=null;
         notify('worker:'+w.id,`Your employer corrected your ${monName(c.ym)} payment: ${mw(w,a)} on ${fmt(f.on)} (${f.method}). Check it and confirm in the app.`);toast(`Payment corrected. ${w.name} was told.`)}
       openM(salViewModal,{id:c.id});return false}
     c.paidVia='mark';if(!sp){c.remitDue=0;c.remitSent=0;c.cashDue=c.salary}
@@ -486,3 +486,26 @@ document.addEventListener('change',e=>{const t=e.target;if(!MS.adj)return;if(t.d
 document.addEventListener('input',e=>{const id=e.target.id;if(!MS.pay)return;const k={cdNum:'num',cdExp:'exp',cdCvv:'cvv'}[id];if(k)(MS.card=MS.card||{})[k]=e.target.value;else if(id==='cdOtp')MS.otp=e.target.value});
 
 engine();render();
+
+/* Worker app: did you get your salary? Yes / Not yet / Something is wrong */
+function wsSave(c,k,got){const w=W_(c.wid),n=w.name,m=monName(c.ym),emp='employer:'+w.employerId;
+  if(k==='notyet'){c.ans={k,on:S.date,askOn:addDays(S.date,2)};notify(emp,`${n} hasn’t received the ${m} salary yet. Naya asks again on ${fmt(c.ans.askOn)}.`);return}
+  c.ans={k,on:S.date,prev:c.status,late:c.lateDays||null};c.cashConfirmed=r2(got);
+  if(['claim','shortfall'].includes(c.status))lateCheck(c);else if(verified(c)>=c.salary)c.status='paid';
+  notify(emp,got>=c.cashDue?`${n} confirmed the ${m} salary: ${mw(w,got)}.`:got>0?`${n} reports getting ${mw(w,got)} of ${mw(w,c.cashDue)} for ${m}.`:`${n} reports getting nothing for ${m}.`)}
+const wsCyc=d=>S.cycles.find(x=>x.id===d.id);
+Object.assign(A,{
+  wsYes:d=>{const c=wsCyc(d);wsSave(c,'yes',c.cashRec.amt);S.appS.wrong=null;toast(t('saved'))},
+  wsNotYet:d=>{wsSave(wsCyc(d),'notyet');S.appS.wrong=null},
+  wsWrong:d=>{S.appS.wrong=d.id;S.appS.wa='';S.appS.we=''},
+  wsBack:()=>{S.appS.wrong=null},
+  wsSend:d=>{const c=wsCyc(d),w=W_(c.wid),s=String(S.appS.wa??'').replace(/,/g,'').trim(),n=+s;
+    if(s===''||!(n>=0)){S.appS.we=t('ws_e1');return}if(n>=c.cashRec.amt){S.appS.we=t('ws_e2',{a:mw(w,c.cashRec.amt)});return}
+    wsSave(c,'wrong',n);S.appS.wrong=null;toast(t('saved'))},
+  wsChange:d=>{const c=wsCyc(d);if(!wsCanChange(c))return;c.cashConfirmed=null;c.status=c.ans.prev;if(c.ans.late)c.lateDays=c.ans.late;else delete c.lateDays;c.ans=null;S.appS.mon=null;S.appS.tab='home';
+    notify('employer:'+W_(c.wid).employerId,`${W_(c.wid).name} is changing the answer for ${monName(c.ym)}.`)},
+  wsMonth:d=>{S.appS.tab='salary';S.appS.mon=d.id;S.appS.proof=null},
+  wsMonthBack:()=>{S.appS.mon=null},
+  wsProof:d=>{S.appS.proof=S.appS.proof===d.id?null:d.id}
+});
+document.addEventListener('input',e=>{if(e.target.id!=='wsAmt')return;S.appS.wa=e.target.value;const c=S.cycles.find(x=>x.id===S.appS.wrong),m=document.getElementById('wsMiss'),n=+e.target.value.replace(/,/g,'');if(c&&m)m.textContent=e.target.value.trim()!==''&&n>=0&&n<c.cashRec.amt?mw(W_(c.wid),r2(c.cashDue-n)):'—'});

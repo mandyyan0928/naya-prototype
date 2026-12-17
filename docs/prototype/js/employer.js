@@ -78,9 +78,9 @@ const fName=w=>esc(w.name.split(' ')[0]);
 /* One plain status per salary. Red only when something is wrong. */
 /* Every way of paying (Mark as paid, Pay online, Send home) waits for the worker to confirm.
    No reply in 7 days → Done by itself (set in engine(), core.js). The worker can still report a problem later through Naya Shield. */
-function salState(c){const w=W_(c.wid),fn=fName(w),got=c.cashConfirmed,exp=c.cashRec?c.cashRec.amt:c.cashDue,a=salDone(c),h=homeDone(c);
+function salState(c){const w=W_(c.wid),fn=fName(w),got=c.cashConfirmed,exp=c.cashDue,a=salDone(c),h=homeDone(c);
   if(got!=null&&got<exp)return [got>0?'less':'none',got>0?`${fn} reports getting less`:`${fn} reports getting nothing`,'red'];
-  if(a&&h){if(got==null&&c.cashRec&&!c.autoDone)return ['wait',`Waiting for ${fn} to confirm`,'amber'];return ['paid',c.autoDone?`Done · no reply from ${fn}`:'Done','green']}
+  if(a&&h){if(got==null&&c.cashRec&&!c.autoDone)return ['wait',c.ans&&c.ans.k==='notyet'?`${fn} hasn’t received it yet`:`Waiting for ${fn} to confirm`,'amber'];return ['paid',c.autoDone?`Done · no reply from ${fn}`:'Done','green']}
   if(isSplit(w)&&(a||h))return ['topay',a?'Salary paid · send home left':'Sent home · salary left',c.due<S.date?'red':'amber'];
   return c.due<S.date?['topay','Overdue','red']:['topay','To pay','blue'];
 }
@@ -102,7 +102,8 @@ function salPaidAmt(c){const v=salState(c)[0],due=isSplit(W_(c.wid))?c.cashDue:c
   return r2((salDone(c)?(c.cashRec?c.cashRec.amt:due):0)+(homeDone(c)?homeAmt(c):0))}
 const lateTxt=c=>{const d=daysBetween(c.due,S.date);return d>0?`${d} day${d===1?'':'s'} late`:''};
 const payByTxt=c=>`Pay by ${fmt(c.due)}${lateTxt(c)?` · <span class="st-r">${lateTxt(c)}</span>`:''}`;
-const autoBy=c=>salState(c)[0]==='wait'&&c.status==='open'&&!(c.cashRec&&r2(c.cashRec.amt)<r2(c.cashDue))?fmt(confirmBy(c)):'';
+const notYet=c=>!!(c.ans&&c.ans.k==='notyet');
+const autoBy=c=>salState(c)[0]==='wait'&&!notYet(c)&&c.status==='open'&&!(c.cashRec&&r2(c.cashRec.amt)<r2(c.cashDue))?fmt(confirmBy(c)):'';
 const homeOnly=c=>salDone(c)&&!homeDone(c);
 const payBtn=(c,cls)=>`<button class="btn ${cls}" data-act="paySal" data-id="${c.id}"${homeOnly(c)?' data-step="home"':''}>${homeOnly(c)?'Send home':'Pay'}</button>`;
 function empPayroll(){
@@ -129,7 +130,7 @@ function empPayroll(){
   const sel=prlSel().filter(id=>PRL_OK.includes(id)), selAmt=cs.filter(c=>sel.includes(c.id)).reduce((x,c)=>x+c.salary,0), tick=batch&&ok.length>0;
   const selAll=tick?`<label class="chk" style="padding:0;margin:0 0 10px"><input type="checkbox" data-act="prlAll" ${sel.length===ok.length?'checked':''}>Select all not paid yet (${ok.length})</label>`:'';
   const stp=(done,l,x)=>`<span class="salstp ${done?'ok':''}"><i aria-hidden="true">${done?'✓':''}</i><span>${l} <b>${x}</b>${done?'<span class="vh"> done</span>':''}</span></span>`;
-  const row=c=>{const w=W_(c.wid),h=homeAmt(c),v=salState(c),ab=autoBy(c),note=v[0]==='topay'?(lateTxt(c)||`Pay by ${fmt(c.due)}`):ab?`Done by ${ab} if no reply`:'';return `<tr class="click" data-act="salView" data-id="${c.id}">
+  const row=c=>{const w=W_(c.wid),h=homeAmt(c),v=salState(c),ab=autoBy(c),note=v[0]==='topay'?(lateTxt(c)||`Pay by ${fmt(c.due)}`):notYet(c)?(S.date<c.ans.askOn?`Naya asks again on ${fmt(c.ans.askOn)}`:`Naya asked again on ${fmt(c.ans.askOn)}`):ab?`Done by ${ab} if no reply`:'';return `<tr class="click" data-act="salView" data-id="${c.id}">
     ${tick?`<td style="width:1%">${canBatch(c)?`<input type="checkbox" data-act="prlTick" data-id="${c.id}" aria-label="Select ${esc(w.name)}" ${sel.includes(c.id)?'checked':''}>`:''}</td>`:''}<td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(w.position||'')}</span></td>
     <td class="r nw"><b>${mw(w,c.salary)}</b>${c.adj?`<br><span class="sm mut">${adjNote(c)}</span>`:''}</td>
     ${split?`<td>${stp(salDone(c)||c.cashConfirmed!=null,'To worker',mw(w,c.cashDue))}${h?stp(homeDone(c),'Send home',mw(w,h)):''}</td>`:''}
@@ -146,7 +147,7 @@ function salSteps(c){const w=W_(c.wid),h=homeAmt(c),v=salState(c),r=c.cashRec,x=
   const bad=v[0]==='less'||v[0]==='none',paid=salDone(c)||got!=null,sent=homeDone(c),amt=isSplit(w)?c.cashDue:c.salary,all=paid&&sent,done=v[0]==='paid';
   const short=r&&r2(r.amt)<r2(c.cashDue),by=payByTxt(c),auto=autoBy(c);
   const note=bad?['r',v[1]+'.',`${r?`You recorded ${mw(w,r.amt)}. `:''}${fn} got ${mw(w,got)}.`]:done?['g','This salary is done.',c.autoDone?`${fn} didn’t reply in 7 days.`:'']:
-    v[0]==='wait'?['','You’re done. Now '+fn+' checks it.',short?`You paid ${mw(w,r2(c.cashDue-r.amt))} less than the salary.`:auto?`No reply by ${auto}? It becomes Done by itself.`:'']:
+    v[0]==='wait'&&notYet(c)?['a',fn+' hasn’t received it yet.',`Money can take a day or two to arrive. ${S.date<c.ans.askOn?`Naya asks ${fn} again`:`Naya asked ${fn} again`} on ${fmt(c.ans.askOn)}.`]:v[0]==='wait'?['','You’re done. Now '+fn+' checks it.',short?`You paid ${mw(w,r2(c.cashDue-r.amt))} less than the salary.`:auto?`No reply by ${auto}? It becomes Done by itself.`:'']:
     paid?['',`Next: send ${mw(w,h)} home.`,by]:['',`Next: pay ${fn} ${mw(w,amt)}.`,by];
   const st=[];
   st.push([paid?'ok':'now',paid?`You paid ${fn}${r?' '+mw(w,r.amt):''}`:`Pay ${fn} ${mw(w,amt)}`,paid?(r?`${fmt(r.on)} · ${esc(r.method)}${r.file?` · Proof: ${esc(r.file)}`:c.paidVia==='mark'?' · No proof added':''}${r.fixed?` · Corrected ${fmt(r.fixed)}`:''}`:''):'',

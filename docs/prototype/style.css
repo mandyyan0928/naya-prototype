@@ -349,3 +349,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .salpay{position:sticky;bottom:12px;z-index:5;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:14px;padding:12px 14px 12px 18px;border-radius:14px;background:var(--sb);box-shadow:0 6px 20px rgba(14,26,51,.14)}
 .prfl{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:12px}.prfl li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 14px}.prfl li+li{border-top:1px solid var(--line)}
 .prfl label{position:relative;cursor:pointer;flex:none;max-width:55%}.prfl label:focus-within{outline:3px solid var(--blue);outline-offset:2px}.prfok{color:var(--green)}.prfn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* worker app: did you get your salary */
+.wsq{font-size:21px;font-weight:800;line-height:1.25;margin:2px 0 6px}.wsp{display:flex;gap:12px;padding:12px 0}.wsp+.wsp,.wsb+.wsp,.wsproof+.wsp{border-top:1px solid var(--line)}.wsp>div{flex:1}.wsp>div>.sm{display:block}
+.wsb{min-height:44px;padding:8px;margin:0 0 12px;font-size:14px}.wsproof{display:grid;gap:4px;place-items:center;text-align:center;padding:24px 12px;margin-bottom:12px;border:1.5px dashed var(--line);border-radius:14px;overflow-wrap:anywhere}
+.wsr{width:100%;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;color:inherit;min-height:56px}.wsr .m b+span{display:block}.wsr .v span{white-space:normal;max-width:130px;margin-left:auto}.wsl{min-height:44px}
