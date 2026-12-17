@@ -89,7 +89,7 @@ function empPayroll(){
   if(!sr||sr.status!=='active')return head('Salary','')+`<div class="tw"><div class="empty">Salary tracking for ${esc(e.country)} is not available yet.</div></div>`;
   const ws=empWs(), ids=ws.map(w=>w.id), all=S.cycles.filter(c=>ids.includes(c.wid));
   const mons=[...new Set(all.map(c=>c.ym))].sort().reverse();
-  const cur=S.date.slice(0,7), mon=sub('prlMon',mons.includes(cur)?cur:mons[0]||cur);
+  const cur=S.date.slice(0,7), mon=sub('prlMon',all.filter(c=>salState(c)[0]==='topay').map(c=>c.ym).sort()[0]||mons[0]||cur); /* oldest month that still has something to pay */
   const st=c=>salState(c)[0], is=(c,k)=>k==='all'||(k==='problem'?['less','none'].includes(st(c)):st(c)===k);
   const cs=all.filter(c=>c.ym===mon).sort((a,b)=>W_(a.wid).name.localeCompare(W_(b.wid).name)), n=k=>cs.filter(c=>is(c,k)).length;
   const C=curOf(e)[0], M=x=>money(C,x), split=sr.flow==='split', batch=cs.length>1;
