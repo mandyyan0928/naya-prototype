@@ -106,9 +106,20 @@ function checkLinks(){(S.workers||[]).filter(w=>w.docStatus==='approved').forEac
 function linkInfo(w){const e=E_(w.employerId),wOk=wSigned(w),eOk=!e.pendingSignup;
   return {wOk,eOk,active:wOk&&eOk,miss:[!eOk?'employer':'',!wOk?'worker':''].filter(Boolean).join(' & ')}}
 
+/* End a placement early (NAYA-222). Only the PRA ends it. w.ended={on:last working day, why, at, by, st}
+   st: ask = the worker can still answer (7 days) · yes = agreed · auto = no answer · no = "I still work here", Naya Admin checks · final = Naya Admin confirmed.
+   While st is "no" the placement counts as Active, so salary records continue. */
+const END_DAYS=7, END_WHY=['Worker resigned','Employer ended the job','Both agreed to end the job','Other'];
+const endOn=w=>!!w.ended&&w.ended.st!=='no';
+const lastDay=w=>endOn(w)?w.ended.on:w.end;
+const isEnded=w=>endOn(w)&&w.ended.on<S.date;
+const endAskBy=w=>addDays(w.ended.at,END_DAYS);
+const endExtra=(w,on)=>S.cycles.filter(c=>c.wid===w.id&&c.ym>ym(on));
+function endPill(w){return !w.ended?'':w.ended.st==='no'?pill('Worker says: I still work here','red'):isEnded(w)?pill('Ended · '+fmt(w.ended.on)):pill('Active · last day '+fmt(w.ended.on),'amber')}
+
 function placePill(w){if(w.docStatus==='pending')return pill(w.resub?'Resubmitted · Pending Admin Approval':'Pending Admin Approval','amber');return decidedPill(w)}
 
-function decidedPill(w){if(w.docStatus==='declined')return pill('Rejected','red');if(w.docStatus==='rejected')return pill('Needs Changes','red');const l=linkInfo(w);return l.active?pill('Active','green'):pill('Approved – Waiting for Sign-up ('+l.miss+')','amber')}
+function decidedPill(w){if(w.docStatus==='declined')return pill('Rejected','red');if(w.docStatus==='rejected')return pill('Needs Changes','red');const l=linkInfo(w);return l.active?(endPill(w)||pill('Active','green')):pill('Approved – Waiting for Sign-up ('+l.miss+')','amber')}
 
 function escalate(){
   for(const t of S.transfers){if(t.status==='processing'&&t.eta&&!t.lateAt&&tsD(nowTs())>tsD(t.eta)){t.lateAt=nowTs();const w=W_(t.wid);notify('admin',`Transfer ${t.id} (${R_(t.prov).name}) for ${w.name} is past its delivery time — provider issue, not a Shield case`);notify('remit:'+t.prov,`Transfer ${t.id} is past its promised delivery time`)}}
@@ -127,7 +138,7 @@ const CTRY={'+63':'Philippines','+971':'UAE','+65':'Singapore','+966':'Saudi Ara
 
 const payable=c=>['open','claim','shortfall'].includes(c.status)&&remLeft(c)>0;
 
-function nextPayFor(w){let k=ym(S.date);for(let i=0;i<3;i++){const d=payIn(k,w.payday);if(d>=S.date&&d>=w.start&&salYm(k,w.payday)>=ym(w.start))return d;k=nextYm(k)}return null}
+function nextPayFor(w){let k=ym(S.date);for(let i=0;i<3;i++){const d=payIn(k,w.payday);if(d>=S.date&&d>=w.start&&salYm(k,w.payday)>=ym(w.start))return endOn(w)&&salYm(k,w.payday)>ym(w.ended.on)?null:d;k=nextYm(k)}return null}
 
 const BANKS={UAE:['Emirates NBD','First Abu Dhabi Bank','ADCB'],Singapore:['DBS','OCBC','UOB'],'Saudi Arabia':['Al Rajhi Bank','SNB','Riyad Bank'],PH:['BPI','BDO','UnionBank','Metrobank']};
 
@@ -303,8 +314,9 @@ function vsView(){
     tbl(isA?['Worker','Month','Salary','What happened','']:['Worker','Salary','Status',''],rows,isA&&!act.length?'Nothing needs action.':`No worker here.${other?` <button class="link" data-act="seg" data-g="vsF" data-k="all">See ${M0.length} in All</button>`:''}`)+P.foot;
 }
 /* One salary: what happened, the proof, who to call */
-function vsModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w.employerId),x=salSteps(c,1),u=Object.values(S.users||{}).find(u=>u.wid===w.id),ph=u&&(u.phones||[]).find(p=>p.main),tel=String(e.contact||'').split(' · ').pop();
-  const ct=[['Employer',String(e.rep||e.name).split(',')[0],tel],['Worker',w.name,ph?ph.n:''],...(S.role==='pra'?[]:[['Agency',P_(w.praId).name,P_(w.praId).phone||'']])];
+function endCt(w){const e=E_(w.employerId),u=Object.values(S.users||{}).find(u=>u.wid===w.id),ph=u&&(u.phones||[]).find(p=>p.main);
+  return [['Employer',String(e.rep||e.name).split(',')[0],String(e.contact||'').split(' · ').pop()],['Worker',w.name,ph?ph.n:''],...(S.role==='pra'?[]:[['Agency',P_(w.praId).name,P_(w.praId).phone||'']])]}
+function vsModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w.employerId),x=salSteps(c,1),ct=endCt(w);
   return `<div class="mhd"><div><h2>${esc(w.name)}</h2><p class="sm mut">${monName(c.ym)} salary · ${mw(w,c.salary)} · ${esc(e.name)}</p></div><button class="x" data-act="close" aria-label="Close">×</button></div>
   ${c.adj?`<p class="sm mut" style="margin:0 0 12px">Base ${mw(w,c.base??c.salary)}${c.adj.lines.map(l=>` ${l.kind==='earn'?'+':'−'} ${esc(l.item)} ${mw(w,l.amount)}`).join('')}</p>`:''}
   <div style="margin-bottom:18px">${x.note}</div>${x.list}

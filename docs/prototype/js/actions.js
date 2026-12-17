@@ -525,3 +525,28 @@ Object.assign(A,{
   wsProof:d=>{S.appS.proof=S.appS.proof===d.id?null:d.id}
 });
 document.addEventListener('input',e=>{if(e.target.id!=='wsAmt')return;S.appS.wa=e.target.value;const c=S.cycles.find(x=>x.id===S.appS.wrong),m=document.getElementById('wsMiss'),n=+e.target.value.replace(/,/g,'');if(c&&m)m.textContent=e.target.value.trim()!==''&&n>=0&&n<c.cashRec.amt?mw(W_(c.wid),r2(c.cashDue-n)):'—'});
+
+/* End placement (NAYA-222): PRA ends it, the worker answers, Naya Admin decides if they disagree */
+const endF=()=>{if($('#end-on'))MS.f={on:$('#end-on').value,why:$('#end-why').value,note:$('#end-note')?$('#end-note').value:(MS.f.note||'')}};
+document.addEventListener('change',e=>{if(e.target.id==='end-why'){endF();MS.err={};render()}});
+const endTell=(w,a,b,c)=>{if(a)notify('worker:'+w.id,a);if(b)notify('employer:'+w.employerId,b);if(c)notify('pra:'+w.praId,c)};
+const endCut=(w,on)=>{S.cycles=S.cycles.filter(c=>!(c.wid===w.id&&c.ym>ym(on)&&nothingPaid(c)&&['open','shortfall'].includes(c.status)))};
+Object.assign(A,{
+  endOpen:d=>{openM(endModal,{id:d.id,step:1,f:{on:'',why:'',note:''}});return false},
+  endCancel:()=>{openM(workerModal,{id:MS.id,wide:1});return false},
+  endBack:()=>{MS.step=1;MS.err={}},
+  endNext:()=>{endF();const w=W_(MS.id),f=MS.f,e={};
+    if(!f.on)e.on='Choose the last working day.';else if(f.on<w.start||f.on>w.end)e.on=`Choose a date in the contract: ${fmt(w.start)} – ${fmt(w.end)}.`;
+    else{const p=endExtra(w,f.on).filter(c=>!nothingPaid(c)).sort((a,b)=>b.ym.localeCompare(a.ym))[0];if(p)e.on=`${monName(p.ym)} is already paid. Choose a later date.`}
+    if(!f.why)e.why='Choose a reason.';if(f.why==='Other'&&!f.note.trim())e.note='Write the reason.';
+    MS.err=e;if(!Object.keys(e).length)MS.step=2},
+  endSave:()=>{const w=W_(MS.id),f=MS.f;w.ended={on:f.on,why:f.why==='Other'?f.note.trim():f.why,note:f.note.trim(),at:S.date,st:'ask'};endCut(w,f.on);
+    endTell(w,`Your agency ended your job at ${E_(w.employerId).name}. Last working day: ${fmt(f.on)}. Open Home to check.`,`${P_(w.praId).name} ended ${w.name}’s placement. Last working day: ${fmt(f.on)}.${salOn(w)?` Last salary: ${monName(ym(f.on))}.`:''}`);
+    openM(workerModal,{id:w.id,wide:1});toast(`Placement ended. ${w.name} and the employer were told.`);return false},
+  endUndo:d=>{const w=W_(d.id);delete w.ended;engine();endTell(w,`Your job at ${E_(w.employerId).name} continues. Your agency corrected a mistake.`,`${w.name}’s placement is active again.`);toast(`${w.name}’s placement is active again.`)},
+  endYes:()=>{const w=W_(S.appS.wid);w.ended.st='yes';endTell(w,'','',`${w.name} agreed that the job ended.`);toast(t('en_yes_ok'))},
+  endNo:()=>{const w=W_(S.appS.wid);w.ended.st='no';w.ended.noAt=nowTs();engine();endTell(w,'',`${w.name} says the job has not ended. Naya is checking.`,`${w.name} says: “I still work here”. Naya Admin is checking.`);notify('admin',`${w.name} says the job has not ended (${P_(w.praId).name})`);toast(t('en_no_ok'))},
+  endChk:d=>{openM(endChkModal,{id:d.id});return false},
+  endFinal:()=>{const w=W_(MS.id),x=w.ended;x.st='final';endCut(w,x.on);const m=`Last working day: ${fmt(x.on)}.`;endTell(w,`Naya checked: your job at ${E_(w.employerId).name} ended. ${m}`,`Naya checked: ${w.name}’s placement ended. ${m}`,`Naya checked: ${w.name}’s placement ended. ${m}`);closeM();toast(`${w.name}’s placement ended.`);return false},
+  endKeep:()=>{const w=W_(MS.id);delete w.ended;engine();endTell(w,`Naya checked: your job at ${E_(w.employerId).name} continues.`,`Naya checked: ${w.name}’s placement stays active.`,`Naya checked: ${w.name}’s placement stays active.`);closeM();toast(`${w.name}’s placement stays active.`);return false}
+});

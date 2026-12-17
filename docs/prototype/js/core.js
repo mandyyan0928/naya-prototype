@@ -208,7 +208,7 @@ function engine(){
       const due=payIn(k,w.payday);
       const sm=salYm(k,w.payday);if(on?sm+'-01'>S.date:due>S.date)break;
       const id=w.id+'-'+k;
-      if(sm>=ym(w.start)&&due>'2026-11-24'&&(on?sm<=ym(w.end)&&sm>=ym(w.activeOn):due>=w.start&&due<=w.end)&&!S.cycles.find(c=>c.id===id)){
+      if(sm>=ym(w.start)&&due>'2026-11-24'&&(on?sm<=ym(lastDay(w))&&sm>=ym(w.activeOn):due>=w.start&&due<=w.end)&&!S.cycles.find(c=>c.id===id)){
         const sr=salRuleOf(E_(w.employerId).country), pct=sr&&sr.status==='active'?(sr.flow==='split'?(w.homePct??10):0):(w.app?.remitPct??100), rd=+(w.salary*pct/100).toFixed(2);
         S.cycles.push({at:(on?(sm===ym(w.activeOn)&&sm==='2026-11'?'2026-11-01':S.date):due)+'T00:00',id,wid:w.id,ym:salYm(k,w.payday),due,salary:w.salary,remitPct:pct,remitDue:rd,cashDue:+(w.salary-rd).toFixed(2),remitSent:0,remitCredited:0,cashConfirmed:null,status:'open'});
         if(on){k=nextYm(k);continue}
@@ -218,6 +218,8 @@ function engine(){
       k=nextYm(k);
     }
   }
+  /* Placement ended: no answer from the worker in 7 days = accepted */
+  for(const w of S.workers)if(w.ended&&w.ended.st==='ask'&&endAskBy(w)<=S.date)w.ended.st='auto';
   /* On the last day to pay: tell the employer if the salary is not paid yet */
   for(const c of S.cycles){const w=W_(c.wid);if(c.status==='open'&&!c.told&&c.due<=S.date&&c.due>'2026-11-24'&&salOn(w)){c.told=true;if(salState(c)[0]==='topay')notify('employer:'+w.employerId,`Salary due today for ${w.name}: ${mw(w,c.salary)}`)}}
   for(const t of S.transfers){ if(t.status==='processing'&&(t.eta?t.eta.slice(0,10)<S.date:t.d<S.date))creditTransfer(t,true) }
@@ -318,7 +320,7 @@ function ctx(){return {pra:'pra:'+S.praId,admin:'admin',insurer:'insurer:'+S.ins
 function badge(role,key){
   if(role==='pra'&&key==='insurance')return S.workers.filter(w=>w.praId===S.praId&&w.shield==='approved').length;
   if(role==='admin'&&key==='agencies')return S.pras.filter(p=>p.status==='pending').length;
-  if(role==='admin'&&key==='wverify')return S.workers.filter(w=>w.docStatus==='pending').length;
+  if(role==='admin'&&key==='wverify')return S.workers.filter(w=>w.docStatus==='pending'||(w.ended&&w.ended.st==='no')).length;
   if(role==='admin'&&key==='cases')return S.claims.filter(c=>['filed','investigating'].includes(c.status)).length;
   if(role==='insurer'&&key==='applications')return S.workers.filter(w=>w.insurerId===S.insurerId&&w.shield==='review').length;
   if(role==='insurer'&&key==='premiums')return S.tx.filter(x=>x.insurerId===S.insurerId&&x.type==='premium'&&!x.confirmed).length;
@@ -442,3 +444,7 @@ Object.assign(T.en,{ws_chk:'Please check',ws_q:'Did you get your {m} salary?',ws
 Object.assign(T.tl,{ws_chk:'Pakitingnan',ws_q:'Natanggap mo ba ang sahod mo para sa {m}?',ws_bank:'Sa bangko mo',ws_cash:'Cash',ws_mus:'Sa Musaned',ws_you:'Para sa iyo',ws_home:'Ipinadala sa Pilipinas',ws_ref:'Ref {r}',ws_fam:'Matatanggap ng pamilya: {p}',ws_fee:'Bayad {f}',ws_proof:'Buksan ang patunay',ws_proof_x:'Isara ang patunay',ws_pd:'Prototype: dito bubukas ang larawan ng bayad sa iyo.',ws_first_b:'Tingnan muna ang bank account mo. Saka sumagot.',ws_first:'Tingnan muna ang halaga. Saka sumagot.',ws_short:'Kulang ng {a} sa sahod mo',ws_yes:'Oo, natanggap ko lahat',ws_yes_s:'Oo, natanggap ko ang {a}',ws_ny:'Hindi pa',ws_wr:'May mali',ws_ny_t:'Sige, tatanungin ka namin ulit sa {d}',ws_ny_b:'Maaaring umabot ng isa o dalawang araw ang bank transfer. Makikita ng employer mo na hindi mo pa ito natatanggap.',ws_ny_s:'Makikita ng employer mo na hindi mo pa ito natatanggap.',ws_now:'Natanggap ko na',ws_how:'Magkano ang natanggap mo?',ws_says:'Sabi ng employer mo, {a} ang natanggap mo.',ws_amt:'Halagang natanggap mo ({c})',ws_zero:'Walang natanggap? Ilagay ang 0.',ws_miss:'Kulang',ws_see:'Makikita ng employer mo ang halagang ito.',ws_send:'Ipadala',ws_e1:'Ilagay ang halagang natanggap mo. Ilagay ang 0 kung wala.',ws_e2:'Dapat mas mababa sa {a} ang halaga. Kung natanggap mo lahat, bumalik at pindutin ang Oo.',ws_all:'Natanggap mo lahat',ws_part:'{a} ang natanggap mo',ws_none:'Wala kang natanggap',ws_conf:'Kinumpirma mo noong {d}',ws_told:'Sinabi mo sa amin noong {d}. Makikita ito ng employer mo.',ws_auto:'Tapos na · hindi ka sumagot',ws_unpaid:'Hindi pa bayad',ws_paid:'Binayaran {d}',ws_tap:'Pindutin ang buwan para makita ang bawat bayad.',ws_tot:'Kabuuan',ws_slip:'Payslip',ws_sent:'Ipinadala {d}',ws_noslip:'Hindi pa naipapadala',ws_open:'Buksan',ws_chg_q:'Mali ang sagot? Puwede mo itong baguhin ngayong araw.',ws_chg:'Baguhin ang sagot ko',ws_by:'Dapat magbayad ang employer mo bago o sa {d}'});
 Object.assign(T.en,{ws_cf:'Save your new salary split? It starts with your {m} salary.',ws_keep:'Keep here',ws_here:'Paid to you',ws_from:'Saved: {p}%. A new % starts with your {m} salary.'});
 Object.assign(T.tl,{ws_cf:'I-save ang bagong hatian ng sahod mo? Magsisimula ito sa sahod mo para sa {m}.',ws_keep:'Itago dito',ws_here:'Ibibigay sa iyo',ws_from:'Naka-save: {p}%. Magsisimula ang bagong % sa sahod mo para sa {m}.'});
+
+/* Worker app: the agency ended this job */
+Object.assign(T.en,{en_chk:'Please check',en_q:'Your agency ended this job',en_emp:'Employer',en_last:'Last working day',en_why:'Reason',en_ask:'Is this right? Please answer by {d}.',en_yes:'Yes, this is right',en_no:'No, I still work here',en_yes_ok:'Thank you. Your answer is saved.',en_no_ok:'Naya will check this.',en_no_t:'You said you still work here',en_no_s:'Naya is checking with your agency. Your salary records continue.',en_cf:'Tell Naya you still work here? Naya will contact you and your agency.',en_r0:'You resigned',en_r1:'Your employer ended the job',en_r2:'You and your employer agreed to end the job'});
+Object.assign(T.tl,{en_chk:'Pakitingnan',en_q:'Tinapos ng agency mo ang trabahong ito',en_emp:'Employer',en_last:'Huling araw ng trabaho',en_why:'Dahilan',en_ask:'Tama ba ito? Sumagot hanggang {d}.',en_yes:'Oo, tama ito',en_no:'Hindi, dito pa ako nagtatrabaho',en_yes_ok:'Salamat. Na-save ang sagot mo.',en_no_ok:'Titingnan ito ng Naya.',en_no_t:'Sinabi mong dito ka pa nagtatrabaho',en_no_s:'Tinitingnan ito ng Naya kasama ang agency mo. Tuloy ang salary records mo.',en_cf:'Sabihin sa Naya na dito ka pa nagtatrabaho? Kokontakin ka ng Naya at ang agency mo.',en_r0:'Nag-resign ka',en_r1:'Tinapos ng employer mo ang trabaho',en_r2:'Nagkasundo kayo ng employer mo na tapusin ang trabaho'});
