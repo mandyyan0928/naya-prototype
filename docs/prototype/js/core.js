@@ -298,12 +298,12 @@ Object.assign(T.tl,{cr_t:'Nagawa na ang account!',cr_s:'Maligayang pagdating sa 
 
 /* ---------- shell ---------- */
 const ROLES=[['pra','Agency (PRA)'],['admin','Naya Admin'],['insurer','Insurer'],['remit','Remittance'],['employer','Employer'],['fpa','FPA'],['worker','Worker app']];
-const NAV={pra:[['dashboard','Dashboard'],['workers','Placements'],['insurance','Insurance'],['settlement','Settlement'],['settings','Settings']],
- admin:[['overview','Overview'],['agencies','Agency approvals'],['wverify','Placement review'],['salrules','Salary rules'],['cases','Shield cases'],['collections','Collections'],['policies','Policies & changes'],['recon','Reconciliation'],['comm','Commissions'],['compliance','Compliance register'],['partners','Partners']],
+const NAV={pra:[['dashboard','Dashboard'],['workers','Placements'],['salary','Salary'],['insurance','Insurance'],['settlement','Settlement'],['settings','Settings']],
+ admin:[['overview','Overview'],['agencies','Agency approvals'],['wverify','Placement review'],['salary','Salary'],['salrules','Salary rules'],['cases','Shield cases'],['collections','Collections'],['policies','Policies & changes'],['recon','Reconciliation'],['comm','Commissions'],['compliance','Compliance register'],['partners','Partners']],
  insurer:[['dashboard','Dashboard'],['applications','Applications'],['policies','Policies'],['premiums','Premium collections'],['changes','Cancellations & endorsements'],['claims','Claims'],['reports','Daily reports'],['nsettle','Naya commission'],['compliance','Compliance register'],['products','Products']],
  remit:[['dashboard','Dashboard'],['transfers','Transfers'],['nsettle','Naya commission']],
  employer:[['workers','Workers'],['payroll','Salary'],['payslips','Payslips'],['company','Company']],
- fpa:[['workers','Workers'],['salary','Salary status']]};
+ fpa:[['workers','Workers'],['salary','Salary']]};
 const tab=()=>S.tab[S.role]||NAV[S.role][0][0];
 function ctx(){return {pra:'pra:'+S.praId,admin:'admin',insurer:'insurer:'+S.insurerId,remit:'remit:'+S.remitId,employer:'employer:'+S.employerId,fpa:'fpa',worker:'worker:'+(S.appS.wid||'')}[S.role]}
 function badge(role,key){
@@ -318,6 +318,7 @@ function badge(role,key){
   if(role==='admin'&&key==='comm')return commAll().filter(r=>r.status==='paid').length;
   if(role==='insurer'&&key==='claims')return S.claims.filter(c=>c.insurerId===S.insurerId&&c.status==='verified').length;
   if(role==='remit'&&key==='transfers')return S.transfers.filter(x=>x.prov===S.remitId&&x.status==='processing').length;
+  if(['pra','admin','fpa'].includes(role)&&key==='salary')return vsAtt(vsAll()).length;
   if(role==='employer'&&key==='payroll')return S.cycles.filter(c=>W_(c.wid).employerId===S.employerId&&salState(c)[0]==='topay').length;
   return 0;
 }

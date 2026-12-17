@@ -1,6 +1,6 @@
 /* Naya PH prototype — Naya Admin portal. */
 function adminView(){
-  const v={overview:admOverview,agencies:admAgencies,wverify:admWorkers,salrules:admSalRules,cases:admCases,collections:admColl,policies:admPolicies,recon:admRecon,comm:admComm,compliance:admCompliance,partners:admPartners}[tab()]();
+  const v={overview:admOverview,agencies:admAgencies,wverify:admWorkers,salary:vsView,salrules:admSalRules,cases:admCases,collections:admColl,policies:admPolicies,recon:admRecon,comm:admComm,compliance:admCompliance,partners:admPartners}[tab()]();
   return portal('admin','Naya Admin','Operations, claims & collections',v,'<p class="mut">ops@naya.ph</p>');
 }
 function admOverview(){

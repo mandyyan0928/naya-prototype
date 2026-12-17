@@ -61,36 +61,18 @@ function empWorkers(){
 /* Send home: the employer picks "Send with" (a licensed remittance company) each time. Fee comes out of the worker's part. Demo companies: PROV in core.js. */
 const stepBar=(steps,cur)=>`<div class="steps">${steps.map((l,i)=>`<span class="${i<cur?'done':i===cur?'on':''}"><i>${i<cur?'✓':i+1}</i>${l}</span>`).join('')}</div>`;
 const sendCalc=(w,h,p)=>{const Rt=RATE[curOf(E_(w.employerId))[0]]||1,fl=r2(p.fee*Rt);return {fl,php:Math.round((h-fl)/Rt*p.rate),rate:(p.rate/Rt).toFixed(2)}};
-const peso=n=>'₱'+Number(n).toLocaleString('en-US');
 const secureBox=(t,body)=>`<div class="authf"><div class="authh">${svg('lock')}<span>Secure payment · ${t}</span></div><div class="authb" style="padding:16px">${body}</div></div>`;
 const homeTxt=c=>{const x=c.homeVia;return x?`Sent with ${esc(R_(x.prov).name)} · ${peso(x.php)} arrives ${esc(R_(x.prov).eta.toLowerCase())}`:'Sent'};
 /* Hong Kong split: 2 parts. Part 1 = salary to the worker (e.g. HKD 4,500). Part 2 = the worker's % sent home (e.g. HKD 500) through a licensed partner. */
-const salDone=c=>c.paidVia==='naya'||!!c.cashRec||c.status==='paid'&&!c.cashRec;
-const homeDone=c=>!isSplit(W_(c.wid))||!(c.remitDue>0)||(c.remitSent||0)>=c.remitDue||c.status==='paid'&&!c.cashRec&&c.paidVia!=='naya';
 const salDue=c=>!(salDone(c)&&homeDone(c));
 const salWait=c=>salState(c)[0]==='wait';
 const PARTNER='Nium';
-const sRule=w=>salRuleOf(E_(w.employerId).country)||{flow:'full'};
-const isSplit=w=>sRule(w).flow==='split';
-const isSaudi=w=>E_(w.employerId).country==='Saudi Arabia';
-const homeAmt=c=>isSplit(W_(c.wid))?r2(c.remitDue||0):0;
-const fName=w=>esc(w.name.split(' ')[0]);
-/* One plain status per salary. Red only when something is wrong. */
-/* Every way of paying (Mark as paid, Pay online, Send home) waits for the worker to confirm.
-   No reply in 7 days → Done by itself (set in engine(), core.js). The worker can still report a problem later through Naya Shield. */
-function salState(c){const w=W_(c.wid),fn=fName(w),got=c.cashConfirmed,exp=c.cashDue,a=salDone(c),h=homeDone(c);
-  if(got!=null&&got<exp)return [got>0?'less':'none',got>0?`${fn} reports getting less`:`${fn} reports getting nothing`,'red'];
-  if(a&&h){if(got==null&&c.cashRec&&!c.autoDone)return ['wait',c.ans&&c.ans.k==='notyet'?`${fn} hasn’t received it yet`:`Waiting for ${fn} to confirm`,'amber'];return ['paid',c.autoDone?`Done · no reply from ${fn}`:'Done','green']}
-  if(isSplit(w)&&(a||h))return ['topay',a?'Salary paid · send home left':'Sent home · salary left',c.due<S.date?'red':'amber'];
-  return c.due<S.date?['topay','Overdue','red']:['topay','To pay','blue'];
-}
 /* This month's salary can change (overtime, allowances, unpaid leave…). Base stays the contract salary. Only before anything is paid. */
 const baseOf=c=>c.base??c.salary;
 const nothingPaid=c=>!c.cashRec&&c.paidVia!=='naya'&&!((c.remitSent||0)>0)&&!(c.status==='paid');
 function setSalary(c,amt){c.salary=r2(amt);if(isSplit(W_(c.wid))){c.remitDue=r2(c.salary*(c.remitPct||0)/100);c.cashDue=r2(c.salary-c.remitDue)}else{c.remitDue=0;c.cashDue=c.salary}}
 const adjSum=(w,b,t)=>`Base ${mw(w,b)}${t.earn?` + ${mw(w,t.earn)}`:''}${t.ded?` − ${mw(w,t.ded)}`:''}`;
 const adjNote=c=>{if(!c.adj)return '';const d=r2(c.salary-baseOf(c)),w=W_(c.wid);return d?`${d>0?'+':'−'}${mw(w,Math.abs(d))} this month`:'Changed this month'};
-const salStatus=c=>{const v=salState(c);return pill(v[1],v[2])};
 /* Pay all (companies): tick workers whose salary is not paid at all yet, then pay them together.
    Mark as paid: one optional proof per worker (each worker sees only their own). Pay online: one payment for all. Each worker still confirms their own amount. */
 const canBatch=c=>salState(c)[0]==='topay'&&nothingPaid(c);
@@ -100,10 +82,6 @@ let PRL_OK=[];
 function salLeft(c){if(salState(c)[0]!=='topay')return 0;const sp=isSplit(W_(c.wid));return r2((salDone(c)?0:sp?c.cashDue:c.salary)+(homeDone(c)?0:homeAmt(c)))}
 function salPaidAmt(c){const v=salState(c)[0],due=isSplit(W_(c.wid))?c.cashDue:c.salary;if(v==='less'||v==='none')return r2(homeAmt(c)+Math.min(c.cashConfirmed,due));
   return r2((salDone(c)?(c.cashRec?c.cashRec.amt:due):0)+(homeDone(c)?homeAmt(c):0))}
-const lateTxt=c=>{const d=daysBetween(c.due,S.date);return d>0?`${d} day${d===1?'':'s'} late`:''};
-const payByTxt=c=>`Pay by ${fmt(c.due)}${lateTxt(c)?` · <span class="st-r">${lateTxt(c)}</span>`:''}`;
-const notYet=c=>!!(c.ans&&c.ans.k==='notyet');
-const autoBy=c=>salState(c)[0]==='wait'&&!notYet(c)&&c.status==='open'&&!(c.cashRec&&r2(c.cashRec.amt)<r2(c.cashDue))?fmt(confirmBy(c)):'';
 const homeOnly=c=>salDone(c)&&!homeDone(c);
 const payBtn=(c,cls)=>`<button class="btn ${cls}" data-act="paySal" data-id="${c.id}"${homeOnly(c)?' data-step="home"':''}>${homeOnly(c)?'Send home':'Pay'}</button>`;
 function empPayroll(){
@@ -140,24 +118,6 @@ function empPayroll(){
   return H+sum+tabs+selAll+tbl((tick?['']:[]).concat(['Worker','Salary'],split?['Steps']:[],['Status','']),shown.map(row),'Nothing here for this month.')+bulk;
 }
 /* Salary details (tap a row): what happened, what is next. */
-const canFix=c=>c.paidVia==='mark'&&!!c.cashRec&&c.cashConfirmed==null&&!c.autoDone;
-function tlStep(k,n,t,d,extra){return `<li class="${k}"><span class="stl-n" aria-hidden="true">${k==='ok'?'✓':k==='bad'?'!':n}</span><div><b>${t}</b>${d?`<p class="sm mut">${d}</p>`:''}${extra||''}</div></li>`}
-/* What happened and what is next: shown in the details popup */
-function salSteps(c){const w=W_(c.wid),h=homeAmt(c),v=salState(c),r=c.cashRec,x=c.homeVia,fn=fName(w),got=c.cashConfirmed;
-  const bad=v[0]==='less'||v[0]==='none',paid=salDone(c)||got!=null,sent=homeDone(c),amt=isSplit(w)?c.cashDue:c.salary,all=paid&&sent,done=v[0]==='paid';
-  const short=r&&r2(r.amt)<r2(c.cashDue),by=payByTxt(c),auto=autoBy(c);
-  const note=bad?['r',v[1]+'.',`${r?`You recorded ${mw(w,r.amt)}. `:''}${fn} got ${mw(w,got)}.`]:done?['g','This salary is done.',c.autoDone?`${fn} didn’t reply in 7 days.`:'']:
-    v[0]==='wait'&&notYet(c)?['a',fn+' hasn’t received it yet.',`Money can take a day or two to arrive. ${S.date<c.ans.askOn?`Naya asks ${fn} again`:`Naya asked ${fn} again`} on ${fmt(c.ans.askOn)}.`]:v[0]==='wait'?['','You’re done. Now '+fn+' checks it.',short?`You paid ${mw(w,r2(c.cashDue-r.amt))} less than the salary.`:auto?`No reply by ${auto}? It becomes Done by itself.`:'']:
-    paid?['',`Next: send ${mw(w,h)} home.`,by]:['',`Next: pay ${fn} ${mw(w,amt)}.`,by];
-  const st=[];
-  st.push([paid?'ok':'now',paid?`You paid ${fn}${r?' '+mw(w,r.amt):''}`:`Pay ${fn} ${mw(w,amt)}`,paid?(r?`${fmt(r.on)} · ${esc(r.method)}${r.file?` · Proof: ${esc(r.file)}`:c.paidVia==='mark'?' · No proof added':''}${r.fixed?` · Corrected ${fmt(r.fixed)}`:''}`:''):'',
-    canFix(c)?`<button class="link sm" style="min-height:36px;padding:0" data-act="salFix" data-id="${c.id}">${r.file?'Fix a mistake':'Add proof or fix a mistake'}</button>`:'']);
-  if(h)st.push([sent?'ok':paid?'now':'',sent?`You sent ${mw(w,h)} home`:`Send ${mw(w,h)} home`,sent?(x?`${fmt(c.homeAt)} · ${esc(R_(x.prov).name)} · family gets ${peso(x.php)} · ${x.fee?`fee ${mw(w,x.fee)} paid by ${fn}`:'no fee'}`:''):`${fn} pays the fee`]);
-  if(bad)st.push(['bad',v[1],`${fn} got ${mw(w,got)}`]);
-  else if(!(done&&got==null&&!c.autoDone))st.push([done?'ok':all?'now':'',got!=null?`${fn} confirmed ${mw(w,got)}`:c.autoDone?`No reply from ${fn}`:all?`Waiting for ${fn} to confirm`:`${fn} confirms`,got!=null?'':c.autoDone?'7 days passed':`${fn} checks the amount in the Naya app`]);
-  st.push([done?'ok':'','Done',c.autoDone?fmt(c.autoDone):auto?`By ${auto}`:'']);
-  return {v,note:`<div class="note ${note[0]}"><b>${note[1]}</b>${note[2]?`<br><span class="sm">${note[2]}</span>`:''}</div>`,list:`<ol class="stl">${st.map((s,i)=>tlStep(s[0],i+1,s[1],s[2],s[3])).join('')}</ol>`};
-}
 function salViewModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),x=salSteps(c),v=x.v,sl=slipOf(c);
   return `<div class="mhd"><div><h2>${esc(w.name)}</h2><p class="sm mut">${monName(c.ym)} salary · ${mw(w,c.salary)}</p></div><button class="x" data-act="close" aria-label="Close">×</button></div>
   ${c.adj?`<p class="sm mut" style="margin:0 0 12px">Base ${mw(w,baseOf(c))}${c.adj.lines.map(l=>` ${l.kind==='earn'?'+':'−'} ${esc(l.item)} ${mw(w,l.amount)}`).join('')}</p>`:''}
@@ -237,6 +197,7 @@ function paySalModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w
   return (MS.fix?`<div class="mhd"><div><h2>Fix payment to ${esc(w.name)}</h2><p class="sm mut">${monName(c.ym)} salary · you can fix it until ${fn} confirms</p></div><button class="x" data-act="close" aria-label="Close">×</button></div>`:top)+(split&&!MS.fix?`<p class="sm b" style="margin:0 0 8px">Part 1 · Salary to ${fn}</p>`:'')+`<div class="fg"><label class="f">Amount paid (${C})<input id="cra" type="number" min="0" step="0.01" value="${esc(f.amt)}">${err.amt?`<span class="ferr">${err.amt}</span>`:''}</label>
   <label class="f">Paid on<input id="crd" type="date" value="${esc(f.on)}" max="${S.date}">${err.on?`<span class="ferr">${err.on}</span>`:''}</label></div>
   <p class="sm b" style="margin:4px 0 8px">How you paid</p>${saudi?`<p class="sm" style="margin:0 0 12px">Through Musaned</p>`:choice('psMethod',[['Bank transfer','Bank transfer'],['Cash','Cash']],m)}
+  <p class="sm mut" style="margin:0 0 8px">${fn} sees this proof. ${PRF_WHO}</p>
   ${drop('rcpt',proofLbl+' (optional)',(MS.files||{}).rcpt)}
   <p class="sm mut" style="margin-top:10px">${MS.fix?`${fn} is told about the change. If the amount, date or method changes, ${fn} gets 7 days again to check it.`:`${fn} sees this amount, and the proof if you add one, in the Naya app and confirms the amount received.`}</p>
   <div class="mft"><button class="btn" ${MS.fix?`data-act="salView" data-id="${c.id}"`:'data-act="psChoose"'}>Back</button><button class="btn p" data-act="psMarkSave">${MS.fix?'Save':'Mark as paid'}</button></div>`;
@@ -256,7 +217,7 @@ function payAllModal(){const cs=MS.ids.map(id=>S.cycles.find(c=>c.id===id)),w0=W
   if(st==='mark'){const f=MS.f,m=f.method,F=MS.files||{},k=cs.filter(c=>F[c.id]).length;
     return top+sb(0)+`<label class="f">Paid on<input id="paDate" type="date" value="${esc(f.on)}" max="${S.date}">${err.on?`<span class="ferr">${err.on}</span>`:''}</label>
     <p class="sm b" style="margin:4px 0 8px">How you paid</p>${saudi?`<p class="sm" style="margin:0 0 12px">Through Musaned</p>`:choice('psMethod',[['Bank transfer','Bank transfer'],['Cash','Cash']],m)}
-    <p class="sm b" style="margin:4px 0 0">Proof for each worker <span class="mut">(optional)</span></p><p class="sm mut" style="margin:0 0 8px">${m==='Cash'?'A receipt signed by you and the worker.':m==='Musaned'?'The Musaned receipt for that worker.':'The bank transfer screenshot for that worker.'} Each worker sees only their own.</p>
+    <p class="sm b" style="margin:4px 0 0">Proof for each worker <span class="mut">(optional)</span></p><p class="sm mut" style="margin:0 0 8px">${m==='Cash'?'A receipt signed by you and the worker.':m==='Musaned'?'The Musaned receipt for that worker.':'The bank transfer screenshot for that worker.'} Each worker sees only their own. ${PRF_WHO}</p>
     <ul class="prfl">${cs.map(c=>{const w=W_(c.wid),p=F[c.id];return `<li><span><b>${esc(w.name)}</b><br><span class="sm mut">${M(sal(c))}${split?` · ${M(homeAmt(c))} goes home next`:''}</span></span><label class="btn s ${p?'prfok':''}">${p?`✓ <span class="prfn">${esc(p)}</span>`:'Upload'}<input type="file" class="vh" data-file="${c.id}" aria-label="${p?'Replace':'Upload'} proof for ${esc(w.name)}"></label></li>`}).join('')}</ul>
     <p class="sm mut" style="margin-top:10px">${k} of ${n} proofs added. You can add the others later, until the worker confirms.</p>
     <div class="mft"><button class="btn" data-act="paChoose">Back</button><button class="btn p" data-act="paMarkSave">Mark ${n} as paid · ${M(tSal)}</button></div>`}

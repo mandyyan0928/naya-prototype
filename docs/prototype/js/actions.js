@@ -391,6 +391,13 @@ Object.assign(A,{
   salFix:d=>{const c=S.cycles.find(x=>x.id===d.id),r=c.cashRec;if(!canFix(c))return false;openM(paySalModal,{id:c.id,fix:1,step:'mark',f:{amt:r.amt,on:r.on,method:r.method},files:{rcpt:r.file},pm:'bank'});return false},
   salView:d=>{openM(salViewModal,{id:d.id});return false},
   salSlip:d=>{const c=S.cycles.find(x=>x.id===d.id);openM(slipFormModal,{wide:1,slip:slipStart(c)});return false},
+  /* Salary page, view only (agency, Naya Admin, FPA) */
+  vsMon:(d,el)=>{(S.sub=S.sub||{}).vsMon=el.value},
+  vsGo:d=>{(S.sub=S.sub||{}).vsMon=d.k},
+  vsEmp:d=>{openM(vsEmpModal,{id:d.id,ym:d.k});return false},
+  vsSee:d=>{openM(vsModal,{id:d.id,back:d.b||''});return false},
+  vsBack:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid);if(MS.back==='w')openM(workerModal,{id:w.id});else openM(vsEmpModal,{id:w.employerId,ym:c.ym});return false},
+  vsProof:()=>{MS.proof=!MS.proof},
   prlMon:(d,el)=>{(S.sub=S.sub||{}).prlMon=el.value;delete S.sub.prlF;S.sub.prlSel=[]},
   /* Pay all (companies) */
   prlTick:d=>{const s=prlSel(),i=s.indexOf(d.id);i<0?s.push(d.id):s.splice(i,1)},
@@ -492,7 +499,8 @@ function wsSave(c,k,got){const w=W_(c.wid),n=w.name,m=monName(c.ym),emp='employe
   if(k==='notyet'){c.ans={k,on:S.date,askOn:addDays(S.date,2)};notify(emp,`${n} hasn’t received the ${m} salary yet. Naya asks again on ${fmt(c.ans.askOn)}.`);return}
   c.ans={k,on:S.date,prev:c.status,late:c.lateDays||null};c.cashConfirmed=r2(got);
   if(['claim','shortfall'].includes(c.status))lateCheck(c);else if(verified(c)>=c.salary)c.status='paid';
-  notify(emp,got>=c.cashDue?`${n} confirmed the ${m} salary: ${mw(w,got)}.`:got>0?`${n} reports getting ${mw(w,got)} of ${mw(w,c.cashDue)} for ${m}.`:`${n} reports getting nothing for ${m}.`)}
+  notify(emp,got>=c.cashDue?`${n} confirmed the ${m} salary: ${mw(w,got)}.`:got>0?`${n} reports getting ${mw(w,got)} of ${mw(w,c.cashDue)} for ${m}.`:`${n} reports getting nothing for ${m}.`);
+  if(got<c.cashDue)notify('pra:'+w.praId,`${n} reports getting ${got>0?`${mw(w,got)} of ${mw(w,c.cashDue)}`:'nothing'} for the ${m} salary. Open Salary to see it.`)}
 const wsCyc=d=>S.cycles.find(x=>x.id===d.id);
 Object.assign(A,{
   wsYes:d=>{const c=wsCyc(d);wsSave(c,'yes',c.cashRec.amt);S.appS.wrong=null;toast(t('saved'))},

@@ -3,7 +3,7 @@ function praView(){
   const p=S.pras.find(x=>x.id===S.praId);
   if(!p)return praAuth();
   if(p.status!=='approved')return praPending(p);
-  const v={dashboard:praDash,workers:praWorkers,insurance:praIns,settlement:praSettle,settings:praSettings}[tab()]();
+  const v={dashboard:praDash,workers:praWorkers,salary:vsView,insurance:praIns,settlement:praSettle,settings:praSettings}[tab()]();
   return portal('pra',p.name,'Philippine recruitment agency',v,`<p class="mut">${esc(p.email)}</p><button class="link" data-act="praLogout" ${cf('Log out?','You will return to the agency sign-in screen.','Log out')}>Log out</button>`);
 }
 function praAuth(){
@@ -243,7 +243,7 @@ function workerModal(){
   <div class="grid k2"><div><h3 style="margin-bottom:8px">Worker</h3><dl class="dl"><dt>PhilSys</dt><dd>${esc(w.psn)}</dd><dt>Passport</dt><dd>${esc(w.passport)}</dd><dt>Base salary</dt><dd>${mw(w,w.salary)} / month</dd><dt>Payday</dt><dd>Day ${w.payday} each month</dd><dt>Payout account</dt><dd>${esc(w.app?payoutOf(w):'Added by the worker in the Naya app')}</dd><dt>Contract</dt><dd>${fmt(w.start)} – ${fmt(w.end)}</dd></dl></div>
   <div><h3 style="margin-bottom:8px">Employer</h3><dl class="dl"><dt>Legal name</dt><dd>${esc(e.name)}</dd><dt>Address</dt><dd>${esc(e.address)}</dd><dt>Representative</dt><dd>${esc(e.rep)}</dd><dt>Contact</dt><dd>${esc(e.contact)}</dd></dl></div></div>
   ${w.policy&&false?`<div class="sec"><h3 style="margin-bottom:8px">Naya Shield</h3><dl class="dl"><dt>Policy</dt><dd>${esc(w.policy)}</dd><dt>Insurer</dt><dd>${esc(I_(w.insurerId).name)}</dd><dt>Plan</dt><dd>${plan(w.plan)}</dd><dt>Valid</dt><dd>${fmt(w.pStart)} – ${fmt(w.pEnd)}</dd></dl></div>`:''}
-  <div class="sec"><h3 style="margin-bottom:8px">Salary tracking</h3>${cs.length?tbl(['Payday','Base','Confirmed','Status'],cs.map(c=>`<tr><td class="nw">${fmt(c.due)}</td><td class="r">${mw(w,c.salary)}</td><td class="r">${mw(w,verified(c))}</td><td>${cyclePill(c)}</td></tr>`)):'<p class="mut sm">No paydays yet.</p>'}</div>
+  <div class="sec"><h3 style="margin-bottom:8px">Salary tracking</h3>${cs.length&&salOn(w)?tbl(['Month','Salary','Status',''],cs.map(c=>`<tr><td class="nw">${monName(c.ym)}</td><td class="r nw">${mw(w,c.salary)}</td><td>${vsPill(c)}</td><td class="r nw" style="width:1%">${seeBtn(c,'w',monName(c.ym))}</td></tr>`)):cs.length?tbl(['Payday','Base','Confirmed','Status'],cs.map(c=>`<tr><td class="nw">${fmt(c.due)}</td><td class="r">${mw(w,c.salary)}</td><td class="r">${mw(w,verified(c))}</td><td>${cyclePill(c)}</td></tr>`)):'<p class="mut sm">No paydays yet.</p>'}</div>
   <div class="sec"><h3 style="margin-bottom:8px">Compliance information</h3>${complianceDl(w)}</div>
   ${false&&cl.length?`<div class="sec"><h3 style="margin-bottom:8px">Shield cases</h3>${cl.map(c=>`<p>${esc(c.id)} · ${monShort(c.ym)} · ${mw(w,c.payout)} · ${claimPill(c)}</p>`).join('')}</div>`:''}`;
 }

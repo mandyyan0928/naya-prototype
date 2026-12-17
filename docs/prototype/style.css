@@ -353,3 +353,10 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .wsq{font-size:21px;font-weight:800;line-height:1.25;margin:2px 0 6px}.wsp{display:flex;gap:12px;padding:12px 0}.wsp+.wsp,.wsb+.wsp,.wsproof+.wsp{border-top:1px solid var(--line)}.wsp>div{flex:1}.wsp>div>.sm{display:block}
 .wsb{min-height:44px;padding:8px;margin:0 0 12px;font-size:14px}.wsproof{display:grid;gap:4px;place-items:center;text-align:center;padding:24px 12px;margin-bottom:12px;border:1.5px dashed var(--line);border-radius:14px;overflow-wrap:anywhere}
 .wsr{width:100%;background:none;border:0;border-bottom:1px solid var(--line);text-align:left;color:inherit;min-height:56px}.wsr .m b+span{display:block}.wsr .v span{white-space:normal;max-width:130px;margin-left:auto}.wsl{min-height:44px}
+
+/* Salary page, view only (agency, Naya Admin, FPA) */
+.vst{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}.vst .kpi .v{margin:0 0 4px}.vsh{margin:28px 0 10px}
+.kpi .v.mut{color:var(--mut)}
+.vsemp td.vsn{text-align:center;font-weight:700}.vsemp th:not(:first-child){text-align:center}
+.vsct{display:grid;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line);font-size:14px}.vsct>div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:760px){.vsemp .stack td.vsn{text-align:left}.vsemp .stack td.vsn.mut{display:none}}
