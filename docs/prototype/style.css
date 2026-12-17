@@ -332,3 +332,11 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .gacct{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);padding:14px 4px;font-size:15px}
 .gacct .gav{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#1a73e8;color:#fff;font-weight:700}
 .alinks{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px}
+
+/* salary timeline (employer) */
+.stl{list-style:none;margin:0;padding:0}.stl li{position:relative;display:flex;gap:14px;padding-bottom:18px}.stl li:last-child{padding-bottom:0}
+.stl li:not(:last-child)::before{content:"";position:absolute;left:11px;top:28px;bottom:4px;width:2px;background:var(--line)}.stl li.ok:not(:last-child)::before{background:var(--green)}
+.stl-n{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--mut)}
+.stl .ok .stl-n{background:var(--green);border-color:var(--green);color:var(--bg)}.stl .now .stl-n{background:var(--blue);border-color:var(--blue);color:var(--bg)}.stl .bad .stl-n{background:var(--red);border-color:var(--red);color:var(--bg)}
+.stl li:not(.ok):not(.now):not(.bad) b{color:var(--mut)}.stl .bad b{color:var(--red)}
+.slrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}

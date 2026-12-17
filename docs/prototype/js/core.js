@@ -167,6 +167,8 @@ const PMETH={UAE:[['bank','Local bank transfer','Emirates NBD, First Abu Dhabi B
  'Saudi Arabia':[['sadad','SADAD','Pay through your bank’s SADAD service'],['bank','Local bank transfer','Al Rajhi, SNB, Riyad Bank'],['card','mada or credit card','mada, Visa, Mastercard']]};
 const methodsOf=e=>PMETH[e.country]||[['bank','Bank transfer','International wire'],['card','Debit or credit card','Visa, Mastercard']];
 const plan=p=>p==50?'Shield Plus · 50%':'Shield Basic · 20%';
+/* Last day for the worker to confirm: 7 days after the worker was told (payment recorded or corrected, or money sent home) */
+const confirmBy=c=>addDays([(c.cashRec.at||c.cashRec.on).slice(0,10),c.homeAt].filter(Boolean).sort().pop(),7);
 function notify(to,text){S.notes.unshift({id:S.seq.note++ +100,to,text,d:S.date,at:nowTs(),read:false})}
 function toast(m){document.querySelectorAll('.toast').forEach(x=>x.remove());const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2800)}
 const verified=c=>(c.remitSent||0)+(c.cashConfirmed||0);
@@ -213,8 +215,7 @@ function engine(){
     if(v>=c.salary){c.status='paid';continue}
     /* Employer paid in full (any way), worker hasn't replied: wait; after 7 days with no reply it is Done. No Shield case from silence. */
     if(c.cashRec&&c.cashConfirmed==null&&c.cashRec.amt>=c.cashDue&&(c.remitSent||0)>=(c.remitDue||0)){
-      const on=[c.cashRec.on,c.homeAt].filter(Boolean).sort().pop();
-      if(addDays(on,7)<=S.date){c.status='paid';c.autoDone=S.date}
+      if(confirmBy(c)<=S.date){c.status='paid';c.autoDone=S.date}
       continue}
     if(addDays(c.due,7)<=S.date){
       if(w.shield==='active'&&c.due>=w.pStart&&c.due<=w.pEnd){

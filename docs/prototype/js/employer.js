@@ -120,15 +120,30 @@ function empPayroll(){
     <td class="r nw" style="width:1%">${v[0]==='topay'?`<button class="btn s p" data-act="paySal" data-id="${c.id}">Pay</button>`:'<span class="mut" aria-hidden="true">›</span>'}</td></tr>`};
   return H+bar+tabs+bulk+`<div style="height:12px"></div>`+tbl((batch?['']:[]).concat(['Worker','Salary','Pay by','Status','']),shown.map(row),f==='all'?`No salary for ${monName(mon)} yet.`:'Nothing here for this month.');
 }
-/* Salary details (tap a row) */
-function salViewModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),h=homeAmt(c),v=salState(c),r=c.cashRec;
-  return `<div class="mhd"><div><h2>${esc(w.name)}</h2><p class="sm mut">${monName(c.ym)} salary · pay by ${fmt(c.due)}</p></div><button class="x" data-act="close">×</button></div>
-  <p style="margin:0 0 14px">${pill(v[1],v[2])}</p>
-  <dl class="dl">${c.adj?`<dt>Base salary</dt><dd>${mw(w,baseOf(c))}</dd>${c.adj.lines.map(l=>`<dt>${l.kind==='earn'?'+':'−'} ${esc(l.item)}</dt><dd>${mw(w,l.amount)}</dd>`).join('')}`:''}<dt>Salary${c.adj?' this month':''}</dt><dd><b>${mw(w,c.salary)}</b></dd>
-  ${isSplit(w)?`<dt>Salary to ${fName(w)}</dt><dd>${mw(w,c.cashDue)} · ${c.paidVia==='naya'?'Paid online':r?`${esc(r.method)} · ${fmt(r.on)}`:'Not paid yet'}</dd><dt>Send home</dt><dd>${mw(w,h)} · ${homeDone(c)?homeTxt(c)+(c.homeVia?` · fee ${mw(w,c.homeVia.fee)} paid by ${fName(w)}`:''):'Not sent yet'}</dd>`:`<dt>How you paid</dt><dd>${c.paidVia==='naya'?'Paid online':r?`${esc(r.method)} · ${fmt(r.on)}`:'Not paid yet'}</dd>`}
-  ${r&&c.paidVia==='mark'?`<dt>Amount paid</dt><dd>${mw(w,r.amt)}</dd><dt>Proof</dt><dd>${esc(r.file)}</dd>`:''}
-  ${c.cashRec?`<dt>${fName(w)} confirmed</dt><dd>${c.cashConfirmed!=null?mw(w,c.cashConfirmed):c.autoDone?'No reply in 7 days · marked Done':'Not yet · Done by itself after 7 days with no reply'}</dd>`:''}</dl>
-  <div class="mft"><button class="btn" data-act="close">Close</button><button class="btn ${v[0]==='topay'?'':'p'}" data-act="salSlip" data-id="${c.id}">${slipOf(c)?(nothingPaid(c)?'Edit payslip':'View payslip'):'Create payslip'}</button>${v[0]==='topay'?`<button class="btn p" data-act="paySal" data-id="${c.id}">Pay</button>`:''}</div>`;
+/* Salary details (tap a row): what happened, what is next. */
+const canFix=c=>c.paidVia==='mark'&&!!c.cashRec&&c.cashConfirmed==null&&!c.autoDone;
+function tlStep(k,n,t,d,extra){return `<li class="${k}"><span class="stl-n" aria-hidden="true">${k==='ok'?'✓':k==='bad'?'!':n}</span><div><b>${t}</b>${d?`<p class="sm mut">${d}</p>`:''}${extra||''}</div></li>`}
+function salViewModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),h=homeAmt(c),v=salState(c),r=c.cashRec,x=c.homeVia,fn=fName(w),got=c.cashConfirmed;
+  const bad=v[0]==='less'||v[0]==='none',paid=salDone(c)||got!=null,sent=homeDone(c),amt=isSplit(w)?c.cashDue:c.salary,all=paid&&sent,done=v[0]==='paid';
+  const short=r&&r2(r.amt)<r2(c.cashDue),late=daysBetween(c.due,S.date),by=`Pay by ${fmt(c.due)}${late>0?` · <span class="st-r">${late} day${late===1?'':'s'} late</span>`:''}`;
+  const auto=v[0]==='wait'&&c.status==='open'&&!short?fmt(confirmBy(c)):'';
+  const note=bad?['r',v[1]+'.',`${r?`You recorded ${mw(w,r.amt)}. `:''}${fn} got ${mw(w,got)}.`]:done?['g','This salary is done.',c.autoDone?`${fn} didn’t reply in 7 days.`:'']:
+    v[0]==='wait'?['','You’re done. Now '+fn+' checks it.',short?`You paid ${mw(w,r2(c.cashDue-r.amt))} less than the salary.`:auto?`No reply by ${auto}? It becomes Done by itself.`:'']:
+    paid?['',`Next: send ${mw(w,h)} home.`,by]:['',`Next: pay ${fn} ${mw(w,amt)}.`,by];
+  const st=[];
+  st.push([paid?'ok':'now',paid?`You paid ${fn}${r?' '+mw(w,r.amt):''}`:`Pay ${fn} ${mw(w,amt)}`,paid?(r?`${fmt(r.on)} · ${esc(r.method)}${r.file?` · Proof: ${esc(r.file)}`:''}${r.fixed?` · Corrected ${fmt(r.fixed)}`:''}`:''):'',
+    canFix(c)?`<button class="link sm" style="min-height:36px;padding:0" data-act="salFix" data-id="${c.id}">Fix a mistake</button>`:'']);
+  if(h)st.push([sent?'ok':paid?'now':'',sent?`You sent ${mw(w,h)} home`:`Send ${mw(w,h)} home`,sent?(x?`${fmt(c.homeAt)} · ${esc(R_(x.prov).name)} · family gets ${peso(x.php)} · ${x.fee?`fee ${mw(w,x.fee)} paid by ${fn}`:'no fee'}`:''):`${fn} pays the fee`]);
+  if(bad)st.push(['bad',v[1],`${fn} got ${mw(w,got)}`]);
+  else if(!(done&&got==null&&!c.autoDone))st.push([done?'ok':all?'now':'',got!=null?`${fn} confirmed ${mw(w,got)}`:c.autoDone?`No reply from ${fn}`:all?`Waiting for ${fn} to confirm`:`${fn} confirms`,got!=null?'':c.autoDone?'7 days passed':`${fn} checks the amount in the Naya app`]);
+  st.push([done?'ok':'','Done',c.autoDone?fmt(c.autoDone):auto?`By ${auto}`:'']);
+  const sl=slipOf(c);
+  return `<div class="mhd"><div><h2>${esc(w.name)}</h2><p class="sm mut">${monName(c.ym)} salary · ${mw(w,c.salary)}</p></div><button class="x" data-act="close" aria-label="Close">×</button></div>
+  ${c.adj?`<p class="sm mut" style="margin:0 0 12px">Base ${mw(w,baseOf(c))}${c.adj.lines.map(l=>` ${l.kind==='earn'?'+':'−'} ${esc(l.item)} ${mw(w,l.amount)}`).join('')}</p>`:''}
+  <div class="note ${note[0]}" style="margin-bottom:18px"><b>${note[1]}</b>${note[2]?`<br><span class="sm">${note[2]}</span>`:''}</div>
+  <ol class="stl">${st.map((s,i)=>tlStep(s[0],i+1,s[1],s[2],s[3])).join('')}</ol>
+  <div class="slrow"><div><b>Payslip</b><p class="sm mut">${sl?`Sent ${fmt(sl.sent)}`:'Not sent yet'}</p></div><button class="btn ${v[0]==='topay'||sl?'':'p'}" data-act="salSlip" data-id="${c.id}">${sl?(nothingPaid(c)?'Edit payslip':'View payslip'):'Create payslip'}</button></div>
+  <div class="mft"><button class="btn" data-act="close">Close</button>${v[0]==='topay'?`<button class="btn p" data-act="paySal" data-id="${c.id}"${paid?' data-step="home"':''}>${paid?'Send home':'Pay'}</button>`:''}</div>`;
 }
 /* Two or three simple choices shown as buttons (same look as tabs) */
 const choice=(act,opts,v)=>`<div class="segc" role="radiogroup" style="margin-bottom:14px">${opts.map(([k,l])=>`<button role="radio" aria-checked="${v===k}" class="${v===k?'on':''}" data-act="${act}" data-k="${k}">${l}</button>`).join('')}</div>`;
@@ -198,12 +213,12 @@ function paySalModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w
   /* mark as paid */
   const f=MS.f, m=f.method;
   const proofLbl=m==='Cash'?`Receipt signed by you and ${fn}`:m==='Musaned'?'Musaned receipt':'Bank transfer screenshot';
-  return top+(split?`<p class="sm b" style="margin:0 0 8px">Part 1 · Salary to ${fn}</p>`:'')+`<div class="fg"><label class="f">Amount paid (${C})<input id="cra" type="number" min="0" step="0.01" value="${esc(f.amt)}">${err.amt?`<span class="ferr">${err.amt}</span>`:''}</label>
+  return (MS.fix?`<div class="mhd"><div><h2>Fix payment to ${esc(w.name)}</h2><p class="sm mut">${monName(c.ym)} salary · you can fix it until ${fn} confirms</p></div><button class="x" data-act="close" aria-label="Close">×</button></div>`:top)+(split&&!MS.fix?`<p class="sm b" style="margin:0 0 8px">Part 1 · Salary to ${fn}</p>`:'')+`<div class="fg"><label class="f">Amount paid (${C})<input id="cra" type="number" min="0" step="0.01" value="${esc(f.amt)}">${err.amt?`<span class="ferr">${err.amt}</span>`:''}</label>
   <label class="f">Paid on<input id="crd" type="date" value="${esc(f.on)}" max="${S.date}">${err.on?`<span class="ferr">${err.on}</span>`:''}</label></div>
   <p class="sm b" style="margin:4px 0 8px">How you paid</p>${saudi?`<p class="sm" style="margin:0 0 12px">Through Musaned</p>`:choice('psMethod',[['Bank transfer','Bank transfer'],['Cash','Cash']],m)}
   ${drop('rcpt',proofLbl,(MS.files||{}).rcpt)}${err.file?`<span class="ferr">${err.file}</span>`:''}
-  <p class="sm mut" style="margin-top:10px">${fn} sees this amount and the proof in the Naya app and confirms what she got.</p>
-  <div class="mft"><button class="btn" data-act="psChoose">Back</button><button class="btn p" data-act="psMarkSave">Mark as paid</button></div>`;
+  <p class="sm mut" style="margin-top:10px">${MS.fix?`${fn} is told about the change and gets 7 days again to check it.`:`${fn} sees this amount and the proof in the Naya app and confirms the amount received.`}</p>
+  <div class="mft"><button class="btn" ${MS.fix?`data-act="salView" data-id="${c.id}"`:'data-act="psChoose"'}>Back</button><button class="btn p" data-act="psMarkSave">${MS.fix?'Save':'Mark as paid'}</button></div>`;
 }
 /* Pay all popup: choose → (mark | naya) → [split: home → hpay] → done */
 function payAllModal(){const cs=MS.ids.map(id=>S.cycles.find(c=>c.id===id)),w0=W_(cs[0].wid),e=E_(w0.employerId),C=curOf(e)[0],M=n=>money(C,n),err=MS.err||{},st=MS.step||'choose';

@@ -386,7 +386,9 @@ Object.assign(A,{
 
 /* Salary (Sprint 3): Pay salary. Split (Hong Kong) has 2 parts: salary to the worker + send home. */
 Object.assign(A,{
-  paySal:d=>{const c=S.cycles.find(x=>x.id===d.id),w=W_(c.wid),sp=isSplit(w);openM(paySalModal,{id:c.id,step:sp?'parts':'choose',f:{amt:sp?c.cashDue:c.salary,on:S.date,method:isSaudi(w)?'Musaned':'Bank transfer'},files:{},pm:'bank'});return false},
+  paySal:d=>{const c=S.cycles.find(x=>x.id===d.id),w=W_(c.wid),sp=isSplit(w);openM(paySalModal,{id:c.id,step:d.step||(sp?'parts':'choose'),f:{amt:sp?c.cashDue:c.salary,on:S.date,method:isSaudi(w)?'Musaned':'Bank transfer'},files:{},pm:'bank'});return false},
+  /* Fix a wrong "Mark as paid" (amount, date, method, proof) until the worker confirms */
+  salFix:d=>{const c=S.cycles.find(x=>x.id===d.id),r=c.cashRec;if(!canFix(c))return false;openM(paySalModal,{id:c.id,fix:1,step:'mark',f:{amt:r.amt,on:r.on,method:r.method},files:{rcpt:r.file},pm:'bank'});return false},
   salView:d=>{openM(salViewModal,{id:d.id});return false},
   salSlip:d=>{const c=S.cycles.find(x=>x.id===d.id);openM(slipFormModal,{wide:1,slip:slipStart(c)});return false},
   prlMon:(d,el)=>{(S.sub=S.sub||{}).prlMon=el.value;S.sub.prlF='all';S.sub.prlSel=[]},
@@ -456,6 +458,11 @@ Object.assign(A,{
     if(!f.on)e.on='Choose the date you paid.';else if(f.on>S.date)e.on='The date can’t be in the future.';
     if(!(MS.files||{}).rcpt)e.file=f.method==='Cash'?'Upload the receipt signed by you and the worker.':f.method==='Musaned'?'Upload the Musaned receipt.':'Upload the bank transfer screenshot.';
     MS.err=e;if(Object.keys(e).length)return;
+    if(MS.fix){const o=c.cashRec;if(!canFix(c)){openM(salViewModal,{id:c.id});toast(`${w.name} already confirmed, so it can’t be changed.`);return false}
+      if(r2(a)!==r2(o.amt)||f.on!==o.on||f.method!==o.method||MS.files.rcpt!==o.file){
+        c.cashRec={...o,amt:r2(a),on:f.on,method:f.method,file:MS.files.rcpt,at:nowTs(),fixed:S.date};
+        notify('worker:'+w.id,`Your employer corrected your ${monName(c.ym)} payment: ${mw(w,a)} on ${fmt(f.on)} (${f.method}). Check it and confirm in the app.`);toast(`Payment corrected. ${w.name} was told.`)}
+      openM(salViewModal,{id:c.id});return false}
     c.paidVia='mark';if(!sp){c.remitDue=0;c.remitSent=0;c.cashDue=c.salary}
     c.cashRec={amt:r2(a),on:f.on,method:f.method,file:MS.files.rcpt,at:nowTs()};
     notify('worker:'+w.id,`Your employer marked ${mw(w,a)} as paid on ${fmt(f.on)} (${f.method}). Check the proof and confirm in the app.`);
