@@ -404,11 +404,10 @@ Object.assign(A,{
   paHome:()=>{MS.step='home';MS.err={}},
   paMarkSave:()=>{const f=MS.f,e={};f.on=val('paDate');
     if(!f.on)e.on='Choose the date you paid.';else if(f.on>S.date)e.on='The date can’t be in the future.';
-    if(!(MS.files||{}).rcpt)e.file=f.method==='Cash'?'Upload the receipts signed by each worker.':f.method==='Musaned'?'Upload the Musaned receipt.':'Upload the bank payroll file or statement.';
     MS.err=e;if(Object.keys(e).length)return;const bid='PB-'+String(Date.now()).slice(-6);
     MS.ids.forEach(id=>{const c=S.cycles.find(x=>x.id===id),w=W_(c.wid),sp=isSplit(w);c.paidVia='mark';if(!sp){c.remitDue=0;c.remitSent=0;c.cashDue=c.salary}
-      c.cashRec={amt:r2(c.cashDue),on:f.on,method:f.method,file:MS.files.rcpt,at:nowTs(),batch:bid};
-      notify('worker:'+w.id,`Your employer marked ${mw(w,c.cashDue)} as paid on ${fmt(f.on)} (${f.method}). Check the proof and confirm in the app.`)});
+      c.cashRec={amt:r2(c.cashDue),on:f.on,method:f.method,file:(MS.files||{})[id]||null,at:nowTs(),batch:bid};
+      notify('worker:'+w.id,`Your employer marked ${mw(w,c.cashDue)} as paid on ${fmt(f.on)} (${f.method}). ${c.cashRec.file?'Check the proof':'Check the amount'} and confirm in the app.`)});
     MS.how='mark';S.sub.prlSel=[];MS.step=isSplit(W_(S.cycles.find(x=>x.id===MS.ids[0]).wid))?'home':'done'},
   paNayaPay:()=>{const ref='PO-'+String(Date.now()).slice(-6);
     MS.ids.forEach(id=>{const c=S.cycles.find(x=>x.id===id),w=W_(c.wid),sp=isSplit(w),amt=sp?c.cashDue:c.salary;c.paidVia='naya';if(!sp){c.remitDue=0;c.cashDue=c.salary}
@@ -457,16 +456,18 @@ Object.assign(A,{
   psMarkSave:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),sp=isSplit(w),max=sp?c.cashDue:c.salary,f=MS.f;f.amt=val('cra');f.on=val('crd');const e={},a=+f.amt;
     if(!(a>0)||a>max)e.amt=`Enter an amount from 0.01 to ${mw(w,max)}.`;
     if(!f.on)e.on='Choose the date you paid.';else if(f.on>S.date)e.on='The date can’t be in the future.';
-    if(!(MS.files||{}).rcpt)e.file=f.method==='Cash'?'Upload the receipt signed by you and the worker.':f.method==='Musaned'?'Upload the Musaned receipt.':'Upload the bank transfer screenshot.';
     MS.err=e;if(Object.keys(e).length)return;
     if(MS.fix){const o=c.cashRec;if(!canFix(c)){openM(salViewModal,{id:c.id});toast(`${w.name} already confirmed, so it can’t be changed.`);return false}
-      if(r2(a)!==r2(o.amt)||f.on!==o.on||f.method!==o.method||MS.files.rcpt!==o.file){
-        c.cashRec={...o,amt:r2(a),on:f.on,method:f.method,file:MS.files.rcpt,at:nowTs(),fixed:S.date};
+      const file=(MS.files||{}).rcpt||null;
+      if(r2(a)===r2(o.amt)&&f.on===o.on&&f.method===o.method&&file!==o.file){o.file=file;/* only the proof: the 7 days don't start again */
+        notify('worker:'+w.id,`Your employer added a proof for your ${monName(c.ym)} salary.`);toast(`Proof added. ${w.name} was told.`)}
+      else if(r2(a)!==r2(o.amt)||f.on!==o.on||f.method!==o.method){
+        c.cashRec={...o,amt:r2(a),on:f.on,method:f.method,file,at:nowTs(),fixed:S.date};
         notify('worker:'+w.id,`Your employer corrected your ${monName(c.ym)} payment: ${mw(w,a)} on ${fmt(f.on)} (${f.method}). Check it and confirm in the app.`);toast(`Payment corrected. ${w.name} was told.`)}
       openM(salViewModal,{id:c.id});return false}
     c.paidVia='mark';if(!sp){c.remitDue=0;c.remitSent=0;c.cashDue=c.salary}
-    c.cashRec={amt:r2(a),on:f.on,method:f.method,file:MS.files.rcpt,at:nowTs()};
-    notify('worker:'+w.id,`Your employer marked ${mw(w,a)} as paid on ${fmt(f.on)} (${f.method}). Check the proof and confirm in the app.`);
+    c.cashRec={amt:r2(a),on:f.on,method:f.method,file:(MS.files||{}).rcpt||null,at:nowTs()};
+    notify('worker:'+w.id,`Your employer marked ${mw(w,a)} as paid on ${fmt(f.on)} (${f.method}). ${c.cashRec.file?'Check the proof':'Check the amount'} and confirm in the app.`);
     if(sp){MS.step='parts';toast(`Marked as paid. Waiting for ${w.name} to confirm.`);return}
     closeM();toast(`Marked as paid. Waiting for ${w.name} to confirm.`);return false}
 });

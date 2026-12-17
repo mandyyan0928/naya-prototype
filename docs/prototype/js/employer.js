@@ -92,7 +92,7 @@ const adjSum=(w,b,t)=>`Base ${mw(w,b)}${t.earn?` + ${mw(w,t.earn)}`:''}${t.ded?`
 const adjNote=c=>{if(!c.adj)return '';const d=r2(c.salary-baseOf(c)),w=W_(c.wid);return d?`${d>0?'+':'−'}${mw(w,Math.abs(d))} this month`:'Changed this month'};
 const salStatus=c=>{const v=salState(c);return pill(v[1],v[2])};
 /* Pay all (companies): tick workers whose salary is not paid at all yet, then pay them together.
-   One proof (e.g. bank payroll file) or one online payment for all. Each worker still confirms their own amount. */
+   Mark as paid: one optional proof per worker (each worker sees only their own). Pay online: one payment for all. Each worker still confirms their own amount. */
 const canBatch=c=>salState(c)[0]==='topay'&&nothingPaid(c);
 const prlSel=()=>(S.sub=S.sub||{}).prlSel||(S.sub.prlSel=[]);
 let PRL_OK=[];
@@ -149,8 +149,8 @@ function salSteps(c){const w=W_(c.wid),h=homeAmt(c),v=salState(c),r=c.cashRec,x=
     v[0]==='wait'?['','You’re done. Now '+fn+' checks it.',short?`You paid ${mw(w,r2(c.cashDue-r.amt))} less than the salary.`:auto?`No reply by ${auto}? It becomes Done by itself.`:'']:
     paid?['',`Next: send ${mw(w,h)} home.`,by]:['',`Next: pay ${fn} ${mw(w,amt)}.`,by];
   const st=[];
-  st.push([paid?'ok':'now',paid?`You paid ${fn}${r?' '+mw(w,r.amt):''}`:`Pay ${fn} ${mw(w,amt)}`,paid?(r?`${fmt(r.on)} · ${esc(r.method)}${r.file?` · Proof: ${esc(r.file)}`:''}${r.fixed?` · Corrected ${fmt(r.fixed)}`:''}`:''):'',
-    canFix(c)?`<button class="link sm" style="min-height:36px;padding:0" data-act="salFix" data-id="${c.id}">Fix a mistake</button>`:'']);
+  st.push([paid?'ok':'now',paid?`You paid ${fn}${r?' '+mw(w,r.amt):''}`:`Pay ${fn} ${mw(w,amt)}`,paid?(r?`${fmt(r.on)} · ${esc(r.method)}${r.file?` · Proof: ${esc(r.file)}`:c.paidVia==='mark'?' · No proof added':''}${r.fixed?` · Corrected ${fmt(r.fixed)}`:''}`:''):'',
+    canFix(c)?`<button class="link sm" style="min-height:36px;padding:0" data-act="salFix" data-id="${c.id}">${r.file?'Fix a mistake':'Add proof or fix a mistake'}</button>`:'']);
   if(h)st.push([sent?'ok':paid?'now':'',sent?`You sent ${mw(w,h)} home`:`Send ${mw(w,h)} home`,sent?(x?`${fmt(c.homeAt)} · ${esc(R_(x.prov).name)} · family gets ${peso(x.php)} · ${x.fee?`fee ${mw(w,x.fee)} paid by ${fn}`:'no fee'}`:''):`${fn} pays the fee`]);
   if(bad)st.push(['bad',v[1],`${fn} got ${mw(w,got)}`]);
   else if(!(done&&got==null&&!c.autoDone))st.push([done?'ok':all?'now':'',got!=null?`${fn} confirmed ${mw(w,got)}`:c.autoDone?`No reply from ${fn}`:all?`Waiting for ${fn} to confirm`:`${fn} confirms`,got!=null?'':c.autoDone?'7 days passed':`${fn} checks the amount in the Naya app`]);
@@ -223,7 +223,7 @@ function paySalModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w
     <dl class="dl"><dt>Sent with</dt><dd>${provTag(p,22)}</dd><dt>Reference</dt><dd>${esc(x.ref)}</dd><dt>You paid</dt><dd>${mw(w,h)}</dd><dt>Fee (paid by ${fn})</dt><dd>${mw(w,x.fee)}</dd></dl><p class="sm mut">Next: ${fn} checks it in the Naya app. No reply in 7 days counts as Done.</p>
     <div class="mft"><button class="btn p" data-act="psBack">Back to ${fn}'s salary</button></div>`}
   if(st==='choose')return top+(split?'':bar)+(split?`<p class="sm b" style="margin:0 0 8px">Part 1 · Salary to ${fn} · ${mw(w,amt)}</p>`:'')+`<p class="sm" style="margin:0 0 12px">How do you want to pay?</p>`+
-    card('psMark','Mark as paid',saudi?'You already paid through Musaned. Upload the Musaned receipt.':`You already paid ${fn} by bank transfer or cash. Upload the proof.`)+
+    card('psMark','Mark as paid',saudi?'You already paid through Musaned. You can add the Musaned receipt.':`You already paid ${fn} by bank transfer or cash. You can add the proof.`)+
     (saudi?`<div class="note" style="margin-bottom:10px">In Saudi Arabia, salary must be paid through Musaned, so you can't pay online here.</div>`:card('psNaya','Pay online',`Pay ${mw(w,amt)} by ${e.country==='Hong Kong'?'FPS':'PayNow'} or card. It goes to ${fn}'s bank. No upload.`))+
     card('','Connect payroll','Your payroll system tells Naya by itself. Nothing to upload.',1)+`<div class="mft">${split?back:'<button class="btn" data-act="close">Cancel</button>'}</div>`;
   if(st==='naya')return top+stepBar(['Pay','Done'],0)+`<p class="sm" style="margin:0 0 10px">Pay <b>${mw(w,amt)}</b> to ${fn}'s bank.</p>`+secureBox(e.country==='Hong Kong'?'FPS or card':'PayNow or card',payBox(w,e,amt))+`<div class="mft"><button class="btn" data-act="psChoose">Back</button></div>`;
@@ -236,8 +236,8 @@ function paySalModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w
   return (MS.fix?`<div class="mhd"><div><h2>Fix payment to ${esc(w.name)}</h2><p class="sm mut">${monName(c.ym)} salary · you can fix it until ${fn} confirms</p></div><button class="x" data-act="close" aria-label="Close">×</button></div>`:top)+(split&&!MS.fix?`<p class="sm b" style="margin:0 0 8px">Part 1 · Salary to ${fn}</p>`:'')+`<div class="fg"><label class="f">Amount paid (${C})<input id="cra" type="number" min="0" step="0.01" value="${esc(f.amt)}">${err.amt?`<span class="ferr">${err.amt}</span>`:''}</label>
   <label class="f">Paid on<input id="crd" type="date" value="${esc(f.on)}" max="${S.date}">${err.on?`<span class="ferr">${err.on}</span>`:''}</label></div>
   <p class="sm b" style="margin:4px 0 8px">How you paid</p>${saudi?`<p class="sm" style="margin:0 0 12px">Through Musaned</p>`:choice('psMethod',[['Bank transfer','Bank transfer'],['Cash','Cash']],m)}
-  ${drop('rcpt',proofLbl,(MS.files||{}).rcpt)}${err.file?`<span class="ferr">${err.file}</span>`:''}
-  <p class="sm mut" style="margin-top:10px">${MS.fix?`${fn} is told about the change and gets 7 days again to check it.`:`${fn} sees this amount and the proof in the Naya app and confirms the amount received.`}</p>
+  ${drop('rcpt',proofLbl+' (optional)',(MS.files||{}).rcpt)}
+  <p class="sm mut" style="margin-top:10px">${MS.fix?`${fn} is told about the change. If the amount, date or method changes, ${fn} gets 7 days again to check it.`:`${fn} sees this amount, and the proof if you add one, in the Naya app and confirms the amount received.`}</p>
   <div class="mft"><button class="btn" ${MS.fix?`data-act="salView" data-id="${c.id}"`:'data-act="psChoose"'}>Back</button><button class="btn p" data-act="psMarkSave">${MS.fix?'Save':'Mark as paid'}</button></div>`;
 }
 /* Pay all popup: choose → (mark | naya) → [split: home → hpay] → done */
@@ -249,15 +249,16 @@ function payAllModal(){const cs=MS.ids.map(id=>S.cycles.find(c=>c.id===id)),w0=W
   const list=`<div class="calc" style="margin-bottom:12px">${cs.map(c=>`<span>${esc(W_(c.wid).name)}</span><span class="r">${M(sal(c))}${split?` <span class="sm mut">+ ${M(homeAmt(c))} home</span>`:''}</span>`).join('')}<span class="t">${split?'Salary to workers':'Total'}</span><span class="r t">${M(tSal)}</span>${split?`<span class="t">Send home</span><span class="r t">${M(tHome)}</span>`:''}</div>`;
   const qn=e.country==='Hong Kong'?'FPS':'PayNow';
   if(st==='choose')return top+sb(0)+list+`<p class="sm" style="margin:0 0 12px">How do you want to pay the ${split?'salaries (part 1)':'salaries'}?</p>`+
-    card('paMark','Mark as paid',saudi?'You already paid all of them through Musaned. Upload the Musaned receipt for all.':'You already paid all of them by bank transfer or cash. Upload one proof for all, e.g. the bank payroll file.')+
+    card('paMark','Mark as paid',saudi?'You already paid all of them through Musaned. You can add a receipt for each worker.':'You already paid all of them by bank transfer or cash. You can add a proof for each worker.')+
     (saudi?`<div class="note" style="margin-bottom:10px">In Saudi Arabia, salary must be paid through Musaned, so you can't pay online here.</div>`:card('paNaya','Pay online',`Pay ${M(tSal)} once by ${qn} or card. The payment partner pays each worker's bank. No upload.`))+
     card('','Connect payroll','Your payroll system tells Naya by itself. Nothing to upload.',1)+`<div class="mft"><button class="btn" data-act="close">Cancel</button></div>`;
-  if(st==='mark'){const f=MS.f,m=f.method,lbl=m==='Cash'?'Receipts signed by you and each worker (one file)':m==='Musaned'?'Musaned receipt':'Bank payroll file or statement showing each payment';
-    return top+sb(0)+list+`<label class="f">Paid on<input id="paDate" type="date" value="${esc(f.on)}" max="${S.date}">${err.on?`<span class="ferr">${err.on}</span>`:''}</label>
+  if(st==='mark'){const f=MS.f,m=f.method,F=MS.files||{},k=cs.filter(c=>F[c.id]).length;
+    return top+sb(0)+`<label class="f">Paid on<input id="paDate" type="date" value="${esc(f.on)}" max="${S.date}">${err.on?`<span class="ferr">${err.on}</span>`:''}</label>
     <p class="sm b" style="margin:4px 0 8px">How you paid</p>${saudi?`<p class="sm" style="margin:0 0 12px">Through Musaned</p>`:choice('psMethod',[['Bank transfer','Bank transfer'],['Cash','Cash']],m)}
-    ${drop('rcpt',lbl,(MS.files||{}).rcpt)}${err.file?`<span class="ferr">${err.file}</span>`:''}
-    <p class="sm mut" style="margin-top:10px">Each worker sees their own amount and this proof in the Naya app, and confirms what they got.</p>
-    <div class="mft"><button class="btn" data-act="paChoose">Back</button><button class="btn p" data-act="paMarkSave">Mark ${n} as paid</button></div>`}
+    <p class="sm b" style="margin:4px 0 0">Proof for each worker <span class="mut">(optional)</span></p><p class="sm mut" style="margin:0 0 8px">${m==='Cash'?'A receipt signed by you and the worker.':m==='Musaned'?'The Musaned receipt for that worker.':'The bank transfer screenshot for that worker.'} Each worker sees only their own.</p>
+    <ul class="prfl">${cs.map(c=>{const w=W_(c.wid),p=F[c.id];return `<li><span><b>${esc(w.name)}</b><br><span class="sm mut">${M(sal(c))}${split?` · ${M(homeAmt(c))} goes home next`:''}</span></span><label class="btn s ${p?'prfok':''}">${p?`✓ <span class="prfn">${esc(p)}</span>`:'Upload'}<input type="file" class="vh" data-file="${c.id}" aria-label="${p?'Replace':'Upload'} proof for ${esc(w.name)}"></label></li>`}).join('')}</ul>
+    <p class="sm mut" style="margin-top:10px">${k} of ${n} proofs added. You can add the others later, until the worker confirms.</p>
+    <div class="mft"><button class="btn" data-act="paChoose">Back</button><button class="btn p" data-act="paMarkSave">Mark ${n} as paid · ${M(tSal)}</button></div>`}
   if(st==='naya')return top+sb(0)+`<p class="sm" style="margin:0 0 10px">Pay <b>${M(tSal)}</b> once. It goes to ${n} workers' banks.</p>`+secureBox(qn+' or card',payBox(w0,e,tSal))+`<div class="mft"><button class="btn" data-act="paChoose">Back</button></div>`;
   if(st==='home'){const sel=MS.with?R_(MS.with):null,k=p=>{let fee=0;const fam=cs.map(c=>{const x=sendCalc(W_(c.wid),homeAmt(c),p);fee+=x.fl;return x.php});return {fee:r2(fee),fam,rate:sendCalc(w0,tHome,p).rate}};
     return top+sb(1)+`<div class="note" style="margin-bottom:12px">✓ Salaries ${MS.how==='naya'?'paid online':'marked as paid'} · ${M(tSal)}</div><p class="sm b" style="margin:0 0 2px">Choose how to send ${M(tHome)} home for ${n} workers</p><p class="sm mut" style="margin:0 0 12px">Each worker's fee comes out of their own part.</p>
