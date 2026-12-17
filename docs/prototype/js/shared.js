@@ -127,7 +127,7 @@ const CTRY={'+63':'Philippines','+971':'UAE','+65':'Singapore','+966':'Saudi Ara
 
 const payable=c=>['open','claim','shortfall'].includes(c.status)&&remLeft(c)>0;
 
-function nextPayFor(w){let k=ym(S.date);for(let i=0;i<3;i++){const d=payIn(k,w.payday);if(d>=S.date&&d>=w.start)return d;k=nextYm(k)}return null}
+function nextPayFor(w){let k=ym(S.date);for(let i=0;i<3;i++){const d=payIn(k,w.payday);if(d>=S.date&&d>=w.start&&salYm(k,w.payday)>=ym(w.start))return d;k=nextYm(k)}return null}
 
 const BANKS={UAE:['Emirates NBD','First Abu Dhabi Bank','ADCB'],Singapore:['DBS','OCBC','UOB'],'Saudi Arabia':['Al Rajhi Bank','SNB','Riyad Bank'],PH:['BPI','BDO','UnionBank','Metrobank']};
 
@@ -232,7 +232,7 @@ function tlStep(k,n,t,d,extra){return `<li class="${k}"><span class="stl-n" aria
 function salSteps(c,view){const w=W_(c.wid),h=homeAmt(c),v=salState(c),r=c.cashRec,x=c.homeVia,fn=fName(w),got=c.cashConfirmed;
   const bad=v[0]==='less'||v[0]==='none',paid=salDone(c)||got!=null,sent=homeDone(c),amt=isSplit(w)?c.cashDue:c.salary,all=paid&&sent,done=v[0]==='paid';
   const short=r&&r2(r.amt)<r2(c.cashDue),by=payByTxt(c),auto=autoBy(c);
-  const note=bad?['r',v[1]+'.',`${r?`You recorded ${mw(w,r.amt)}. `:''}${fn} got ${mw(w,got)}.`]:done?['g','This salary is done.',c.autoDone?`${fn} didn’t reply in 7 days.`:'']:
+  const note=bad?['r',v[1]+'.',`${r?`You recorded ${mw(w,r.amt)}. `:''}${fn} got ${mw(w,vsGot(c)[0])}.`]:done?['g','This salary is done.',c.autoDone?`${fn} didn’t reply in 7 days.`:'']:
     v[0]==='wait'&&notYet(c)?['a',fn+' hasn’t received it yet.',`Money can take a day or two to arrive. ${S.date<c.ans.askOn?`Naya asks ${fn} again`:`Naya asked ${fn} again`} on ${fmt(c.ans.askOn)}.`]:v[0]==='wait'?['','You’re done. Now '+fn+' checks it.',short?`You paid ${mw(w,r2(c.cashDue-r.amt))} less than the salary.`:auto?`No reply by ${auto}? It becomes Done by itself.`:'']:
     paid?['',`Next: send ${mw(w,h)} home.`,by]:['',`Next: pay ${fn} ${mw(w,amt)}.`,by];
   const st=[];
@@ -251,7 +251,7 @@ function salSteps(c,view){const w=W_(c.wid),h=homeAmt(c),v=salState(c),r=c.cashR
   st.push([paid?'ok':'now',paid?`You paid ${fn}${r?' '+mw(w,r.amt):''}`:`Pay ${fn} ${mw(w,amt)}`,paid?(r?`${fmt(r.on)} · ${esc(r.method)}${r.file?` · Proof: ${esc(r.file)}`:c.paidVia==='mark'?' · No proof added':''}${r.fixed?` · Corrected ${fmt(r.fixed)}`:''}`:''):'',
     canFix(c)?`<button class="link sm" style="min-height:36px;padding:0" data-act="salFix" data-id="${c.id}">${r.file?'Fix a mistake':'Add proof or fix a mistake'}</button>`:'']);
   if(h)st.push([sent?'ok':paid?'now':'',sent?`You sent ${mw(w,h)} home`:`Send ${mw(w,h)} home`,sent?(x?`${fmt(c.homeAt)} · ${esc(R_(x.prov).name)} · family gets ${peso(x.php)} · ${x.fee?`fee ${mw(w,x.fee)} paid by ${fn}`:'no fee'}`:''):`${fn} pays the fee`]);
-  if(bad)st.push(['bad',v[1],`${fn} got ${mw(w,got)}`]);
+  if(bad)st.push(['bad',v[1],`${fn} got ${mw(w,vsGot(c)[0])}`]);
   else if(!(done&&got==null&&!c.autoDone))st.push([done?'ok':all?'now':'',got!=null?`${fn} confirmed ${mw(w,got)}`:c.autoDone?`No reply from ${fn}`:all?`Waiting for ${fn} to confirm`:`${fn} confirms`,got!=null?'':c.autoDone?'7 days passed':`${fn} checks the amount in the Naya app`]);
   st.push([done?'ok':'','Done',c.autoDone?fmt(c.autoDone):auto?`By ${auto}`:'']);
   return {v,note:`<div class="note ${note[0]}"><b>${note[1]}</b>${note[2]?`<br><span class="sm">${note[2]}</span>`:''}</div>`,list:`<ol class="stl">${st.map((s,i)=>tlStep(s[0],i+1,s[1],s[2],s[3])).join('')}</ol>`};
