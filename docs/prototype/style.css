@@ -340,3 +340,12 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 .stl .ok .stl-n{background:var(--green);border-color:var(--green);color:var(--bg)}.stl .now .stl-n{background:var(--blue);border-color:var(--blue);color:var(--bg)}.stl .bad .stl-n{background:var(--red);border-color:var(--red);color:var(--bg)}
 .stl li:not(.ok):not(.now):not(.bad) b{color:var(--mut)}.stl .bad b{color:var(--red)}
 .slrow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.monsel{padding:9px 12px;border:1px solid var(--line);border-radius:10px;font-weight:700;background:var(--card);color:var(--ink);min-height:44px}
+.salsum,.salcard{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:20px 22px}.salsum{display:grid;gap:12px;margin-bottom:20px}
+.salsum-t{display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between;align-items:flex-end}.salbig{font-size:32px;font-weight:800;line-height:1.2}
+.salbar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}.salbar i{display:block;height:100%;background:var(--green)}
+.salstp{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:14px;padding:2px 0}.salstp i{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--mut);display:flex;align-items:center;justify-content:center;font:700 11px/1 Figtree,sans-serif;color:var(--bg)}.salstp.ok{color:var(--mut)}.salstp.ok i{background:var(--green);border-color:var(--green)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.salpay{position:sticky;bottom:12px;z-index:5;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:14px;padding:12px 14px 12px 18px;border-radius:14px;background:var(--sb);box-shadow:0 6px 20px rgba(14,26,51,.14)}
+.salone{display:grid;gap:12px;max-width:560px}.salcard{display:grid;gap:18px}.salgo{min-height:52px;font-size:16px}
+.salold{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:12px 18px;min-height:60px}

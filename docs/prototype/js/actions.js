@@ -391,9 +391,11 @@ Object.assign(A,{
   salFix:d=>{const c=S.cycles.find(x=>x.id===d.id),r=c.cashRec;if(!canFix(c))return false;openM(paySalModal,{id:c.id,fix:1,step:'mark',f:{amt:r.amt,on:r.on,method:r.method},files:{rcpt:r.file},pm:'bank'});return false},
   salView:d=>{openM(salViewModal,{id:d.id});return false},
   salSlip:d=>{const c=S.cycles.find(x=>x.id===d.id);openM(slipFormModal,{wide:1,slip:slipStart(c)});return false},
-  prlMon:(d,el)=>{(S.sub=S.sub||{}).prlMon=el.value;S.sub.prlF='all';S.sub.prlSel=[]},
+  prlMon:(d,el)=>{(S.sub=S.sub||{}).prlMon=el.value;delete S.sub.prlF;S.sub.prlSel=[]},
   /* Pay all (companies) */
   prlTick:d=>{const s=prlSel(),i=s.indexOf(d.id);i<0?s.push(d.id):s.splice(i,1)},
+  prlClear:()=>{S.sub.prlSel=[]},
+  salChange:d=>{A.paySal(d);A.psAdj()},
   prlAll:()=>{const s=prlSel(),all=PRL_OK.every(id=>s.includes(id));S.sub.prlSel=all?[]:PRL_OK.slice()},
   payAll:()=>{const ids=prlSel().filter(id=>PRL_OK.includes(id));if(!ids.length)return false;const w0=W_(S.cycles.find(c=>c.id===ids[0]).wid);
     openM(payAllModal,{all:1,ids,step:'choose',f:{on:S.date,method:isSaudi(w0)?'Musaned':'Bank transfer'},files:{},pm:'bank'});return false},
