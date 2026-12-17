@@ -119,7 +119,7 @@ function appSalary(w){
   <div class="donut" id="donut" style="--p:${pct}"><div><b id="dpct">${pct}%</b><span>${t('toph_s')}</span></div></div>
   <input type="range" min="${on?5:0}" max="100" step="5" value="${pct}" data-act="pct" aria-label="${t('toph')}">
   <div class="chips"><div class="chip"><span class="k"><i style="background:#0b63e5"></i>${t('toph')}</span><b id="sp1">${mw(w,w.salary*pct/100)}</b><small id="sp3">${phw(w,w.salary*pct/100)}</small></div><div class="chip"><span class="k"><i style="background:#2bc17a"></i>${t(on?'ws_keep':'keep')}</span><b id="sp2">${mw(w,w.salary*(100-pct)/100)}</b><small>${t(on?'ws_here':'cashloc')}</small></div></div>
-  ${on?`<p class="note" style="margin-top:12px">${t('ws_from',{p:now,m:monName(splitFrom(w))})}</p>`:''}<button class="abtn" data-act="savePct" ${cf(t('cft'),t('cf_split'),t('save'))}>${t('save')}</button></div>`:''}
+  ${on?`<p class="note" style="margin-top:12px">${t('ws_from',{p:now,m:monName(splitFrom(w))})}</p>`:''}<button class="abtn" data-act="savePct" ${cf(t('cft'),on?t('ws_cf',{m:monName(splitFrom(w))}):t('cf_split'),t('save'))}>${t('save')}</button></div>`:''}
   <div class="sech"><h3>${t('hist')}</h3></div><div class="acard" style="margin-top:0;padding-block:6px">${cs.length?cs.map(cycRow).join(''):`<p class="nempty">—</p>`}</div>${wsOn(w)&&cs.length?`<p class="sm mut" style="margin:8px 2px">${t('ws_tap')}</p>`:''}`;
 }
 function destCard(w){const d=claimDest(w),co=E_(w.employerId).country,opt=(k,on,i,l,sub,acct)=>`<button class="dopt ${on?'on':''}" data-act="claimTo" data-k="${k}" aria-pressed="${on}"><span class="aic ${k==='local'?'amber':''}">${svg(i)}</span><span class="m"><b>${l}</b><span>${sub}</span><span class="acct">${esc(acct)}</span></span><i class="rad"></i></button>`;
