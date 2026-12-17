@@ -103,7 +103,7 @@ function appHome(w){
   ${cl.map(c=>`<div class="acard"><div class="ahd"><span class="aic">${svg('shield')}</span><div style="flex:1"><h3>${t('case_open')}</h3><span class="sm mut">${c.id} · ${monShort(c.ym)}</span></div></div>${caseSteps(c)}${lateBox(w,c)}</div>`).join('')}
   <div class="acard"><div class="payc"><div class="ring" style="--p:${prog}"><div><b>${dn??'—'}</b><span>${t('days')}</span></div></div><div style="flex:1"><p class="lbl2">${t('next')}</p><p style="font-size:20px;font-weight:800;margin-top:2px">${dn===0?t('today'):fmt(np)}</p><p class="sm mut">${t('base')} <b style="color:var(--ink)">${mw(w,w.salary)}</b> · ${phw(w,w.salary)}</p></div></div>
    ${open.map(c=>`<p class="note" style="margin-top:12px">${t('check_on',{d:fmt(addDays(c.due,7))})}</p>`).join('')}</div>
-  <div class="qa">${[['salary','split','q_split',''],['shield','shieldok','q_shield','green'],['pay','pay','q_pay','amber']].map(([k,i,l,c])=>`<button data-act="appTab" data-k="${k}"><span class="aic ${c}">${svg(i)}</span>${t(l)}</button>`).join('')}</div>
+  <div class="qa">${[['salary',wsOn(w)&&salRuleOf(E_(w.employerId).country).flow!=='split'?'salary':'split',wsOn(w)&&salRuleOf(E_(w.employerId).country).flow!=='split'?'t_salary':'q_split',''],['shield','shieldok','q_shield','green'],['pay','pay','q_pay','amber']].map(([k,i,l,c])=>`<button data-act="appTab" data-k="${k}"><span class="aic ${c}">${svg(i)}</span>${t(l)}</button>`).join('')}</div>
   <div class="sech"><h3>${t('recent')}</h3><button class="link sm" data-act="appTab" data-k="salary">${t('see_all')}</button></div>
   <div class="acard" style="margin-top:0;padding-block:6px">${cs.length?cs.slice(0,3).map(cycRow).join(''):`<p class="nempty">${t('nothing')}</p>`}</div>`;
 }
@@ -113,13 +113,13 @@ function caseSteps(c){if(c.status==='withdrawn')return `<p class="note" style="m
   return `<div class="trk"><span class="fill" style="width:${(n-1)/3*75}%"></span>${['c1','c2','c3','c4'].map((k,i)=>`<div class="${i<n?'on':''} ${i===n-1&&n<4?'cur':''}"><i>${i<n?'✓':i+1}</i>${t(k)}</div>`).join('')}</div>
   <div class="row sp" style="margin-top:14px;padding:12px;border-radius:14px;background:var(--sg)"><span class="sm b">${t('comp')}</span><span class="b">${mw(w,c.payout)} <span class="sm mut">· ${phw(w,c.payout)}</span></span></div><p class="sm mut" style="margin-top:8px">${t('pay_to',{a:esc(c.dest||claimDest(w).acct)})}${c.status!=='compensated'?` · <button class="link sm" data-act="appTab" data-k="shield">${t('chg_dest')}</button>`:''}</p>`}
 function appSalary(w){
-  const pct=S.appS.pct??w.app.remitPct, cs=appCycles(w);
+  const on=wsOn(w), split=!on||salRuleOf(E_(w.employerId).country).flow==='split', now=splitPct(w), pct=S.appS.pct??now, cs=appCycles(w);
   return `<h2 style="font-size:22px;margin:2px 2px 2px">${t('t_salary')}</h2><p class="sm mut" style="margin:0 2px">${esc(E_(w.employerId).name)} · ${t('base')} ${mw(w,w.salary)}</p>
-  <div class="acard"><h3>${t('split_t')}</h3><p class="sm mut" style="margin-top:4px">${t('split_s')}</p>
+  ${split?`<div class="acard"><h3>${t('split_t')}</h3><p class="sm mut" style="margin-top:4px">${t('split_s')}</p>
   <div class="donut" id="donut" style="--p:${pct}"><div><b id="dpct">${pct}%</b><span>${t('toph_s')}</span></div></div>
-  <input type="range" min="0" max="100" step="5" value="${pct}" data-act="pct" aria-label="${t('toph')}">
-  <div class="chips"><div class="chip"><span class="k"><i style="background:#0b63e5"></i>${t('toph')}</span><b id="sp1">${mw(w,w.salary*pct/100)}</b><small id="sp3">${phw(w,w.salary*pct/100)}</small></div><div class="chip"><span class="k"><i style="background:#2bc17a"></i>${t('keep')}</span><b id="sp2">${mw(w,w.salary*(100-pct)/100)}</b><small>${t('cashloc')}</small></div></div>
-  <button class="abtn" data-act="savePct" ${cf(t('cft'),t('cf_split'),t('save'))}>${t('save')}</button></div>
+  <input type="range" min="${on?5:0}" max="100" step="5" value="${pct}" data-act="pct" aria-label="${t('toph')}">
+  <div class="chips"><div class="chip"><span class="k"><i style="background:#0b63e5"></i>${t('toph')}</span><b id="sp1">${mw(w,w.salary*pct/100)}</b><small id="sp3">${phw(w,w.salary*pct/100)}</small></div><div class="chip"><span class="k"><i style="background:#2bc17a"></i>${t(on?'ws_keep':'keep')}</span><b id="sp2">${mw(w,w.salary*(100-pct)/100)}</b><small>${t(on?'ws_here':'cashloc')}</small></div></div>
+  ${on?`<p class="note" style="margin-top:12px">${t('ws_from',{p:now,m:monName(splitFrom(w))})}</p>`:''}<button class="abtn" data-act="savePct" ${cf(t('cft'),t('cf_split'),t('save'))}>${t('save')}</button></div>`:''}
   <div class="sech"><h3>${t('hist')}</h3></div><div class="acard" style="margin-top:0;padding-block:6px">${cs.length?cs.map(cycRow).join(''):`<p class="nempty">—</p>`}</div>${wsOn(w)&&cs.length?`<p class="sm mut" style="margin:8px 2px">${t('ws_tap')}</p>`:''}`;
 }
 function destCard(w){const d=claimDest(w),co=E_(w.employerId).country,opt=(k,on,i,l,sub,acct)=>`<button class="dopt ${on?'on':''}" data-act="claimTo" data-k="${k}" aria-pressed="${on}"><span class="aic ${k==='local'?'amber':''}">${svg(i)}</span><span class="m"><b>${l}</b><span>${sub}</span><span class="acct">${esc(acct)}</span></span><i class="rad"></i></button>`;
@@ -178,6 +178,9 @@ function appAcc(w){
    Not yet: asked again after 2 days; the salary doesn't become Done by itself. Yes / wrong can be changed on the same day.
    ========================================================= */
 const wsOn=w=>{const r=salRuleOf(E_(w.employerId).country);return !!r&&r.status==='active'};
+/* Split (Hong Kong): the worker picks the % sent home. A new % starts with the next salary, never one that is already due. */
+const splitPct=w=>wsOn(w)?(w.homePct??10):w.app.remitPct;
+const splitFrom=w=>{let k=ym(S.date);while(S.cycles.some(c=>c.wid===w.id&&c.ym===k))k=nextYm(k);return k};
 const wsHomeOk=c=>(c.remitSent||0)>=(c.remitDue||0);
 const wsReady=c=>!!c.cashRec&&wsHomeOk(c)&&c.cashConfirmed==null&&!c.autoDone;
 const wsCanChange=c=>!!c.ans&&c.ans.k!=='notyet'&&c.ans.on===S.date&&c.ans.prev!=='claim';

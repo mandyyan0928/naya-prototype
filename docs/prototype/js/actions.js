@@ -307,7 +307,7 @@ const A={
       jobs.forEach(w=>{if(normId(w.psn)===normId(psn)){linkW(w,a.email);linked=linked||w}else{w.idMis={email:a.email,psn:u.psn,at:nowTs()};mis=true;notify('admin',`ID doesn’t match: ${w.name}’s placement (${P_(w.praId).name})`)}});
       a.wid=linked?linked.id:null;u.wid=a.wid;a.mis=!linked&&mis;a.stage='result';render()},1600);return false},
   pct:(d,el)=>{const v=+el.value,w=W_(S.appS.wid);S.appS.pct=v;$('#sp1').textContent=mw(w,w.salary*v/100);$('#sp2').textContent=mw(w,w.salary*(100-v)/100);$('#sp3').textContent=phw(w,w.salary*v/100);$('#dpct').textContent=v+'%';$('#donut').style.setProperty('--p',v);return false},
-  savePct:()=>{const w=W_(S.appS.wid);if(S.appS.pct!=null)w.app.remitPct=S.appS.pct;S.appS.pct=null;notify('employer:'+w.employerId,`${w.name} changed salary split: ${w.app.remitPct}% to PH`);toast(t('saved'))},
+  savePct:()=>{const w=W_(S.appS.wid);if(wsOn(w)){const m=monName(splitFrom(w));if(S.appS.pct!=null&&S.appS.pct!==splitPct(w)){w.homePct=Math.max(5,S.appS.pct);notify('employer:'+w.employerId,`${w.name} now sends ${w.homePct}% of the salary home, starting with the ${m} salary.`)}S.appS.pct=null;toast(t('saved'));return}if(S.appS.pct!=null)w.app.remitPct=S.appS.pct;S.appS.pct=null;notify('employer:'+w.employerId,`${w.name} changed salary split: ${w.app.remitPct}% to PH`);toast(t('saved'))},
   cashPart:d=>{S.appS.partial=d.id},
   cashConf:d=>{const c=S.cycles.find(x=>x.id===d.id),w=W_(c.wid);c.cashConfirmed=d.k==='full'?c.cashDue:d.k==='none'?0:Math.max(0,+val('pa')||0);S.appS.partial=null;
     if(verified(c)>=c.salary)c.status='paid';notify('employer:'+w.employerId,`${w.name} confirmed cash received: ${mw(w,c.cashConfirmed)} of ${mw(w,c.cashDue)}`);toast(t('saved'))},
