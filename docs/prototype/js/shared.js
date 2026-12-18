@@ -221,6 +221,11 @@ const homeDone=c=>!isSplit(W_(c.wid))||!(c.remitDue>0)||(c.remitSent||0)>=c.remi
 const sRule=w=>salRuleOf(E_(w.employerId).country)||{flow:'full'};
 const isSplit=w=>sRule(w).flow==='split';
 const isSaudi=w=>E_(w.employerId).country==='Saudi Arabia';
+/* Saudi Arabia: households pay domestic workers through Musaned; companies pay staff through Mudad (wage protection). Chosen by employer type. */
+const sauM=w=>E_(w.employerId).type==='Household'?'Musaned':'Mudad';
+const SAU={Musaned:{how:'Through Musaned',sys:'Musaned',proof:'Musaned receipt',all:'The Musaned receipt for that worker.'},Mudad:{how:'Bank transfer (Mudad)',sys:'Mudad',proof:'Mudad or bank payment record',all:'The Mudad or bank payment record for that worker.'}};
+const mTxt=m=>SAU[m]?SAU[m].how:m;
+const mShort=m=>m==='Mudad'?'Bank transfer through Mudad':m==='Musaned'?'through Musaned':m;
 const homeAmt=c=>isSplit(W_(c.wid))?r2(c.remitDue||0):0;
 const fName=w=>esc(w.name.split(' ')[0]);
 /* One plain status per salary. Red only when something is wrong. */
@@ -252,14 +257,14 @@ function salSteps(c,view){const w=W_(c.wid),h=homeAmt(c),v=salState(c),r=c.cashR
       done?(c.autoDone?['a',`${fn} didn’t reply in 7 days.`,'So Naya doesn’t know if the full salary arrived.']:['g',got!=null?`${fn} got the full salary.`:'This salary is done.','']):
       v[0]==='wait'?(notYet(c)?['a',fn+' hasn’t received it yet.',`Naya ${S.date<c.ans.askOn?'asks':'asked'} ${fn} again on ${fmt(c.ans.askOn)}.`]:['',`Waiting for ${fn} to check it.`,short?`The employer paid ${mw(w,r2(c.cashDue-r.amt))} less than the salary.`:auto?`If ${fn} doesn’t reply by ${auto}, it shows as No reply.`:'']):
       [lateTxt(c)?'r':'',paid?`${mw(w,h)} is not sent home yet.`:sent&&h?`${fn} is not paid yet.`:'Not paid yet.',by];
-    st.push([paid?'ok':'now',paid?`Employer paid ${fn}${r?' '+mw(w,r.amt):''}`:`Employer pays ${fn} ${mw(w,amt)}`,paid&&r?`${fmt(r.on)} · ${esc(r.method)}${mark?(r.file?' · Proof added':' · No proof added'):r.ref?' · Ref '+esc(r.ref):''}${r.fixed?` · Corrected ${fmt(r.fixed)}`:''}`:'',
+    st.push([paid?'ok':'now',paid?`Employer paid ${fn}${r?' '+mw(w,r.amt):''}`:`Employer pays ${fn} ${mw(w,amt)}`,paid&&r?`${fmt(r.on)} · ${esc(mTxt(r.method))}${mark?(r.file?' · Proof added':' · No proof added'):r.ref?' · Ref '+esc(r.ref):''}${r.fixed?` · Corrected ${fmt(r.fixed)}`:''}`:'',
       mark&&r&&r.file?`<button class="btn s" style="margin-top:8px" data-act="vsProof" aria-expanded="${!!open}">${open?'Close proof':'View proof'}</button>${open?`<div class="wsproof" style="margin:10px 0 0"><b>${esc(r.file)}</b><span class="sm mut">Prototype: the employer’s photo opens here.</span></div>`:''}`:'']);
     if(h)st.push([sent?'ok':paid?'now':'',sent?`Employer sent ${mw(w,h)} home`:`Employer sends ${mw(w,h)} home`,sent&&x?`${fmt(c.homeAt)} · ${esc(R_(x.prov).name)} · family gets ${peso(x.php)}`:'']);
     if(bad)st.push(['bad',v[1],`${c.ans?fmt(c.ans.on)+' · ':''}Got ${mw(w,vg)}`]);
     else if(c.autoDone)st.push(['',`No reply from ${fn}`,fmt(c.autoDone)]);
     else if(!(done&&got==null))st.push([done?'ok':all?'now':'',got!=null?`${fn} confirmed ${mw(w,got)}`:`${fn} confirms`,got!=null&&c.ans?fmt(c.ans.on):'']);
     return {v,note:`<div class="note ${vn[0]}"><b>${vn[1]}</b>${vn[2]?`<br><span class="sm">${vn[2]}</span>`:''}</div>`,list:`<ol class="stl">${st.map((s,i)=>tlStep(s[0],i+1,s[1],s[2],s[3])).join('')}</ol>`}}
-  st.push([paid?'ok':'now',paid?`You paid ${fn}${r?' '+mw(w,r.amt):''}`:`Pay ${fn} ${mw(w,amt)}`,paid?(r?`${fmt(r.on)} · ${esc(r.method)}${r.file?` · Proof: ${esc(r.file)}`:c.paidVia==='mark'?' · No proof added':''}${r.fixed?` · Corrected ${fmt(r.fixed)}`:''}`:''):'',
+  st.push([paid?'ok':'now',paid?`You paid ${fn}${r?' '+mw(w,r.amt):''}`:`Pay ${fn} ${mw(w,amt)}`,paid?(r?`${fmt(r.on)} · ${esc(mTxt(r.method))}${r.file?` · Proof: ${esc(r.file)}`:c.paidVia==='mark'?' · No proof added':''}${r.fixed?` · Corrected ${fmt(r.fixed)}`:''}`:''):'',
     canFix(c)?`<button class="link sm" style="min-height:36px;padding:0" data-act="salFix" data-id="${c.id}">${r.file?'Fix a mistake':'Add proof or fix a mistake'}</button>`:'']);
   if(h)st.push([sent?'ok':paid?'now':'',sent?`You sent ${mw(w,h)} home`:`Send ${mw(w,h)} home`,sent?(x?`${fmt(c.homeAt)} · ${esc(R_(x.prov).name)} · family gets ${peso(x.php)} · ${x.fee?`fee ${mw(w,x.fee)} paid by ${fn}`:'no fee'}`:''):`${fn} pays the fee`]);
   if(bad)st.push(['bad',v[1],`${fn} got ${mw(w,vsGot(c)[0])}`]);

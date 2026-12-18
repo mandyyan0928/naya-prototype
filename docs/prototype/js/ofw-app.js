@@ -184,8 +184,8 @@ const splitFrom=w=>{let k=ym(S.date);while(payIn(k,w.payday)<=S.date||S.cycles.s
 const wsHomeOk=c=>(c.remitSent||0)>=(c.remitDue||0);
 const wsReady=c=>!!c.cashRec&&wsHomeOk(c)&&c.cashConfirmed==null&&!c.autoDone;
 const wsCanChange=c=>!!c.ans&&c.ans.k!=='notyet'&&c.ans.on===S.date&&c.ans.prev!=='claim';
-const wsBankPay=c=>!!c.cashRec&&['Bank transfer','Paid online'].includes(c.cashRec.method);
-const wsHow=c=>!c.cashRec?t('ws_you'):c.cashRec.method==='Cash'?t('ws_cash'):c.cashRec.method==='Musaned'?t('ws_mus'):t('ws_bank');
+const wsBankPay=c=>!!c.cashRec&&['Bank transfer','Paid online','Mudad'].includes(c.cashRec.method);
+const wsHow=c=>!c.cashRec?t('ws_you'):c.cashRec.method==='Cash'?t('ws_cash'):c.cashRec.method==='Musaned'?t('ws_mus'):c.cashRec.method==='Mudad'?t('ws_mud'):t('ws_bank');
 function wsPays(w,c,home=true){const r=c.cashRec,x=c.homeVia,pay=(ic,cl,l,amt,sub)=>`<div class="wsp"><span class="aic ${cl}">${svg(ic)}</span><div><div class="row sp" style="flex-wrap:nowrap"><b>${l}</b><b class="nw">${amt}</b></div>${sub.filter(Boolean).map(s=>`<span class="sm mut">${s}</span>`).join('')}</div></div>`;
   const short=r&&r2(r.amt)<r2(c.cashDue);
   return pay('wallet','',wsHow(c),mw(w,r?r.amt:c.cashDue),[r?fmt(r.on)+(r.method==='Paid online'?' · Paid online':''):c.cashConfirmed!=null||c.status==='paid'?t('payday_on',{d:fmt(c.due)}):t('ws_unpaid'),r&&r.ref?t('ws_ref',{r:esc(r.ref)}):'',short?`<span class="st-r b">${t('ws_short',{a:mw(w,r2(c.cashDue-r.amt))})}</span>`:''])+

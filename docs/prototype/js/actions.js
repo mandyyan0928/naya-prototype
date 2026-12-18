@@ -386,7 +386,7 @@ Object.assign(A,{
 
 /* Salary (Sprint 3): Pay salary. Split (Hong Kong) has 2 parts: salary to the worker + send home. */
 Object.assign(A,{
-  paySal:d=>{const c=S.cycles.find(x=>x.id===d.id),w=W_(c.wid),sp=isSplit(w);openM(paySalModal,{id:c.id,step:d.step||(sp?'parts':'choose'),f:{amt:sp?c.cashDue:c.salary,on:S.date,method:isSaudi(w)?'Musaned':'Bank transfer'},files:{},pm:'bank'});return false},
+  paySal:d=>{const c=S.cycles.find(x=>x.id===d.id),w=W_(c.wid),sp=isSplit(w);openM(paySalModal,{id:c.id,step:d.step||(sp?'parts':'choose'),f:{amt:sp?c.cashDue:c.salary,on:S.date,method:isSaudi(w)?sauM(w):'Bank transfer'},files:{},pm:'bank'});return false},
   /* Fix a wrong "Mark as paid" (amount, date, method, proof) until the worker confirms */
   salFix:d=>{const c=S.cycles.find(x=>x.id===d.id),r=c.cashRec;if(!canFix(c))return false;openM(paySalModal,{id:c.id,fix:1,step:'mark',f:{amt:r.amt,on:r.on,method:r.method},files:{rcpt:r.file},pm:'bank'});return false},
   salView:d=>{openM(salViewModal,{id:d.id});return false},
@@ -406,7 +406,7 @@ Object.assign(A,{
   prlClear:()=>{S.sub.prlSel=[]},
   prlAll:()=>{const s=prlSel(),all=PRL_HIT.every(id=>s.includes(id));S.sub.prlSel=all?s.filter(id=>!PRL_HIT.includes(id)):[...new Set([...s,...PRL_HIT])]},
   payAll:()=>{const ids=prlSel().filter(id=>PRL_OK.includes(id));if(!ids.length)return false;const w0=W_(S.cycles.find(c=>c.id===ids[0]).wid);
-    openM(payAllModal,{all:1,ids,step:'choose',f:{on:S.date,method:isSaudi(w0)?'Musaned':'Bank transfer'},files:{},pm:'bank'});return false},
+    openM(payAllModal,{all:1,ids,step:'choose',f:{on:S.date,method:isSaudi(w0)?sauM(w0):'Bank transfer'},files:{},pm:'bank'});return false},
   paChoose:()=>{MS.step='choose';MS.err={}},
   paMark:()=>{MS.step='mark';MS.err={}},
   paNaya:()=>{MS.step='naya';MS.err={};MS.pay={stage:'form',for:'sal'};MS.card={};MS.otp=''},
@@ -416,7 +416,7 @@ Object.assign(A,{
     MS.err=e;if(Object.keys(e).length)return;const bid='PB-'+String(Date.now()).slice(-6);
     MS.ids.forEach(id=>{const c=S.cycles.find(x=>x.id===id),w=W_(c.wid),sp=isSplit(w);c.paidVia='mark';if(!sp){c.remitDue=0;c.remitSent=0;c.cashDue=c.salary}
       c.cashRec={amt:r2(c.cashDue),on:f.on,method:f.method,file:(MS.files||{})[id]||null,at:nowTs(),batch:bid};
-      notify('worker:'+w.id,`Your employer marked ${mw(w,c.cashDue)} as paid on ${fmt(f.on)} (${f.method}). ${c.cashRec.file?'Check the proof':'Check the amount'} and confirm in the app.`)});
+      notify('worker:'+w.id,`Your employer marked ${mw(w,c.cashDue)} as paid on ${fmt(f.on)} (${mShort(f.method)}). ${c.cashRec.file?'Check the proof':'Check the amount'} and confirm in the app.`)});
     MS.how='mark';S.sub.prlSel=[];MS.step=isSplit(W_(S.cycles.find(x=>x.id===MS.ids[0]).wid))?'home':'done'},
   paNayaPay:()=>{const ref='PO-'+String(Date.now()).slice(-6);
     MS.ids.forEach((id,i)=>{const c=S.cycles.find(x=>x.id===id),w=W_(c.wid),sp=isSplit(w),amt=sp?c.cashDue:c.salary;c.paidVia='naya';if(!sp){c.remitDue=0;c.cashDue=c.salary}
@@ -472,11 +472,11 @@ Object.assign(A,{
         notify('worker:'+w.id,`Your employer added a proof for your ${monName(c.ym)} salary.`);toast(`Proof added. ${w.name} was told.`)}
       else if(r2(a)!==r2(o.amt)||f.on!==o.on||f.method!==o.method){
         c.cashRec={...o,amt:r2(a),on:f.on,method:f.method,file,at:nowTs(),fixed:S.date};c.ans=null;
-        notify('worker:'+w.id,`Your employer corrected your ${monName(c.ym)} payment: ${mw(w,a)} on ${fmt(f.on)} (${f.method}). Check it and confirm in the app.`);toast(`Payment corrected. ${w.name} was told.`)}
+        notify('worker:'+w.id,`Your employer corrected your ${monName(c.ym)} payment: ${mw(w,a)} on ${fmt(f.on)} (${mShort(f.method)}). Check it and confirm in the app.`);toast(`Payment corrected. ${w.name} was told.`)}
       openM(salViewModal,{id:c.id});return false}
     c.paidVia='mark';if(!sp){c.remitDue=0;c.remitSent=0;c.cashDue=c.salary}
     c.cashRec={amt:r2(a),on:f.on,method:f.method,file:(MS.files||{}).rcpt||null,at:nowTs()};
-    notify('worker:'+w.id,`Your employer marked ${mw(w,a)} as paid on ${fmt(f.on)} (${f.method}). ${c.cashRec.file?'Check the proof':'Check the amount'} and confirm in the app.`);
+    notify('worker:'+w.id,`Your employer marked ${mw(w,a)} as paid on ${fmt(f.on)} (${mShort(f.method)}). ${c.cashRec.file?'Check the proof':'Check the amount'} and confirm in the app.`);
     if(sp){MS.step='parts';toast(`Marked as paid. Waiting for ${w.name} to confirm.`);return}
     closeM();toast(`Marked as paid. Waiting for ${w.name} to confirm.`);return false}
 });
