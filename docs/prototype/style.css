@@ -3,7 +3,7 @@ IDEA: a passbook — every worker's salary and protection stamped clearly, one s
 PICTURE: the working portals themselves; the worker app sits in a phone frame
 COLOUR and TYPE: Naya navy ink, the logo's blue-to-green gradient as the single accent, white ground; Figtree
 LAYOUT: demo bar on top, sidebar portals, one calm content column; stacks on phones */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1322);--panel:light-dark(#f5f7fa,#111b2e);--card:light-dark(#fff,#152038);--ink:light-dark(#0e1a33,#e8edf6);--mut:light-dark(#5d6879,#9ba7bc);--line:light-dark(#e2e6ed,#26344f);--navy:light-dark(#0e1a33,#e8edf6);--blue:light-dark(#0b63e5,#5b9bff);--green:light-dark(#178a51,#4cd38a);--amber:light-dark(#9a5b00,#f0b14a);--red:light-dark(#c42b2b,#ff8585);--sb:light-dark(#eaf1fe,#14294d);--sg:light-dark(#e4f5eb,#11362a);--sa:light-dark(#fff2da,#3a2b0f);--sr:light-dark(#fdeaea,#3e1818);--grad:linear-gradient(95deg,#0b63e5,#2bc17a)}
+:root{color-scheme:light;--bg:light-dark(#fff,#0b1322);--panel:light-dark(#f5f7fa,#111b2e);--card:light-dark(#fff,#152038);--ink:light-dark(#0e1a33,#e8edf6);--mut:light-dark(#5d6879,#9ba7bc);--line:light-dark(#e2e6ed,#26344f);--navy:light-dark(#0e1a33,#e8edf6);--blue:light-dark(#0b63e5,#5b9bff);--green:light-dark(#178a51,#4cd38a);--amber:light-dark(#9a5b00,#f0b14a);--red:light-dark(#c42b2b,#ff8585);--sb:light-dark(#eaf1fe,#14294d);--sg:light-dark(#e4f5eb,#11362a);--sa:light-dark(#fff2da,#3a2b0f);--sr:light-dark(#fdeaea,#3e1818);--grad:linear-gradient(95deg,#0b63e5,#2bc17a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
@@ -361,3 +361,34 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 @media(max-width:760px){.vsemp .stack td.vsn{text-align:left}.vsemp .stack td.vsn.mut{display:none}}
 .fndr{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}.fndr .fnd{flex:1 1 220px;width:auto;min-width:0;margin:0;min-height:44px}.fndr .monsel{max-width:100%}
 .pgf{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin-top:12px}.pgf .row{gap:6px;flex-wrap:wrap;align-items:center}.pgf .btn.s{min-height:44px;min-width:44px}
+
+/* Revamp: Paid late label (label only, everyone sees it) */
+.pill.late{background:light-dark(#fff1e6,#3d2412);color:light-dark(#b4530a,#ffa766)}
+.wslate{display:block;font-size:12px;font-weight:700;color:light-dark(#b4530a,#ffa766);margin-top:2px}
+/* Revamp 21 Dec: OFW Home (Mandy's drawing "Joy's salary screens") */
+.whero{border-radius:26px;padding:20px;margin-top:4px;background:linear-gradient(140deg,#0b63e5 0%,#1677d6 55%,#1f9a62 100%);color:#fff;box-shadow:0 14px 30px rgba(11,99,229,.28)}
+.whero small{font-size:13px;font-weight:700;opacity:.9}
+.whero .big{font-size:38px;font-weight:800;line-height:1.05;margin:4px 0 0;color:#fff}
+.whero .big span{font-size:16px;font-weight:700;opacity:.9;margin-left:6px}
+.whero .sbar{display:flex;height:10px;border-radius:99px;overflow:hidden;margin:16px 0 8px;background:rgba(255,255,255,.25)}
+.whero .sbar i{background:#fff}.whero .sbar u{background:#9ff0c4}
+.whero .slg{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700}
+.whero .slg span{display:flex;align-items:center;gap:6px}.whero .slg span::before{content:"";width:8px;height:8px;border-radius:50%;background:#fff}.whero .slg span+span::before{background:#9ff0c4}
+.whero .due{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.16)}
+.whero .due b{font-size:16px}.whero .due p{margin:0;font-size:13px;opacity:.95}
+.whero .cnt{min-width:58px;height:58px;border-radius:16px;background:#fff;color:#0b63e5;display:grid;place-items:center;align-content:center;line-height:1}
+.whero .cnt b{font-size:22px;font-weight:800}.whero .cnt span{font-size:10px;font-weight:800;margin-top:2px}
+.whero .lnk{display:flex;align-items:center;gap:8px;margin-top:12px;min-height:44px;padding:0;border:0;background:none;font:inherit;font-size:14px;font-weight:700;color:#fff;cursor:pointer;text-decoration:none}
+.whero .lnk svg{width:18px;height:18px}
+.wtrk{display:grid;grid-template-columns:repeat(3,1fr);margin-top:16px;position:relative}
+.wtrk::before{content:"";position:absolute;left:16.7%;right:16.7%;top:13px;height:3px;background:var(--line)}
+.wtrk div{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--mut);text-align:center;position:relative}
+.wtrk i{width:28px;height:28px;border-radius:50%;background:var(--card);border:3px solid var(--line);box-sizing:border-box}
+.wtrk .ok,.wtrk .on{color:var(--green)}.wtrk .ok i,.wtrk .on i{background:var(--green);border-color:var(--green)}
+.wtrk .on i{box-shadow:0 0 0 5px var(--sg)}
+.wchip{flex:none;display:inline-block;font-size:12px;font-weight:800;padding:4px 10px;border-radius:99px;background:var(--sb);color:var(--blue)}
+.wchip.g{background:var(--sg);color:var(--green)}.wchip.a{background:var(--sa);color:var(--amber)}.wchip.r{background:var(--sr);color:var(--red)}.wchip.n{background:var(--panel);color:var(--mut)}
+.shl{display:flex;align-items:center;gap:10px;margin-top:14px;padding:12px 14px;border-radius:18px;background:var(--card);font-size:13px;color:var(--mut)}
+.shl .aic{width:30px;height:30px;border-radius:10px}
+.wpct{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:14px 16px;border-radius:18px;background:var(--card);box-shadow:0 1px 3px rgba(14,26,51,.07)}
+.wpct b{display:block;font-size:15px}.wpct button{flex:none;border:0;background:var(--sb);color:var(--blue);font:inherit;font-weight:800;font-size:13px;min-height:40px;padding:0 16px;border-radius:99px;cursor:pointer}

@@ -228,14 +228,24 @@ function admPartners(){
 /* ---------- Salary rules (NAYA-159) ---------- */
 function admSalRules(){const rs=salRules();
   return head('Salary rules','How salary is paid in each work country. Every placement follows the rule of its work country.',`<button class="btn p" data-act="srEdit">Add country</button>`)+
-  tbl(['Work country','Flow','Status',''],rs.map((r,i)=>`<tr class="click" data-act="srEdit" data-i="${i}"><td><b>${esc(r.c)}</b></td><td>${flowName(r)}<br><span class="sm mut">${flowDesc(r)}</span></td><td>${r.status==='active'?pill('Active','green'):pill('Pending','amber')}</td><td class="r">›</td></tr>`),'No countries yet. Add a country to set its salary flow.');
+  `<div class="note" style="margin-bottom:14px"><b>Split salary in every country.</b><br><span class="sm">Naya Shield protects the money sent home, so every employer on Naya splits the salary. ${esc(flowDesc({flow:'split'}))}</span></div>`+
+  tbl(['Work country','Flow','Status',''],rs.map((r,i)=>`<tr class="click" data-act="srEdit" data-i="${i}"><td><b>${esc(r.c)}</b></td><td>${flowName(r)}</td><td>${srPill(r)}</td><td class="r">›</td></tr>`),'No countries yet. Add a country to set its salary flow.');
 }
-function srModal(){const f=MS.f,e=MS.err||{},nw=MS.i==null,used=salRules().map(r=>r.c),opts=SR_COUNTRIES.filter(c=>!used.includes(c));
+const srPill=r=>{const n=srNext(r),a=srNow(r)==='active';return pill((a?'Active':'Pending')+(n?` · ${n[1]==='active'?'Active':'Pending'} from ${fmt(n[0]+'-01')}`:''),a&&!n?'green':'amber')};
+/* NAYA-159: popup steps: form · ask (are you sure, only when the new status is Pending) · code (authenticator) */
+function srModal(){const f=MS.f,e=MS.err||{},nw=MS.i==null,used=salRules().map(r=>r.c),opts=SR_COUNTRIES.filter(c=>!used.includes(c)),from=fmt(srFrom()+'-01');
+  if(MS.step==='ask')return `<div class="mhd"><div><h2>Set ${esc(f.c)} to Pending?</h2></div><button class="x" data-act="close">×</button></div>
+  <div class="note"><b>Starts on ${from}.</b><br><span class="sm">From then, no new salaries are made for ${esc(f.c)}. This month stays the same.</span></div>
+  <div class="mft"><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="srYes">Yes, continue</button></div>`;
+  if(MS.step==='code')return `<div class="mhd"><div><h2>Enter your code</h2><p class="sm mut">Open your authenticator app and enter the 6-digit code for Naya.</p></div><button class="x" data-act="close">×</button></div>
+  <label class="f">6-digit code<input id="srcode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" value="${esc(MS.code||'')}">${e.code?`<span class="ferr" role="alert">${e.code}</span>`:''}</label>
+  <p class="sm mut" style="margin:-6px 0 0">Prototype only: the code is ${OTP}.</p>
+  <div class="mft"><button class="btn" data-act="srBack">Back</button><button class="btn p" data-act="srCode">Set to Pending</button></div>`;
   return `<div class="mhd"><div><h2>${nw?'Add country':'Salary rule · '+esc(f.c)}</h2><p class="sm mut">Every placement in this work country follows this rule.</p></div><button class="x" data-act="close">×</button></div>
-  ${nw?`<label class="f">Work country<select id="src"><option value="">Choose a country</option>${opts.map(c=>`<option ${f.c===c?'selected':''}>${c}</option>`).join('')}</select>${e.c?`<span class="ferr">${e.c}</span>`:''}</label>`:''}
-  <label class="f">Salary flow<select id="srf" data-act="srFlow"><option value="full" ${f.flow==='full'?'selected':''}>Full salary</option><option value="split" ${f.flow==='split'?'selected':''}>Split salary</option></select></label>
-  <p class="sm mut" style="margin:-6px 0 14px">${flowDesc(f)}</p>
+  ${nw&&!opts.length?`<p style="margin:0">All countries are already in the list.</p><div class="mft"><button class="btn" data-act="close">Close</button></div>`:`${nw?`<label class="f">Work country<select id="src"><option value="">Choose a country</option>${opts.map(c=>`<option ${f.c===c?'selected':''}>${c}</option>`).join('')}</select>${e.c?`<span class="ferr">${e.c}</span>`:''}</label>`:''}
+  <dl class="dl"><dt>Salary flow</dt><dd>Split salary · same for every country</dd></dl>
+  <p class="sm mut" style="margin:-6px 0 14px">${flowDesc({flow:'split'})}</p>
   <label class="f">Status<select id="srs"><option value="active" ${f.status==='active'?'selected':''}>Active</option><option value="pending" ${f.status==='pending'?'selected':''}>Pending</option></select></label>
-  <p class="sm mut" style="margin:-6px 0 0">Active: used for salary. Pending: not approved yet.</p>
-  <div class="mft"><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="srSave">Save</button></div>`;
+  <p class="sm mut" style="margin:-6px 0 0">Active: used for salary. Pending: not approved yet. A change starts on ${from}.</p>
+  <div class="mft"><button class="btn" data-act="close">Cancel</button><button class="btn p" data-act="srSave">Save</button></div>`}`;
 }

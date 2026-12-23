@@ -83,9 +83,10 @@ const A={
   awFillEm:d=>{const o=awCard();o.email=d.k;o._t=o._t||{};o._t.email=1;if(o._ok)o._ok=false;render();return false},
   submitWorker:()=>{const m=MS.emp;if(!awAllOk()){awCheck();return false}
     let e=awMatch(m);
-    if(!e){const cty={AED:'UAE',SGD:'Singapore',SAR:'Saudi Arabia'}[MS.ws[0].cur]||'—';
+    if(!e){const cty={AED:'UAE',SGD:'Singapore',SAR:'Saudi Arabia',HKD:'Hong Kong',QAR:'Qatar',KWD:'Kuwait',TWD:'Taiwan'}[MS.ws[0].cur]||'—';
       e={id:'E'+(S.employers.length+1),name:m.name.trim(),type:m.type,regId:m.regId.trim(),email:m.email.trim(),address:m.address,rep:m.rep,contact:m.contact,country:cty,pendingSignup:true};S.employers.push(e)}
     else if(!e.regId)e.pendingCo={name:m.name.trim(),type:m.type,regId:m.regId.trim(),address:m.address,rep:m.rep,contact:m.contact};
+    srEnsure(e.country);
     const bid='B-'+Date.now().toString().slice(-6);
     for(const w of MS.ws){const id='W'+(S.seq.w++);
       S.workers.push({at:nowTs(),id,batch:bid,praId:S.praId,signupEmail:w.email.trim(),name:w.name,psn:w.psn,passport:w.passport,position:w.position,employerId:e.id,salary:+w.salary,cur:w.cur,payday:+w.payday,start:w.start,end:w.end,addedOn:S.date,docStatus:'pending',docs:[w.src||'Employment contract.pdf'],shield:'none',insurerId:null,plan:null,premium:null,policy:null,pStart:null,pEnd:null,app:null,reject:null,dob:w.dob,benef:w.benef,ppExp:w.ppExp,verifiedOn:null})}
@@ -262,7 +263,7 @@ const A={
   selPrlAll:()=>{const ids=empWs().map(w=>w.id),due=S.cycles.filter(c=>ids.includes(c.wid)&&payable(c)).map(c=>c.id);MS.prl=(MS.prl||[]).length===due.length?[]:due},
   payBulk:()=>{const ids=(MS.prl||[]).filter(id=>{const c=S.cycles.find(x=>x.id===id);return c&&payable(c)});const amts={};ids.forEach(id=>amts[id]=remLeft(S.cycles.find(c=>c.id===id)));openM(remitModal,{ids,amts,step:'provider',wide:1});return false},
   sendSlip:()=>{const sl=MS.slip,w=W_(sl.wid),c=cycOf(sl.wid,sl.ym);
-    if(nothingPaid(c)){const L=sl.lines.map(l=>({kind:l.kind,item:lblOf(l),amount:r2(+l.amount)}));if(c.base==null)c.base=c.salary;c.adj=L.length?{lines:L}:null;setSalary(c,slipTot(c.base,L).net)}
+    if(nothingPaid(c)){const L=sl.lines.map(l=>({kind:l.kind,item:lblOf(l),amount:r2(+l.amount)}));const was=c.salary;if(c.base==null)c.base=c.salary;c.adj=L.length?{lines:L}:null;setSalary(c,slipTot(c.base,L).net);tellPay(c,was)}
     const upd=slipSave(c);modal=null;MS={};toast(upd?`Updated payslip sent to ${w.name}.`:`Payslip sent to ${w.name}.`)},
   // worker app
   lang:d=>{S.lang=d.k},
@@ -295,7 +296,7 @@ const A={
   phVerify:()=>{const v=S.appS.pv;if(val('pco')!==OTP){v.err=1;return}S.users[S.appS.email].phones[v.i].v=true;S.appS.pv=null;toast(t('ph_ok'))},
   phMain:d=>{S.users[S.appS.email].phones.forEach((p,i)=>p.main=i===+d.k);S.appS.pv=null;toast(t('ph_main_ok'))},
   phRemove:d=>{const ps=S.users[S.appS.email].phones;if(ps[+d.k].main)return;ps.splice(+d.k,1);S.appS.pv=null;toast(t('ph_rm_ok'))},
-  appTab:d=>{const u=S.users[S.appS.email]||{};S.appS.tab=d.k;S.appS.pct=null;S.appS.notif=false;S.appS.pv=null;S.appS.mon=S.appS.wrong=S.appS.proof=null},
+  appTab:d=>{const u=S.users[S.appS.email]||{};S.appS.tab=d.k;S.appS.pct=null;S.appS.pctEdit=false;S.appS.notif=false;S.appS.pv=null;S.appS.mon=S.appS.wrong=S.appS.proof=null},
   unvTap:()=>{S.appS.unv=true},
   noop:()=>false,
   unvClose:()=>{S.appS.unv=false},
@@ -307,7 +308,7 @@ const A={
       jobs.forEach(w=>{if(normId(w.psn)===normId(psn)){linkW(w,a.email);linked=linked||w}else{w.idMis={email:a.email,psn:u.psn,at:nowTs()};mis=true;notify('admin',`ID doesn’t match: ${w.name}’s placement (${P_(w.praId).name})`)}});
       a.wid=linked?linked.id:null;u.wid=a.wid;a.mis=!linked&&mis;a.stage='result';render()},1600);return false},
   pct:(d,el)=>{const v=+el.value,w=W_(S.appS.wid);S.appS.pct=v;$('#sp1').textContent=mw(w,w.salary*v/100);$('#sp2').textContent=mw(w,w.salary*(100-v)/100);$('#sp3').textContent=phw(w,w.salary*v/100);$('#dpct').textContent=v+'%';$('#donut').style.setProperty('--p',v);return false},
-  savePct:()=>{const w=W_(S.appS.wid);if(wsOn(w)){const m=monName(splitFrom(w));if(S.appS.pct!=null&&S.appS.pct!==splitPct(w)){w.homePct=Math.max(5,S.appS.pct);notify('employer:'+w.employerId,`${w.name} now sends ${w.homePct}% of the salary home, starting with the ${m} salary.`)}S.appS.pct=null;toast(t('saved'));return}if(S.appS.pct!=null)w.app.remitPct=S.appS.pct;S.appS.pct=null;notify('employer:'+w.employerId,`${w.name} changed salary split: ${w.app.remitPct}% to PH`);toast(t('saved'))},
+  savePct:()=>{const w=W_(S.appS.wid);if(wsOn(w)){const m=monName(splitFrom(w));if(S.appS.pct!=null&&S.appS.pct!==splitPct(w)){w.homePct=Math.min(50,Math.max(5,S.appS.pct));notify('employer:'+w.employerId,`${w.name} now sends ${w.homePct}% of the salary home, starting with the ${m} salary.`)}S.appS.pct=null;S.appS.pctEdit=false;toast(t('saved'));return}if(S.appS.pct!=null)w.app.remitPct=S.appS.pct;S.appS.pct=null;notify('employer:'+w.employerId,`${w.name} changed salary split: ${w.app.remitPct}% to PH`);toast(t('saved'))},
   cashPart:d=>{S.appS.partial=d.id},
   cashConf:d=>{const c=S.cycles.find(x=>x.id===d.id),w=W_(c.wid);c.cashConfirmed=d.k==='full'?c.cashDue:d.k==='none'?0:Math.max(0,+val('pa')||0);S.appS.partial=null;
     if(verified(c)>=c.salary)c.status='paid';notify('employer:'+w.employerId,`${w.name} confirmed cash received: ${mw(w,c.cashConfirmed)} of ${mw(w,c.cashDue)}`);toast(t('saved'))},
@@ -376,12 +377,21 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(pend)closeConfir
 addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue||modal)return;try{S=JSON.parse(e.newValue);S.role=PAGE_ROLE;noSave=true;render()}catch(_){}});
 /* Salary rules (NAYA-159) */
 const srKeep=()=>{const f=MS.f;if(MS.i==null)f.c=val('src');f.status=val('srs')||f.status};
+function srDone(){const f=MS.f;let r;if(MS.i==null){r={c:f.c,flow:'split',status:'pending'};salRules().push(r)}else r=salRules()[MS.i];srSet(r,f.status);closeM();toast('Salary rule saved for '+r.c+'.')}
+/* Paid on: not before the 1st of the salary month */
+const PAY_MIN=c=>c.ym+'-01', PAY_MSG=c=>`The date can’t be before ${fmt(PAY_MIN(c))}.`;
+/* Worker message after Mark as paid: confirm only when both parts are done */
+const mkNext=c=>homeDone(c)?`${c.cashRec.file?'Check the proof':'Check the amount'} and confirm in the app.`:'We’ll ask you to confirm when the part for your family is sent too.';
 Object.assign(A,{
-  srEdit:d=>{const rs=salRules(),i=d.i===undefined?null:+d.i;openM(srModal,{i,f:i==null?{c:'',flow:'full',status:'pending'}:{...rs[i]}});return false},
-  srFlow:(d,el)=>{srKeep();MS.f.flow=el.value;MS.err={}},
+  srEdit:d=>{const rs=salRules(),i=d.i===undefined?null:+d.i;openM(srModal,{i,f:i==null?{c:'',flow:'split',status:'pending'}:{c:rs[i].c,flow:'split',status:srGoal(rs[i])}});return false},
   srSave:()=>{srKeep();const f=MS.f,e={};if(MS.i==null&&!f.c)e.c='Choose a country.';
-    MS.err=e;if(Object.keys(e).length)return;const r={c:f.c,flow:f.flow,status:f.status};
-    if(MS.i==null)salRules().push(r);else salRules()[MS.i]=r;closeM();toast('Salary rule saved for '+r.c+'.');return false}
+    MS.err=e;if(Object.keys(e).length)return;
+    if(MS.i!=null&&f.status==='pending'&&srGoal(salRules()[MS.i])==='active'){MS.step='ask';return}
+    srDone();return false},
+  srYes:()=>{MS.step='code';MS.code='';MS.err={}},
+  srBack:()=>{MS.step='ask';MS.err={}},
+  srCode:()=>{MS.code=val('srcode').trim();if(!/^\d{6}$/.test(MS.code)){MS.err={code:'Enter the 6-digit code.'};return}
+    if(MS.code!==OTP){MS.err={code:'The code is wrong or expired. Try again.'};MS.code='';return}srDone();return false}
 });
 
 /* Salary (Sprint 3): Pay salary. Split (Hong Kong) has 2 parts: salary to the worker + send home. */
@@ -412,11 +422,11 @@ Object.assign(A,{
   paNaya:()=>{MS.step='naya';MS.err={};MS.pay={stage:'form',for:'sal'};MS.card={};MS.otp=''},
   paHome:()=>{MS.step='home';MS.err={}},
   paMarkSave:()=>{const f=MS.f,e={};f.on=val('paDate');
-    if(!f.on)e.on='Choose the date you paid.';else if(f.on>S.date)e.on='The date can’t be in the future.';
+    if(!f.on)e.on='Choose the date you paid.';else if(f.on>S.date)e.on='The date can’t be in the future.';else if(f.on<PAY_MIN(S.cycles.find(x=>x.id===MS.ids[0])))e.on=PAY_MSG(S.cycles.find(x=>x.id===MS.ids[0]));
     MS.err=e;if(Object.keys(e).length)return;const bid='PB-'+String(Date.now()).slice(-6);
-    MS.ids.forEach(id=>{const c=S.cycles.find(x=>x.id===id),w=W_(c.wid),sp=isSplit(w);c.paidVia='mark';if(!sp){c.remitDue=0;c.remitSent=0;c.cashDue=c.salary}
+    MS.ids.forEach(id=>{const c=S.cycles.find(x=>x.id===id),w=W_(c.wid),sp=isSplit(w);if(c.cashConfirmed!=null)return;c.paidVia='mark';if(!sp){c.remitDue=0;c.remitSent=0;c.cashDue=c.salary}
       c.cashRec={amt:r2(c.cashDue),on:f.on,method:f.method,file:(MS.files||{})[id]||null,at:nowTs(),batch:bid};
-      notify('worker:'+w.id,`Your employer marked ${mw(w,c.cashDue)} as paid on ${fmt(f.on)} (${mShort(f.method)}). ${c.cashRec.file?'Check the proof':'Check the amount'} and confirm in the app.`)});
+      notify('worker:'+w.id,`Your employer marked ${mw(w,c.cashDue)} as paid on ${fmt(f.on)} (${mShort(f.method)}). ${mkNext(c)}`)});
     MS.how='mark';S.sub.prlSel=[];MS.step=isSplit(W_(S.cycles.find(x=>x.id===MS.ids[0]).wid))?'home':'done'},
   paNayaPay:()=>{const ref='PO-'+String(Date.now()).slice(-6);
     MS.ids.forEach((id,i)=>{const c=S.cycles.find(x=>x.id===id),w=W_(c.wid),sp=isSplit(w),amt=sp?c.cashDue:c.salary;c.paidVia='naya';if(!sp){c.remitDue=0;c.cashDue=c.salary}
@@ -436,7 +446,7 @@ Object.assign(A,{
     if(L.some(l=>!(+l.amount>0))){MS.err={adj:'Enter an amount more than 0 on each line, or remove the line.'};return}
     const base=baseOf(c),t=slipTot(base,L.map(l=>({...l,amount:+l.amount})));
     if(slipCap(base,t)){MS.err={adj:'Deductions can’t be more than half of the salary.'};return}
-    if(c.base==null)c.base=c.salary;c.adj=L.length?{lines:L.map(l=>({kind:l.kind,item:l.item,amount:r2(+l.amount)}))}:null;setSalary(c,t.net);if(slipOf(c))slipSave(c);
+    const was=c.salary;if(c.base==null)c.base=c.salary;c.adj=L.length?{lines:L.map(l=>({kind:l.kind,item:l.item,amount:r2(+l.amount)}))}:null;setSalary(c,t.net);if(slipOf(c))slipSave(c);tellPay(c,was);
     MS.f.amt=isSplit(w)?c.cashDue:c.salary;MS.err={};MS.step=isSplit(w)?'parts':'choose';toast(`${monName(c.ym)} salary for ${w.name} is now ${mw(w,c.salary)}.`)},
   psHome:()=>{MS.step='home';MS.err={}},
   hWith:d=>{MS.with=d.k},
@@ -464,7 +474,7 @@ Object.assign(A,{
     MS.step='hdone'},
   psMarkSave:()=>{const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),sp=isSplit(w),max=sp?c.cashDue:c.salary,f=MS.f;f.amt=val('cra');f.on=val('crd');const e={},a=+f.amt;
     if(!(a>0)||a>max)e.amt=`Enter an amount from 0.01 to ${mw(w,max)}.`;
-    if(!f.on)e.on='Choose the date you paid.';else if(f.on>S.date)e.on='The date can’t be in the future.';
+    if(!f.on)e.on='Choose the date you paid.';else if(f.on>S.date)e.on='The date can’t be in the future.';else if(f.on<PAY_MIN(c))e.on=PAY_MSG(c);
     MS.err=e;if(Object.keys(e).length)return;
     if(MS.fix){const o=c.cashRec;if(!canFix(c)){openM(salViewModal,{id:c.id});toast(`${w.name} already confirmed, so it can’t be changed.`);return false}
       const file=(MS.files||{}).rcpt||null;
@@ -474,10 +484,11 @@ Object.assign(A,{
         c.cashRec={...o,amt:r2(a),on:f.on,method:f.method,file,at:nowTs(),fixed:S.date};c.ans=null;
         notify('worker:'+w.id,`Your employer corrected your ${monName(c.ym)} payment: ${mw(w,a)} on ${fmt(f.on)} (${mShort(f.method)}). Check it and confirm in the app.`);toast(`Payment corrected. ${w.name} was told.`)}
       openM(salViewModal,{id:c.id});return false}
+    if(c.cashConfirmed!=null){openM(salViewModal,{id:c.id});toast(`${w.name} already confirmed, so it can’t be changed.`);return false}
     c.paidVia='mark';if(!sp){c.remitDue=0;c.remitSent=0;c.cashDue=c.salary}
     c.cashRec={amt:r2(a),on:f.on,method:f.method,file:(MS.files||{}).rcpt||null,at:nowTs()};
-    notify('worker:'+w.id,`Your employer marked ${mw(w,a)} as paid on ${fmt(f.on)} (${mShort(f.method)}). ${c.cashRec.file?'Check the proof':'Check the amount'} and confirm in the app.`);
-    if(sp){MS.step='parts';toast(`Marked as paid. Waiting for ${w.name} to confirm.`);return}
+    notify('worker:'+w.id,`Your employer marked ${mw(w,a)} as paid on ${fmt(f.on)} (${mShort(f.method)}). ${mkNext(c)}`);
+    if(sp){MS.step='parts';toast(homeDone(c)?`Marked as paid. Waiting for ${w.name} to confirm.`:`Marked as paid. Next: send ${mw(w,homeAmt(c))} home.`);return}
     closeM();toast(`Marked as paid. Waiting for ${w.name} to confirm.`);return false}
 });
 /* keep what the user typed in the Record salary popup when it redraws (e.g. after a file upload) */
@@ -504,12 +515,31 @@ engine();render();
 
 /* Worker app: did you get your salary? Yes / Not yet / Something is wrong */
 function wsSave(c,k,got){const w=W_(c.wid),n=w.name,m=monName(c.ym),emp='employer:'+w.employerId;
-  if(k==='notyet'){c.ans={k,on:S.date,askOn:addDays(S.date,2)};notify(emp,`${n} hasn’t received the ${m} salary yet. Naya asks again on ${fmt(c.ans.askOn)}.`);return}
+  if(k==='notyet'){c.ny0=c.ny0||S.date;c.ans={k,on:S.date,askOn:addDays(S.date,1)};notify(emp,`${n} hasn’t received the ${m} salary yet. Naya asks again on ${fmt(c.ans.askOn)}.`);return}
   c.ans={k,on:S.date,prev:c.status,late:c.lateDays||null};c.cashConfirmed=r2(got);
   if(['claim','shortfall'].includes(c.status))lateCheck(c);else if(verified(c)>=c.salary)c.status='paid';
   notify(emp,got>=c.cashDue?`${n} confirmed the ${m} salary: ${mw(w,got)}.`:got>0?`${n} reports getting ${mw(w,got)} of ${mw(w,c.cashDue)} for ${m}.`:`${n} reports getting nothing for ${m}.`);
   if(got<c.cashDue)notify('pra:'+w.praId,`${n} reports getting ${got>0?`${mw(w,got)} of ${mw(w,c.cashDue)}`:'nothing'} for the ${m} salary. Open Salary to see it.`)}
 const wsCyc=d=>S.cycles.find(x=>x.id===d.id);
+/* Revamp: the OFW adds the salary proof. Confirmed straight away (no Employer step, no 7 days). */
+const wuKeep=()=>{const U=S.appS.u=S.appS.u||{};if($('#wuAmt'))U.a=$('#wuAmt').value;if($('#wuOn'))U.on=$('#wuOn').value;return U};
+Object.assign(A,{
+  wuOpen:d=>{S.appS.up=d.id;S.appS.u={};MS.files={};S.appS.mon=null;S.appS.tab='home'},
+  wuBack:()=>{S.appS.up=null;S.appS.u=null},
+  wsPctEdit:()=>{S.appS.pctEdit=!S.appS.pctEdit;S.appS.pct=null},
+  wuM:d=>{wuKeep().m=d.k},
+  wuSend:d=>{const c=wsCyc(d),w=W_(c.wid),U=wuKeep(),s=String(U.a??'').replace(/,/g,'').trim(),n=+s,on=U.on||S.date,f=(MS.files||{}).wsup,e={};
+    if(s===''||!(n>=0))e.a=t('ws_e1');else if(n>c.cashDue)e.a=t('wu_e_max',{a:mw(w,c.cashDue)});
+    if(!on)e.on=t('wu_e_on');else if(on>S.date)e.on=t('wu_e_fut');
+    if(!f)e.f=t('wu_e_f');
+    U.e=e;if(Object.keys(e).length)return;
+    const m=U.m||wsUpMethods(w)[0][0],nm=w.name,mo=monName(c.ym);
+    c.paidVia='mark';c.cashRec={amt:r2(n),on,method:m,file:f,at:nowTs(),by:'worker'};c.ans={k:n>=c.cashDue?'yes':'wrong',on:S.date,prev:c.status,by:'upload'};c.cashConfirmed=r2(n);
+    if(verified(c)>=c.salary)c.status='paid';
+    notify('employer:'+w.employerId,n>=c.cashDue?`${nm} added proof of getting the ${mo} salary: ${mw(w,n)} on ${fmt(on)}. It is confirmed.${homeAmt(c)&&!homeDone(c)?` ${mw(w,homeAmt(c))} to send home is still yours to pay.`:''}`:`${nm} added proof of getting ${mw(w,n)} of ${mw(w,c.cashDue)} for ${mo}.`);
+    if(n<c.cashDue)notify('pra:'+w.praId,`${nm} reports getting ${n>0?`${mw(w,n)} of ${mw(w,c.cashDue)}`:'nothing'} for the ${mo} salary. Open Salary to see it.`);
+    S.appS.up=null;S.appS.u=null;MS.files={};toast(t('saved'))}
+});
 Object.assign(A,{
   wsYes:d=>{const c=wsCyc(d);wsSave(c,'yes',c.cashRec.amt);S.appS.wrong=null;toast(t('saved'))},
   wsNotYet:d=>{wsSave(wsCyc(d),'notyet');S.appS.wrong=null},
@@ -518,7 +548,7 @@ Object.assign(A,{
   wsSend:d=>{const c=wsCyc(d),w=W_(c.wid),s=String(S.appS.wa??'').replace(/,/g,'').trim(),n=+s;
     if(s===''||!(n>=0)){S.appS.we=t('ws_e1');return}if(n>=c.cashRec.amt){S.appS.we=t('ws_e2',{a:mw(w,c.cashRec.amt)});return}
     wsSave(c,'wrong',n);S.appS.wrong=null;toast(t('saved'))},
-  wsChange:d=>{const c=wsCyc(d);if(!wsCanChange(c))return;c.cashConfirmed=null;c.status=c.ans.prev;if(c.ans.late)c.lateDays=c.ans.late;else delete c.lateDays;c.ans=null;S.appS.mon=null;S.appS.tab='home';
+  wsChange:d=>{const c=wsCyc(d);if(!wsCanChange(c))return;if(c.cashRec&&c.cashRec.by==='worker'){delete c.cashRec;delete c.paidVia}c.cashConfirmed=null;c.status=c.ans.prev;if(c.ans.late)c.lateDays=c.ans.late;else delete c.lateDays;c.ans=null;S.appS.mon=null;S.appS.tab='home';
     notify('employer:'+W_(c.wid).employerId,`${W_(c.wid).name} is changing the answer for ${monName(c.ym)}.`)},
   wsMonth:d=>{S.appS.tab='salary';S.appS.mon=d.id;S.appS.proof=null},
   wsMonthBack:()=>{S.appS.mon=null},
@@ -530,23 +560,23 @@ document.addEventListener('input',e=>{if(e.target.id!=='wsAmt')return;S.appS.wa=
 const endF=()=>{if($('#end-on'))MS.f={on:$('#end-on').value,why:$('#end-why').value,note:$('#end-note')?$('#end-note').value:(MS.f.note||'')}};
 document.addEventListener('change',e=>{if(e.target.id==='end-why'){endF();MS.err={};render()}});
 const endTell=(w,a,b,c)=>{if(a)notify('worker:'+w.id,a);if(b)notify('employer:'+w.employerId,b);if(c)notify('pra:'+w.praId,c)};
-const endCut=(w,on)=>{S.cycles=S.cycles.filter(c=>!(c.wid===w.id&&c.ym>ym(on)&&nothingPaid(c)&&['open','shortfall'].includes(c.status)))};
 Object.assign(A,{
   endOpen:d=>{openM(endModal,{id:d.id,step:1,f:{on:'',why:'',note:''}});return false},
   endCancel:()=>{openM(workerModal,{id:MS.id,wide:1});return false},
   endBack:()=>{MS.step=1;MS.err={}},
   endNext:()=>{endF();const w=W_(MS.id),f=MS.f,e={};
     if(!f.on)e.on='Choose the last working day.';else if(f.on<w.start||f.on>w.end)e.on=`Choose a date in the contract: ${fmt(w.start)} – ${fmt(w.end)}.`;
-    else{const p=endExtra(w,f.on).filter(c=>!nothingPaid(c)).sort((a,b)=>b.ym.localeCompare(a.ym))[0];if(p)e.on=`${monName(p.ym)} is already paid. Choose a later date.`}
     if(!f.why)e.why='Choose a reason.';if(f.why==='Other'&&!f.note.trim())e.note='Write the reason.';
     MS.err=e;if(!Object.keys(e).length)MS.step=2},
-  endSave:()=>{const w=W_(MS.id),f=MS.f;w.ended={on:f.on,why:f.why==='Other'?f.note.trim():f.why,note:f.note.trim(),at:S.date,st:'ask'};endCut(w,f.on);
-    endTell(w,`Your agency ended your job at ${E_(w.employerId).name}. Last working day: ${fmt(f.on)}. Open Home to check.`,`${P_(w.praId).name} ended ${w.name}’s placement. Last working day: ${fmt(f.on)}.${salOn(w)?` Last salary: ${monName(ym(f.on))}.`:''}`);
+  endSave:()=>{const w=W_(MS.id),f=MS.f;w.ended={on:f.on,why:f.why==='Other'?f.note.trim():f.why,note:f.note.trim(),at:S.date,st:'ask'};
+    endTell(w,`Your agency ended your job at ${E_(w.employerId).name}. Last working day: ${fmt(f.on)}. Open Home to check.`,`${P_(w.praId).name} ended ${w.name}’s placement. Last working day: ${fmt(f.on)}.${salOn(w)?` Last salary: ${monName(endLast(w,f.on))}.${endOff(w,f.on).length?` Cancelled: ${endOff(w,f.on).map(c=>monName(c.ym)).join(', ')}.`:''}`:''}`);
     openM(workerModal,{id:w.id,wide:1});toast(`Placement ended. ${w.name} and the employer were told.`);return false},
   endUndo:d=>{const w=W_(d.id);delete w.ended;engine();endTell(w,`Your job at ${E_(w.employerId).name} continues. Your agency corrected a mistake.`,`${w.name}’s placement is active again.`);toast(`${w.name}’s placement is active again.`)},
   endYes:()=>{const w=W_(S.appS.wid);w.ended.st='yes';endTell(w,'','',`${w.name} agreed that the job ended.`);toast(t('en_yes_ok'))},
   endNo:()=>{const w=W_(S.appS.wid);w.ended.st='no';w.ended.noAt=nowTs();engine();endTell(w,'',`${w.name} says the job has not ended. Naya is checking.`,`${w.name} says: “I still work here”. Naya Admin is checking.`);notify('admin',`${w.name} says the job has not ended (${P_(w.praId).name})`);toast(t('en_no_ok'))},
   endChk:d=>{openM(endChkModal,{id:d.id});return false},
-  endFinal:()=>{const w=W_(MS.id),x=w.ended;x.st='final';endCut(w,x.on);const m=`Last working day: ${fmt(x.on)}.`;endTell(w,`Naya checked: your job at ${E_(w.employerId).name} ended. ${m}`,`Naya checked: ${w.name}’s placement ended. ${m}`,`Naya checked: ${w.name}’s placement ended. ${m}`);closeM();toast(`${w.name}’s placement ended.`);return false},
+  endFinal:()=>{const w=W_(MS.id),x=w.ended;x.st='final';const m=`Last working day: ${fmt(x.on)}.`;endTell(w,`Naya checked: your job at ${E_(w.employerId).name} ended. ${m}`,`Naya checked: ${w.name}’s placement ended. ${m}`,`Naya checked: ${w.name}’s placement ended. ${m}`);closeM();toast(`${w.name}’s placement ended.`);return false},
   endKeep:()=>{const w=W_(MS.id);delete w.ended;engine();endTell(w,`Naya checked: your job at ${E_(w.employerId).name} continues.`,`Naya checked: ${w.name}’s placement stays active.`,`Naya checked: ${w.name}’s placement stays active.`);closeM();toast(`${w.name}’s placement stays active.`);return false}
 });
+/* Revamp: keep what the OFW typed on the proof screen when the page redraws (for example after choosing a file) */
+['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.id==='wuAmt'||e.target.id==='wuOn')wuKeep()}));

@@ -115,6 +115,16 @@ const lastDay=w=>endOn(w)?w.ended.on:w.end;
 const isEnded=w=>endOn(w)&&w.ended.on<S.date;
 const endAskBy=w=>addDays(w.ended.at,END_DAYS);
 const endExtra=(w,on)=>S.cycles.filter(c=>c.wid===w.id&&c.ym>ym(on));
+/* Placement ended: a salary already made for a later month is never deleted (NAYA-223).
+   Nothing paid = its status becomes "Cancelled · job ended". Paid, or partly paid = nothing changes.
+   It is worked out from w.ended, so Undo or "I still work here" brings the salary back. */
+const offable=c=>['open','shortfall'].includes(c.status)&&!c.cashRec&&c.paidVia!=='naya'&&!((c.remitSent||0)>0);
+const isOff=c=>{const w=W_(c.wid);return endOn(w)&&c.ym>ym(w.ended.on)&&offable(c)};
+/* Salary changed before it is paid: the OFW is told straight away, with the reason (NAYA-218) */
+function tellPay(c,was){if(r2(was)===r2(c.salary))return;const w=W_(c.wid);
+  notify('worker:'+w.id,`Your employer changed your ${monName(c.ym)} salary from ${mw(w,was)} to ${mw(w,c.salary)}${c.adj?': '+c.adj.lines.map(l=>`${l.kind==='earn'?'+':'−'} ${l.item} ${mw(w,l.amount)}`).join(', '):''}.`)}
+const endOff=(w,on)=>endExtra(w,on).filter(offable).sort((a,b)=>a.ym.localeCompare(b.ym));
+const endLast=(w,on)=>endExtra(w,on).filter(c=>!offable(c)).map(c=>c.ym).concat(ym(on)).sort().pop();
 function endPill(w){return !w.ended?'':w.ended.st==='no'?pill('Worker says: I still work here','red'):isEnded(w)?pill('Ended · '+fmt(w.ended.on)):pill('Active · last day '+fmt(w.ended.on),'amber')}
 
 function placePill(w){if(w.docStatus==='pending')return pill(w.resub?'Resubmitted · Pending Admin Approval':'Pending Admin Approval','amber');return decidedPill(w)}
@@ -207,10 +217,24 @@ const remDays=(w,from)=>Math.max(0,daysBetween(from,w.pEnd)+1);
 
 
 /* ---------- Salary rules by work country (NAYA-159). Naya Admin sets them; every portal reads them. ---------- */
-const SAL_RULES=[{c:'Singapore',flow:'full',status:'active'},{c:'Saudi Arabia',flow:'full',status:'active'},{c:'Hong Kong',flow:'split',status:'active'},{c:'UAE',flow:'split',status:'pending'},{c:'Qatar',flow:'split',status:'pending'}];
+/* Revamp (21 Dec meeting): split salary in every country. Naya Shield protects the money sent home, so an employer who uses Naya must split the salary.
+   The flow field stays on each rule so the data keeps its shape, but it is always 'split'. Naya Admin only sets Active or Pending.
+   A change starts on the 1st of the next month: rule.next={status,from:'YYYY-MM'}. rule.h keeps earlier statuses, so old salaries stay payable. */
+const SAL_RULES=[{c:'Singapore',flow:'split',status:'active'},{c:'Saudi Arabia',flow:'split',status:'active'},{c:'Hong Kong',flow:'split',status:'active'},{c:'UAE',flow:'split',status:'pending'},{c:'Qatar',flow:'split',status:'pending'}];
 const SR_COUNTRIES=['Singapore','Saudi Arabia','UAE','Qatar','Hong Kong','Kuwait','Taiwan'];
 const salRules=()=>S.salRules=S.salRules||SAL_RULES.map(r=>({...r}));
 const salRuleOf=c=>salRules().find(r=>r.c===c);
+/* status of a rule in one month: h = [[from month, status], ...], oldest first */
+const srH=r=>r.h||(r.h=[['0000-00',r.status]]);
+const srAt=(r,m)=>srH(r).filter(x=>x[0]<=m).pop()[1];
+const srNow=r=>srAt(r,ym(S.date));
+const srNext=r=>srH(r).find(x=>x[0]>ym(S.date));
+const srGoal=r=>srH(r)[srH(r).length-1][1];
+const srFrom=()=>nextYm(ym(S.date));
+/* change from next month; going back to today's status before it starts just removes the change */
+function srSet(r,st){r.h=srH(r).filter(x=>x[0]<=ym(S.date));if(srNow(r)!==st)r.h.push([srFrom(),st]);r.status=srNow(r)}
+/* a placement in a country that is not in Salary rules: add it as Pending and tell Naya Admin */
+function srEnsure(c){if(!c||c==='—'||salRuleOf(c))return;salRules().push({c,flow:'split',status:'pending'});notify('admin',`${c} was added to Salary rules as Pending. Set it to Active to start salary tracking.`)}
 const flowName=r=>r.flow==='split'?'Split salary':'Full salary';
 const flowDesc=r=>r.flow==='split'?'Most of the salary goes to the worker. A part goes home to the Philippines. Each worker picks their own %.':'The employer pays all of the salary to the worker.';
 
@@ -232,39 +256,51 @@ const fName=w=>esc(w.name.split(' ')[0]);
 /* Every way of paying (Mark as paid, Pay online, Send home) waits for the worker to confirm.
    No reply in 7 days → Done by itself (set in engine(), core.js). The worker can still report a problem later through Naya Shield. */
 function salState(c){const w=W_(c.wid),fn=fName(w),got=c.cashConfirmed,exp=c.cashDue,a=salDone(c),h=homeDone(c);
+  if(isOff(c))return ['off','Cancelled · job ended',''];
   if(got!=null&&got<exp)return [got>0?'less':'none',got>0?`${fn} reports getting less`:`${fn} reports getting nothing`,'red'];
   if(a&&h){if(got==null&&c.cashRec&&!c.autoDone)return ['wait',c.ans&&c.ans.k==='notyet'?`${fn} hasn’t received it yet`:`Waiting for ${fn} to confirm`,'amber'];return ['paid',c.autoDone?`Done · no reply from ${fn}`:'Done','green']}
   if(isSplit(w)&&(a||h))return ['topay',a?'Salary paid · send home left':'Sent home · salary left',c.due<S.date?'red':'amber'];
   return c.due<S.date?['topay','Overdue','red']:['topay','To pay','blue'];
 }
 const salStatus=c=>{const v=salState(c);return pill(v[1],v[2])};
+/* Paid late (revamp, decided 18 Dec): a label only. Shown when the salary was paid after the pay-by date.
+   Everyone sees the same label: Employer, OFW, PRA, FPA and Naya Admin. It is not in Needs action, and nobody has to do anything.
+   Paid date = the date the employer paid (Mark as paid date or Pay online date). Split salary: the later of the 2 parts. */
+const paidOn=c=>{if(!c.cashRec||!salDone(c)||!homeDone(c))return '';return [c.cashRec.on,homeAmt(c)?c.homeAt:''].filter(Boolean).sort().pop()};
+const paidLateDays=c=>{const on=paidOn(c);return on&&on>c.due?daysBetween(c.due,on):0};
+const paidLateTxt=c=>{const d=paidLateDays(c);return d?`Paid ${d} day${d===1?'':'s'} late`:''};
+const lateTag=c=>{const x=paidLateTxt(c);return x?` <span class="pill late">${x}</span>`:''};
 const lateTxt=c=>{const d=daysBetween(c.due,S.date);return d>0?`${d} day${d===1?'':'s'} late`:''};
 const payByTxt=c=>`Pay by ${fmt(c.due)}${lateTxt(c)?` · <span class="st-r">${lateTxt(c)}</span>`:''}`;
 const notYet=c=>!!(c.ans&&c.ans.k==='notyet');
+/* 7 days from the first "Not yet" */
+const NY_DAYS=7, nyStop=c=>addDays(c.ny0||c.ans.on,NY_DAYS), nyLateC=c=>notYet(c)&&S.date>=nyStop(c);
+const nyTxt=(c,fn)=>nyLateC(c)?`Not received after ${NY_DAYS} days. The agency was told.`:S.date<c.ans.askOn?`Naya asks ${fn} again on ${fmt(c.ans.askOn)}.`:`Naya asks ${fn} every day until ${fmt(nyStop(c))}.`;
 const autoBy=c=>salState(c)[0]==='wait'&&!notYet(c)&&c.status==='open'&&!(c.cashRec&&r2(c.cashRec.amt)<r2(c.cashDue))?fmt(confirmBy(c)):'';
 const canFix=c=>c.paidVia==='mark'&&!!c.cashRec&&c.cashConfirmed==null&&!c.autoDone;
 function tlStep(k,n,t,d,extra){return `<li class="${k}"><span class="stl-n" aria-hidden="true">${k==='ok'?'✓':k==='bad'?'!':n}</span><div><b>${t}</b>${d?`<p class="sm mut">${d}</p>`:''}${extra||''}</div></li>`}
 /* What happened and what is next: shown in the details popup */
 function salSteps(c,view){const w=W_(c.wid),h=homeAmt(c),v=salState(c),r=c.cashRec,x=c.homeVia,fn=fName(w),got=c.cashConfirmed;
+  if(v[0]==='off')return {v,note:`<div class="note"><b>Cancelled. The job ended.</b><br><span class="sm">Last working day: ${fmt(w.ended.on)}. Nobody has to pay this salary.</span></div>`,list:''};
   const bad=v[0]==='less'||v[0]==='none',paid=salDone(c)||got!=null,sent=homeDone(c),amt=isSplit(w)?c.cashDue:c.salary,all=paid&&sent,done=v[0]==='paid';
   const short=r&&r2(r.amt)<r2(c.cashDue),by=payByTxt(c),auto=autoBy(c);
-  const note=bad?['r',v[1]+'.',`${r?`You recorded ${mw(w,r.amt)}. `:''}${fn} got ${mw(w,vsGot(c)[0])}.`]:done?['g','This salary is done.',c.autoDone?`${fn} didn’t reply in 7 days.`:'']:
-    v[0]==='wait'&&notYet(c)?['a',fn+' hasn’t received it yet.',`Money can take a day or two to arrive. ${S.date<c.ans.askOn?`Naya asks ${fn} again`:`Naya asked ${fn} again`} on ${fmt(c.ans.askOn)}.`]:v[0]==='wait'?['','You’re done. Now '+fn+' checks it.',short?`You paid ${mw(w,r2(c.cashDue-r.amt))} less than the salary.`:auto?`No reply by ${auto}? It becomes Done by itself.`:'']:
+  const note=bad?['r',v[1]+'.',r&&r.by==='worker'?`The salary to ${fn} is ${mw(w,c.cashDue)}. ${fn} added proof of getting ${mw(w,vsGot(c)[0])}. Your agency will contact you.`:`${r?`You recorded ${mw(w,r.amt)}. `:''}${fn} got ${mw(w,vsGot(c)[0])}.`]:done?['g','This salary is done.',c.autoDone?`${fn} didn’t reply in 7 days.`:'']:
+    v[0]==='wait'&&notYet(c)?['a',fn+' hasn’t received it yet.',`${nyLateC(c)?'':'Money can take a day or two to arrive. '}${nyTxt(c,fn)}`]:v[0]==='wait'?['','You’re done. Now '+fn+' checks it.',short?`You paid ${mw(w,r2(c.cashDue-r.amt))} less than the salary.`:auto?`No reply by ${auto}? It becomes Done by itself.`:'']:
     paid?['',`Next: send ${mw(w,h)} home.`,by]:['',`Next: pay ${fn} ${mw(w,amt)}.`,by];
   const st=[];
   if(view){const mark=c.paidVia==='mark',[vg,vd]=vsGot(c),miss=bad?r2(vd-vg):0,open=MS.proof;
-    const vn=bad?['r',vg>0?`${mw(w,miss)} is missing`:`${fn} got nothing`,`${r?`The employer recorded ${mw(w,r.amt)}. `:`The salary is ${mw(w,vd)}. `}${fn} got ${mw(w,vg)}.`]:
+    const vn=bad?['r',vg>0?`${mw(w,miss)} is missing`:`${fn} got nothing`,`${r&&r.by==='worker'?`The salary to ${fn} is ${mw(w,vd)}. ${fn} added proof of getting ${mw(w,vg)}.`:`${r?`The employer recorded ${mw(w,r.amt)}. `:`The salary is ${mw(w,vd)}. `}${fn} got ${mw(w,vg)}.`}`]:
       done?(c.autoDone?['a',`${fn} didn’t reply in 7 days.`,'So Naya doesn’t know if the full salary arrived.']:['g',got!=null?`${fn} got the full salary.`:'This salary is done.','']):
-      v[0]==='wait'?(notYet(c)?['a',fn+' hasn’t received it yet.',`Naya ${S.date<c.ans.askOn?'asks':'asked'} ${fn} again on ${fmt(c.ans.askOn)}.`]:['',`Waiting for ${fn} to check it.`,short?`The employer paid ${mw(w,r2(c.cashDue-r.amt))} less than the salary.`:auto?`If ${fn} doesn’t reply by ${auto}, it shows as No reply.`:'']):
+      v[0]==='wait'?(notYet(c)?['a',fn+' hasn’t received it yet.',nyTxt(c,fn)]:['',`Waiting for ${fn} to check it.`,short?`The employer paid ${mw(w,r2(c.cashDue-r.amt))} less than the salary.`:auto?`If ${fn} doesn’t reply by ${auto}, it shows as No reply.`:'']):
       [lateTxt(c)?'r':'',paid?`${mw(w,h)} is not sent home yet.`:sent&&h?`${fn} is not paid yet.`:'Not paid yet.',by];
-    st.push([paid?'ok':'now',paid?`Employer paid ${fn}${r?' '+mw(w,r.amt):''}`:`Employer pays ${fn} ${mw(w,amt)}`,paid&&r?`${fmt(r.on)} · ${esc(mTxt(r.method))}${mark?(r.file?' · Proof added':' · No proof added'):r.ref?' · Ref '+esc(r.ref):''}${r.fixed?` · Corrected ${fmt(r.fixed)}`:''}`:'',
+    st.push([paid?'ok':'now',paid?(r&&r.by==='worker'?`${fn} added proof of getting ${mw(w,r.amt)}`:`Employer paid ${fn}${r?' '+mw(w,r.amt):''}`):`Employer pays ${fn} ${mw(w,amt)}`,paid&&r?`${fmt(r.on)} · ${esc(mTxt(r.method))}${mark?(r.file?' · Proof added':' · No proof added'):r.ref?' · Ref '+esc(r.ref):''}${r.fixed?` · Corrected ${fmt(r.fixed)}`:''}`:'',
       mark&&r&&r.file?`<button class="btn s" style="margin-top:8px" data-act="vsProof" aria-expanded="${!!open}">${open?'Close proof':'View proof'}</button>${open?`<div class="wsproof" style="margin:10px 0 0"><b>${esc(r.file)}</b><span class="sm mut">Prototype: the employer’s photo opens here.</span></div>`:''}`:'']);
     if(h)st.push([sent?'ok':paid?'now':'',sent?`Employer sent ${mw(w,h)} home`:`Employer sends ${mw(w,h)} home`,sent&&x?`${fmt(c.homeAt)} · ${esc(R_(x.prov).name)} · family gets ${peso(x.php)}`:'']);
     if(bad)st.push(['bad',v[1],`${c.ans?fmt(c.ans.on)+' · ':''}Got ${mw(w,vg)}`]);
     else if(c.autoDone)st.push(['',`No reply from ${fn}`,fmt(c.autoDone)]);
     else if(!(done&&got==null))st.push([done?'ok':all?'now':'',got!=null?`${fn} confirmed ${mw(w,got)}`:`${fn} confirms`,got!=null&&c.ans?fmt(c.ans.on):'']);
     return {v,note:`<div class="note ${vn[0]}"><b>${vn[1]}</b>${vn[2]?`<br><span class="sm">${vn[2]}</span>`:''}</div>`,list:`<ol class="stl">${st.map((s,i)=>tlStep(s[0],i+1,s[1],s[2],s[3])).join('')}</ol>`}}
-  st.push([paid?'ok':'now',paid?`You paid ${fn}${r?' '+mw(w,r.amt):''}`:`Pay ${fn} ${mw(w,amt)}`,paid?(r?`${fmt(r.on)} · ${esc(mTxt(r.method))}${r.file?` · Proof: ${esc(r.file)}`:c.paidVia==='mark'?' · No proof added':''}${r.fixed?` · Corrected ${fmt(r.fixed)}`:''}`:''):'',
+  st.push([paid?'ok':'now',paid?(r&&r.by==='worker'?`${fn} added proof of getting ${mw(w,r.amt)}`:`You paid ${fn}${r?' '+mw(w,r.amt):''}`):`Pay ${fn} ${mw(w,amt)}`,paid?(r?`${fmt(r.on)} · ${esc(mTxt(r.method))}${r.file?` · Proof: ${esc(r.file)}`:c.paidVia==='mark'?' · No proof added':''}${r.fixed?` · Corrected ${fmt(r.fixed)}`:''}`:''):'',
     canFix(c)?`<button class="link sm" style="min-height:36px;padding:0" data-act="salFix" data-id="${c.id}">${r.file?'Fix a mistake':'Add proof or fix a mistake'}</button>`:'']);
   if(h)st.push([sent?'ok':paid?'now':'',sent?`You sent ${mw(w,h)} home`:`Send ${mw(w,h)} home`,sent?(x?`${fmt(c.homeAt)} · ${esc(R_(x.prov).name)} · family gets ${peso(x.php)} · ${x.fee?`fee ${mw(w,x.fee)} paid by ${fn}`:'no fee'}`:''):`${fn} pays the fee`]);
   if(bad)st.push(['bad',v[1],`${fn} got ${mw(w,vsGot(c)[0])}`]);
@@ -274,20 +310,21 @@ function salSteps(c,view){const w=W_(c.wid),h=homeAmt(c),v=salState(c),r=c.cashR
 }
 /* ---------- Salary page, view only: agency (PRA), Naya Admin, FPA ---------- */
 const PRF_WHO='Your agencies and Naya can also see it. Hide your balance and account number.';
-const salOn=w=>(salRuleOf(E_(w.employerId).country)||{}).status==='active';
+/* true if the country is or was Active: old salaries stay visible and payable after it becomes Pending */
+const salOn=w=>{const r=salRuleOf(E_(w.employerId).country);return !!r&&srH(r).some(x=>x[1]==='active'&&x[0]<=ym(S.date))};
 const vsWs=()=>S.workers.filter(w=>w.docStatus==='approved'&&salOn(w)&&linkInfo(w).active&&(S.role==='pra'?w.praId===S.praId:S.role==='fpa'?FPA_EMP.includes(w.employerId):true));
 /* One group per salary. "No reply" is never counted as confirmed. */
-const vsGrp=c=>{const v=salState(c)[0];return v==='less'||v==='none'?'problem':v==='topay'?(c.due<S.date?'late':'topay'):v==='wait'?'wait':c.autoDone?'noreply':'ok'};
-const VS={late:'Late',topay:'To pay',wait:'Waiting',noreply:'No reply',ok:'Confirmed'};
-const VP={problem:'red',late:'red',topay:'blue',wait:'amber',noreply:'amber',ok:'green'};
+const vsGrp=c=>{const v=salState(c)[0];return v==='off'?'off':v==='less'||v==='none'||v==='wait'&&nyLateC(c)?'problem':v==='topay'?(c.due<S.date?'late':'topay'):v==='wait'?'wait':c.autoDone?'noreply':'ok'};
+const VS={off:'Cancelled · job ended',late:'Late',topay:'To pay',wait:'Waiting',noreply:'No reply',ok:'Confirmed'};
+const VP={off:'',problem:'red',late:'red',topay:'blue',wait:'amber',noreply:'amber',ok:'green'};
 const vsPill=c=>{const g=vsGrp(c);return pill(g==='problem'?salState(c)[1]:VS[g],VP[g])};
 const vsAll=()=>{const ids=new Set(vsWs().map(w=>w.id));return S.cycles.filter(c=>ids.has(c.wid))};
 /* Needs action = problem or late, from every month, until it is solved (money recovered, or the case closed). */
 const vsSolved=c=>S.claims.some(x=>(x.cid===c.id||x.wid===c.wid&&x.ym===c.ym)&&(x.status==='withdrawn'||['Recovered','Written off'].includes(x.collection)));
 const vsAtt=cs=>cs.filter(c=>['problem','late'].includes(vsGrp(c))&&!vsSolved(c)).sort((a,b)=>vsGrp(b).localeCompare(vsGrp(a))||a.due.localeCompare(b.due));
 /* [got, should get]: the worker's part in Hong Kong, the whole salary everywhere else */
-const vsGot=c=>isSplit(W_(c.wid))?[c.cashConfirmed,c.cashDue]:[r2(verified(c)),c.salary];
-function vsWhat(c){const w=W_(c.wid);if(vsGrp(c)==='problem')return [salState(c)[1],`Got ${mw(w,vsGot(c)[0])} of ${mw(w,vsGot(c)[1])}${c.ans?` · ${fmt(c.ans.on)}`:''}`];
+const vsGot=c=>c.cashRec&&isSplit(W_(c.wid))?[c.cashConfirmed,c.cashDue]:[r2(verified(c)),c.salary];
+function vsWhat(c){const w=W_(c.wid);if(nyLateC(c)&&c.cashConfirmed==null)return [salState(c)[1],`Not received after ${NY_DAYS} days`];if(vsGrp(c)==='problem')return [salState(c)[1],`Got ${mw(w,vsGot(c)[0])} of ${mw(w,vsGot(c)[1])}${c.ans?` · ${fmt(c.ans.on)}`:''}`];
   return [salDone(c)?'Not sent home':isSplit(w)&&homeDone(c)?'Sent home, but worker not paid':'Not paid',`${lateTxt(c)} · pay by ${fmt(c.due)}`]}
 const seeBtn=(c,back,name)=>`<button class="btn s" data-act="vsSee" data-id="${c.id}" data-b="${back||''}" aria-label="See details, ${esc(name)}">See details</button>`;
 /* Long lists: search box + pages (20 per page; 10 or 50 if the user wants). k = name of the list. */
@@ -312,7 +349,7 @@ function vsView(){
   const A0=act.filter(hit),M0=cs.filter(hit).sort((a,b)=>W_(a.wid).name.localeCompare(W_(b.wid).name)),g=k=>k==='act'?A0:k==='all'?M0:M0.filter(c=>vsGrp(c)===k),d=act.length?'act':'all',f=sub('vsF',d),list=g(f),isA=f==='act';
   const T=[['act','Needs action'],['topay','To pay'],['wait','Waiting'],['noreply','No reply'],['ok','Confirmed'],['all','All']];
   const hint={act:'Got less, got nothing, or not paid on time. Every month is shown here until it is solved.',topay:'Not paid yet, and not late.',wait:'The employer paid. The worker still has to confirm.',noreply:'The worker didn’t answer in 7 days, so nobody knows if the full salary arrived.',ok:'The salary was paid in full.',all:`Every worker in ${monName(mon)}.`}[f];
-  const P=paged('vs',list,'worker'),rows=P.rows.map(c=>{const w=W_(c.wid),e=emp(c),x=isA?vsWhat(c):0;return `<tr><td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(e.name)} · ${esc(e.country)}${ag?`<br>${esc(P_(w.praId).name)}`:''}</span></td>${isA?`<td class="nw">${monName(c.ym)}</td>`:''}<td class="r nw"><b>${mw(w,c.salary)}</b></td><td>${isA?`<b class="st-r">${x[0]}</b><br><span class="sm mut">${x[1]}</span>`:vsPill(c)}</td><td class="r nw" style="width:1%">${seeBtn(c,'',w.name)}</td></tr>`});
+  const P=paged('vs',list,'worker'),rows=P.rows.map(c=>{const w=W_(c.wid),e=emp(c),x=isA?vsWhat(c):0;return `<tr><td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(e.name)} · ${esc(e.country)}${ag?`<br>${esc(P_(w.praId).name)}`:''}</span></td>${isA?`<td class="nw">${monName(c.ym)}</td>`:''}<td class="r nw"><b>${mw(w,c.salary)}</b></td><td>${isA?`<b class="st-r">${x[0]}</b><br><span class="sm mut">${x[1]}</span>`:vsPill(c)+lateTag(c)}</td><td class="r nw" style="width:1%">${seeBtn(c,'',w.name)}</td></tr>`});
   const other=!list.length&&f!=='all'&&M0.length&&(ev||sub('vsQ',''));
   return H+`<div class="fndr">${findBox('vs',ag?'Find a worker, employer or agency':'Find a worker or employer')}<select class="monsel" data-act="vsSel" data-g="vsEm" data-p="vs" aria-label="Employer"><option value="">All employers</option>${es.map(x=>`<option value="${x.id}" ${x.id===ev?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>`+
     seg('vsF',T.map(([k,l])=>[k,l,g(k).length]),d)+`<p class="sm mut" style="margin:-4px 0 10px">${hint}</p>`+
@@ -322,7 +359,7 @@ function vsView(){
 function endCt(w){const e=E_(w.employerId),u=Object.values(S.users||{}).find(u=>u.wid===w.id),ph=u&&(u.phones||[]).find(p=>p.main);
   return [['Employer',String(e.rep||e.name).split(',')[0],String(e.contact||'').split(' · ').pop()],['Worker',w.name,ph?ph.n:''],...(S.role==='pra'?[]:[['Agency',P_(w.praId).name,P_(w.praId).phone||'']])]}
 function vsModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w.employerId),x=salSteps(c,1),ct=endCt(w);
-  return `<div class="mhd"><div><h2>${esc(w.name)}</h2><p class="sm mut">${monName(c.ym)} salary · ${mw(w,c.salary)} · ${esc(e.name)}</p></div><button class="x" data-act="close" aria-label="Close">×</button></div>
+  return `<div class="mhd"><div><h2>${esc(w.name)}</h2><p class="sm mut">${monName(c.ym)} salary · ${mw(w,c.salary)} · ${esc(e.name)}</p>${paidLateTxt(c)?`<p style="margin:6px 0 0">${lateTag(c).trim()}</p>`:''}</div><button class="x" data-act="close" aria-label="Close">×</button></div>
   ${c.adj?`<p class="sm mut" style="margin:0 0 12px">Base ${mw(w,c.base??c.salary)}${c.adj.lines.map(l=>` ${l.kind==='earn'?'+':'−'} ${esc(l.item)} ${mw(w,l.amount)}`).join('')}</p>`:''}
   <div style="margin-bottom:18px">${x.note}</div>${x.list}
   <div class="vsct"><b>Contact</b>${ct.map(([r,n,t])=>`<div><span class="mut">${r} · ${esc(n)}</span><span>${t?esc(t):'<span class="mut">No number yet</span>'}</span></div>`).join('')}</div>

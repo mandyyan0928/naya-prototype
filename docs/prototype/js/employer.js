@@ -53,7 +53,7 @@ function dueCell(c){const d=daysBetween(c.due,S.date);return d<=0?`<div class="w
 const empWs=()=>S.workers.filter(w=>w.employerId===S.employerId&&w.docStatus==='approved');
 function empWorkers(){
   return head('Workers','Added automatically when an agency’s contract with you is verified.')+
-  tbl(['Worker','Agency','Base salary','Pay by','Salary flow'],empWs().map(w=>`<tr><td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(w.position)}</span>${w.ended&&w.ended.st!=='no'?`<br>${endPill(w)}`:''}</td><td>${esc(P_(w.praId).name)}</td><td class="r">${mw(w,w.salary)}</td><td class="nw">${fmt(nextPayFor(w))}</td><td class="sm">${(r=>{const p=w.homePct??10;return r&&r.status==='active'?(r.flow==='split'?`Split · ${100-p}% to worker, ${p}% sent home`:'Full salary to worker'):'Not available yet'})(salRuleOf(E_(w.employerId).country))}</td></tr>`),'No workers linked yet. Your agency links your workers to this account when it adds your contract.');
+  tbl(['Worker','Agency','Base salary','Pay by','Salary flow'],empWs().map(w=>`<tr><td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(w.position)}</span>${w.ended&&w.ended.st!=='no'?`<br>${endPill(w)}`:''}</td><td>${esc(P_(w.praId).name)}</td><td class="r">${mw(w,w.salary)}</td><td class="nw">${fmt(nextPayFor(w))}</td><td class="sm">${(r=>{const p=w.homePct??10;return r&&srNow(r)==='active'?(r.flow==='split'?`Split · ${100-p}% to worker, ${p}% sent home`:'Full salary to worker'):'Not available yet'})(salRuleOf(E_(w.employerId).country))}</td></tr>`),'No workers linked yet. Your agency links your workers to this account when it adds your contract.');
 }
 /* ---------- Salary (Sprint 3). One row per worker per month. "Pay" offers: Mark as paid · Pay online (licensed partner, pending legal check) · Connect payroll (coming soon).
    Full salary (Singapore, Saudi Arabia): all to the worker. Split salary (Hong Kong): Naya sends the worker's own % home (starts at 10%); the worker pays the sending fee.
@@ -86,7 +86,7 @@ const homeOnly=c=>salDone(c)&&!homeDone(c);
 const payBtn=(c,cls)=>`<button class="btn ${cls}" data-act="paySal" data-id="${c.id}"${homeOnly(c)?' data-step="home"':''}>${homeOnly(c)?'Send home':'Pay'}</button>`;
 function empPayroll(){
   const e=E_(S.employerId), sr=salRuleOf(e.country);
-  if(!sr||sr.status!=='active')return head('Salary','')+`<div class="tw"><div class="empty">Salary tracking for ${esc(e.country)} is not available yet.</div></div>`;
+  if(!sr||!srH(sr).some(x=>x[1]==='active'&&x[0]<=ym(S.date)))return head('Salary','')+`<div class="tw"><div class="empty">Salary tracking for ${esc(e.country)} is not available yet.</div></div>`;
   const ws=empWs(), ids=ws.map(w=>w.id), all=S.cycles.filter(c=>ids.includes(c.wid));
   const mons=[...new Set(all.map(c=>c.ym))].sort().reverse();
   const cur=S.date.slice(0,7), mon=sub('prlMon',all.filter(c=>salState(c)[0]==='topay').map(c=>c.ym).sort()[0]||mons[0]||cur); /* oldest month that still has something to pay */
@@ -96,11 +96,11 @@ function empPayroll(){
   const H=head('Salary','',`<select data-act="prlMon" aria-label="Month" class="monsel">${(mons.length?mons:[cur]).map(m=>`<option value="${m}" ${m===mon?'selected':''}>${monName(m)}</option>`).join('')}</select>`);
   if(!cs.length)return H+`<div class="tw"><div class="empty">No salary for ${monName(mon)} yet.</div></div>`;
   /* summary */
-  const total=r2(cs.reduce((x,c)=>x+c.salary,0)), left=r2(cs.reduce((x,c)=>x+salLeft(c),0)), paid=r2(cs.reduce((x,c)=>x+salPaidAmt(c),0)), first=cs.filter(c=>st(c)==='topay').sort((a,b)=>a.due.localeCompare(b.due))[0];
+  const total=r2(cs.filter(c=>!isOff(c)).reduce((x,c)=>x+c.salary,0)), left=r2(cs.reduce((x,c)=>x+salLeft(c),0)), paid=r2(cs.reduce((x,c)=>x+salPaidAmt(c),0)), first=cs.filter(c=>st(c)==='topay').sort((a,b)=>a.due.localeCompare(b.due))[0];
   const pct=total?Math.min(100,Math.round(paid/total*100)):0, nw=n('wait'), np=n('problem');
   const side=first?payByTxt(first):np?`<span class="st-r">${np} worker${np===1?' reports':'s report'} a problem</span>`:nw?`Waiting for ${nw} worker${nw===1?'':'s'} to confirm`:'All done';
   const sum=`<section class="salsum" aria-label="${monName(mon)} summary"><div class="salsum-t"><div><span class="mut">${left?'Left to pay':'Nothing left to pay'}</span><div class="salbig">${M(left)}</div></div><b>${side}</b></div>
-    <div class="salbar" role="img" aria-label="${M(paid)} of ${M(total)} paid"><i style="width:${pct}%"></i></div><span class="mut">${M(paid)} of ${M(total)} paid · ${cs.length} worker${cs.length===1?'':'s'}</span></section>`;
+    <div class="salbar" role="img" aria-label="${M(paid)} of ${M(total)} paid"><i style="width:${pct}%"></i></div><span class="mut">${M(paid)} of ${M(total)} paid · ${cs.filter(c=>!isOff(c)).length} worker${cs.filter(c=>!isOff(c)).length===1?'':'s'}</span></section>`;
   /* list: opens on To pay while something is left */
   const d=n('topay')?'topay':'all', f=sub('prlF',d), shown=cs.filter(c=>is(c,f));
   const tabs=seg('prlF',[['topay','To pay',n('topay')],['wait','Waiting',nw],['paid','Done',n('paid')]].concat(np?[['problem','Problems',np]]:[],[['all','All',cs.length]]),d);
@@ -109,22 +109,22 @@ function empPayroll(){
   const sel=prlSel().filter(id=>PRL_OK.includes(id)), selAmt=cs.filter(c=>sel.includes(c.id)).reduce((x,c)=>x+c.salary,0), tick=batch&&ok.length>0;
   const selAll=tick?`<label class="chk" style="padding:0;margin:0 0 10px"><input type="checkbox" data-act="prlAll" ${PRL_HIT.every(id=>sel.includes(id))?'checked':''}>${big&&sub('prlQ','').trim()?'Select all found':'Select all not paid yet'} (${ok.length})</label>`:'';
   const stp=(done,l,x)=>`<span class="salstp ${done?'ok':''}"><i aria-hidden="true">${done?'✓':''}</i><span>${l} <b>${x}</b>${done?'<span class="vh"> done</span>':''}</span></span>`;
-  const row=c=>{const w=W_(c.wid),h=homeAmt(c),v=salState(c),ab=autoBy(c),note=v[0]==='topay'?(lateTxt(c)||`Pay by ${fmt(c.due)}`):notYet(c)?(S.date<c.ans.askOn?`Naya asks again on ${fmt(c.ans.askOn)}`:`Naya asked again on ${fmt(c.ans.askOn)}`):ab?`Done by ${ab} if no reply`:'';return `<tr class="click" data-act="salView" data-id="${c.id}">
+  const row=c=>{const w=W_(c.wid),h=homeAmt(c),v=salState(c),ab=autoBy(c),note=v[0]==='topay'?(lateTxt(c)||`Pay by ${fmt(c.due)}`):notYet(c)?nyTxt(c,fName(w)).replace(/\.$/,''):ab?`Done by ${ab} if no reply`:'';return `<tr class="click" data-act="salView" data-id="${c.id}">
     ${tick?`<td style="width:1%">${canBatch(c)?`<input type="checkbox" data-act="prlTick" data-id="${c.id}" aria-label="Select ${esc(w.name)}" ${sel.includes(c.id)?'checked':''}>`:''}</td>`:''}<td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(w.position||'')}</span></td>
     <td class="r nw"><b>${mw(w,c.salary)}</b>${c.adj?`<br><span class="sm mut">${adjNote(c)}</span>`:''}</td>
     ${split?`<td>${stp(salDone(c)||c.cashConfirmed!=null,'To worker',mw(w,c.cashDue))}${h?stp(homeDone(c),'Send home',mw(w,h)):''}</td>`:''}
-    <td>${pill(v[1],v[2])}${note?`<br><span class="sm mut">${note}</span>`:''}</td>
+    <td>${pill(v[1],v[2])}${lateTag(c)}${note?`<br><span class="sm mut">${note}</span>`:''}</td>
     <td class="r nw" style="width:1%">${v[0]==='topay'?payBtn(c,'s'):'<span class="mut" aria-hidden="true">›</span>'}</td></tr>`};
   const bulk=sel.length?`<div class="salpay"><span><b>${sel.length} worker${sel.length===1?'':'s'} selected</b><br><span class="sm">${sel.slice(0,5).map(id=>fName(W_(cs.find(c=>c.id===id).wid))).join(', ')}${sel.length>5?` and ${sel.length-5} more`:''}</span></span><span class="row"><button class="btn" data-act="prlClear">Clear</button><button class="btn p" data-act="payAll">Pay ${sel.length} · ${M(selAmt)}</button></span></div>`:'';
   return H+sum+tabs+(big?`<div class="fndr">${findBox('prl','Find a worker')}</div>`:'')+selAll+tbl((tick?['']:[]).concat(['Worker','Salary'],split?['Steps']:[],['Status','']),P.rows.map(row),shown.length?'No worker found.':'Nothing here for this month.')+P.foot+bulk;
 }
 /* Salary details (tap a row): what happened, what is next. */
 function salViewModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),x=salSteps(c),v=x.v,sl=slipOf(c);
-  return `<div class="mhd"><div><h2>${esc(w.name)}</h2><p class="sm mut">${monName(c.ym)} salary · ${mw(w,c.salary)}</p></div><button class="x" data-act="close" aria-label="Close">×</button></div>
+  return `<div class="mhd"><div><h2>${esc(w.name)}</h2><p class="sm mut">${monName(c.ym)} salary · ${mw(w,c.salary)}</p>${paidLateTxt(c)?`<p style="margin:6px 0 0">${lateTag(c).trim()}</p>`:''}</div><button class="x" data-act="close" aria-label="Close">×</button></div>
   ${c.adj?`<p class="sm mut" style="margin:0 0 12px">Base ${mw(w,baseOf(c))}${c.adj.lines.map(l=>` ${l.kind==='earn'?'+':'−'} ${esc(l.item)} ${mw(w,l.amount)}`).join('')}</p>`:''}
   <div style="margin-bottom:18px">${x.note}</div>
   ${x.list}
-  <div class="slrow"><div><b>Payslip</b><p class="sm mut">${sl?`Sent ${fmt(sl.sent)}`:'Not sent yet'}</p></div><button class="btn ${v[0]==='topay'||sl?'':'p'}" data-act="salSlip" data-id="${c.id}">${sl?(nothingPaid(c)?'Edit payslip':'View payslip'):'Create payslip'}</button></div>
+  <div class="slrow"><div><b>Payslip</b><p class="sm mut">${sl?`Sent ${fmt(sl.sent)}`:'Not sent yet'}</p></div>${v[0]==='off'?'':`<button class="btn ${v[0]==='topay'||sl?'':'p'}" data-act="salSlip" data-id="${c.id}">${sl?(nothingPaid(c)?'Edit payslip':'View payslip'):'Create payslip'}</button>`}</div>
   <div class="mft"><button class="btn" data-act="close">Close</button>${v[0]==='topay'?payBtn(c,'p'):''}</div>`;
 }
 /* Two or three simple choices shown as buttons (same look as tabs) */
@@ -132,20 +132,23 @@ const choice=(act,opts,v)=>`<div class="segc" role="radiogroup" style="margin-bo
 /* Demo online payment inside the popup (prototype only, no real money).
    QR (FPS in Hong Kong / PayNow in Singapore): scan with the bank app; the popup updates when the partner confirms.
    Card: the partner's secure card fields inside the popup, then the bank's one-time code, also inside the popup. */
-function payBox(w,e,amt,who){who=who||PARTNER;const P=MS.pay||(MS.pay={stage:'form'}),pm=MS.pm||'bank',qn=e.country==='Hong Kong'?'FPS':'PayNow',err=MS.err||{},K=MS.card||{};
+/* How the employer pays a partner in each country: FPS QR (Hong Kong), PayNow QR (Singapore), SADAD bill (Saudi Arabia). */
+const qrName=e=>({'Hong Kong':'FPS','Saudi Arabia':'SADAD'})[e.country]||'PayNow';
+function payBox(w,e,amt,who){who=who||PARTNER;const P=MS.pay||(MS.pay={stage:'form'}),pm=MS.pm||'bank',qn=qrName(e),err=MS.err||{},K=MS.card||{};
   const ist='width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:16px;min-height:44px;background:var(--card);color:var(--ink)';
   const box=b=>`<div style="padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--card)">${b}</div>`;
   const demo=`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)"><span class="sm mut" style="flex:1 1 100%">Prototype only · no real payment</span><button class="btn s" data-act="payOk">Pretend it worked</button><button class="btn s" data-act="payFail">Pretend it failed</button></div>`;
   const sec=`<p class="sm mut" style="margin:10px 0 0">Secured by ${esc(who)}, a licensed ${who===PARTNER?'payment partner':'money transfer company'}. Naya never sees your card or bank details. Pending legal check.</p>`;
   let body;
   if(P.stage==='fail')body=box(`<b class="st-r">Payment didn't go through</b><p class="sm" style="margin:6px 0 12px">${pm==='card'?`Your bank declined the card. Try again, use another card, or pay by ${qn}.`:`We didn't get the payment. Try again or pay by card.`} No money was taken.</p><button class="btn p" data-act="payRetry">Try again</button>`);
+  else if(pm==='bank'&&qn==='SADAD')body=box(`<b>Pay this SADAD bill in your bank app</b><dl class="dl" style="margin:10px 0 0"><dt>Biller</dt><dd>${esc(who)}</dd><dt>Bill number</dt><dd>${String(7000000000+Math.round(amt*1000)%999999999)}</dd><dt>Amount</dt><dd>${mw(w,amt)}</dd></dl><p class="sm b" style="margin:12px 0 2px">Waiting for payment…</p><p class="sm mut" style="margin:0">This screen changes by itself when your bank confirms.</p>`+demo);
   else if(pm==='bank')body=box(`<div style="text-align:center"><b>Scan with your bank app</b><p class="sm mut" style="margin:4px 0 12px">${qn} · ${mw(w,amt)} · valid for 15 minutes</p><div style="width:170px;margin:0 auto">${qrSvg(Math.round(amt))}</div><p class="sm b" style="margin:12px 0 2px">Waiting for payment…</p><p class="sm mut" style="margin:0">This screen changes by itself when your bank confirms.</p></div>`+demo);
   else if(P.stage==='otp')body=box(`<p class="sm mut" style="margin:0">Your bank</p><b>Confirm this payment</b><p class="sm" style="margin:6px 0 12px">Enter the 6-digit code we sent to your phone to pay <b>${mw(w,amt)}</b>.</p><label class="f">Code<input id="cdOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" value="${esc(MS.otp||'')}" style="${ist};letter-spacing:.3em">${err.otp?`<span class="ferr">${err.otp}</span>`:''}</label><button class="btn p" data-act="otpOk">Confirm</button>`+demo);
   else body=box(`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><b>Card details</b><button class="link sm" data-act="demoCard">Use demo card</button></div>
     <label class="f">Card number<input id="cdNum" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" value="${esc(K.num||'')}" style="${ist}"></label>
     <div class="fg"><label class="f">Expiry<input id="cdExp" placeholder="MM/YY" autocomplete="cc-exp" value="${esc(K.exp||'')}" style="${ist}"></label><label class="f">CVV<input id="cdCvv" inputmode="numeric" maxlength="4" autocomplete="cc-csc" value="${esc(K.cvv||'')}" style="${ist}"></label></div>
     ${err.card?`<p class="ferr" style="margin:0 0 10px">${err.card}</p>`:''}<button class="btn p" data-act="payCard" style="width:100%">Pay ${mw(w,amt)}</button>`);
-  return `<p class="sm b" style="margin:4px 0 8px">Pay with</p>${choice('psPm',[['bank',qn],['card','Card']],pm)}${body}${sec}`;
+  return `<p class="sm b" style="margin:4px 0 8px">Pay with</p>${choice('psPm',[['bank',qn],['card',qn==='SADAD'?'mada or card':'Card']],pm)}${body}${sec}`;
 }
 /* Pay salary popup.
    Full salary: choose → online | mark → done.
@@ -169,8 +172,9 @@ function paySalModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w
     <div class="mft"><button class="btn" data-act="psBack">Back</button><button class="btn p" data-act="adjSave">Save</button></div>`}
   if(st==='parts'){const sd=salDone(c),hd=homeDone(c);
     return top+bar+`<p class="sm" style="margin:0 0 12px">${fn}'s salary is paid in 2 parts.</p>`+
-    part(1,`Salary to ${fn}`,mw(w,c.cashDue),sd,c.paidVia==='naya'?'Paid online':c.cashRec?`Marked as paid · ${esc(mTxt(c.cashRec.method))}`:'',`<button class="btn s p" data-act="psSal">Pay</button>`)+
+    part(1,`Salary to ${fn}`,mw(w,c.cashDue),sd,c.paidVia==='naya'?'Paid online':c.cashRec?(c.cashRec.by==='worker'?`${fn} added the proof · ${esc(mTxt(c.cashRec.method))}`:`Marked as paid · ${esc(mTxt(c.cashRec.method))}`):'',`<button class="btn s p" data-act="psSal">Pay</button>`)+
     part(2,'Send home',mw(w,h),hd,homeTxt(c),`<button class="btn s p" data-act="psHome">Send</button>`)+
+    (saudi?`<p class="sm mut" style="margin:0 0 10px">Pending legal check: in Saudi Arabia the salary goes through ${sauM(w)}. A lawyer must confirm that part 2 can be sent home outside it.</p>`:'')+
     `<div class="mft"><button class="btn ${sd&&hd?'p':''}" data-act="close">${sd&&hd?'Done':'Close'}</button></div>`}
   const back=`<button class="btn" data-act="psBack">Back</button>`;
   if(st==='home'){const sel=MS.with?R_(MS.with):null,cl=sel?sendCalc(w,h,sel):null;
@@ -277,7 +281,7 @@ const lblOf=l=>l.item==='__new'?(l.custom||'').trim():l.item;
    Before anything is paid: editing the payslip also changes the salary. After paying: locked, no corrections for now. */
 const cycOf=(wid,k)=>S.cycles.find(c=>c.wid===wid&&c.ym===k);
 const slipOf=c=>S.payslips.find(p=>p.wid===c.wid&&p.ym===c.ym);
-const slipMonths=wid=>S.cycles.filter(c=>c.wid===wid).map(c=>c.ym).sort().reverse();
+const slipMonths=wid=>S.cycles.filter(c=>c.wid===wid&&!isOff(c)).map(c=>c.ym).sort().reverse();
 const slipStart=c=>({wid:c.wid,ym:c.ym,lines:c.adj?c.adj.lines.map(l=>SLIP_ITEMS[l.kind].includes(l.item)?{...l}:{...l,item:'__new',custom:l.item}):[]});
 const salLines=c=>(c.adj?c.adj.lines:[]).map(l=>({kind:l.kind,label:l.item,amount:l.amount}));
 const slipCap=(base,t)=>t.ded>(base+t.earn)/2;
@@ -331,4 +335,7 @@ function empCompany(){const e=E_(S.employerId),d=x=>x?esc(x):'<span class="mut">
 const DEMO_CTRY=[['Singapore','E2'],['Hong Kong','E12'],['Saudi Arabia','E3']];
 /* Hong Kong has both kinds of employer: a household with 1 helper, and a company with many staff (Pay all). */
 const DEMO_HK=[['Household','E12'],['Company','E13']];
-function empSwitch(e){return `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:20px"><span class="sm mut b">Demo country</span><div class="segc" role="tablist">${DEMO_CTRY.map(([c,id])=>`<button role="tab" class="${e.country===c?'on':''}" data-act="empPick" data-k="${id}">${c}</button>`).join('')}</div>${e.country==='Hong Kong'?`<div class="segc" role="tablist" aria-label="Employer type">${DEMO_HK.map(([l,id])=>`<button role="tab" class="${e.id===id?'on':''}" data-act="empPick" data-k="${id}">${l}</button>`).join('')}</div>`:''}<span class="sm mut">Prototype only</span></div>`}
+/* Saudi Arabia (revamp): a household pays through Musaned, a company through Mudad. */
+const DEMO_SA=[['Household','E14'],['Company','E3']];
+const DEMO_SUB={'Hong Kong':DEMO_HK,'Saudi Arabia':DEMO_SA};
+function empSwitch(e){return `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:20px"><span class="sm mut b">Demo country</span><div class="segc" role="tablist">${DEMO_CTRY.map(([c,id])=>`<button role="tab" class="${e.country===c?'on':''}" data-act="empPick" data-k="${id}">${c}</button>`).join('')}</div>${DEMO_SUB[e.country]?`<div class="segc" role="tablist" aria-label="Employer type">${DEMO_SUB[e.country].map(([l,id])=>`<button role="tab" class="${e.id===id?'on':''}" data-act="empPick" data-k="${id}">${l}</button>`).join('')}</div>`:''}<span class="sm mut">Prototype only</span></div>`}
