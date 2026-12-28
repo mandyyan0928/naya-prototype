@@ -60,23 +60,48 @@
 .ind .link{color:var(--blue);font-size:12px;font-weight:600}
 .scr.ind label.f input{border:1px solid #dce2e9;border-radius:14px;min-height:44px;box-shadow:none}
 
-/* salary card: IND's salary summary (blue top, white details) */
-.ind .whero{padding:20px;overflow:hidden;background:var(--brand) top/100% calc(100% - 58px) no-repeat,#fff}
-.ind .whero:has(.lnk){background-color:var(--sb)}
+/* salary card: blue top (total, split bar), then one row for each part */
+.ind .whero{padding:0;overflow:hidden;background:#fff;color:var(--ink)}
+.ind .wtop{padding:20px;background:var(--brand);color:#fff}
+.ind .wrow{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .ind .whero small{display:block;font-size:11px;font-weight:400;text-transform:uppercase;letter-spacing:.05em;opacity:.85}
 .ind .whero .big{font:700 32px/1.2 var(--disp);font-variant-numeric:tabular-nums;margin-top:4px}
-.ind .whero .big span{font:500 14px/1 Inter,sans-serif;opacity:.9}
-.ind .whero .sbar{height:8px;margin:14px 0 10px}
+.ind .whero .pd{font-size:14px;margin:6px 0 0}
+.ind .whero .sbar{height:8px;margin:16px 0 10px}
 .ind .whero .sbar u,.ind .whero .slg span+span::before{background:#2cc06e}
 .ind .whero .slg{font-size:12px;font-weight:500}
-.ind .whero .due{margin:18px -20px 0;padding:14px 20px;border-radius:0;background:#fff;color:var(--ink)}
-.ind .whero .due:last-child{margin-bottom:-20px}
-.ind .whero .due b{font-size:15px}.ind .whero .due p{font-size:12px;color:var(--mut);opacity:1;margin-top:2px}
-.ind .whero .cnt{min-width:52px;height:52px;border-radius:16px;background:var(--sb);color:var(--blue)}
+.ind .whero .cnt{flex:none;min-width:60px;height:56px;padding:0 6px;border-radius:16px;background:#fff;color:var(--blue)}
 .ind .whero .cnt b{font:700 20px/1 var(--disp)}.ind .whero .cnt span{font-size:10px;font-weight:600;margin-top:3px}
-.ind .whero .lnk{justify-content:center;width:calc(100% + 40px);min-height:48px;margin:0 -20px -20px;background:var(--sb);color:var(--blue);font-size:14px;font-weight:600}
-.ind .whero .lnk:hover{background:#dce9fc}.ind .whero .lnk:focus-visible{outline-offset:-3px}
-.ind .whero .lnk svg{width:16px;height:16px}
+.ind .whero .cnt svg{width:24px;height:24px}
+.ind .cnt.ok{color:var(--green)}.ind .cnt.warn{color:var(--amber)}.ind .cnt.bad{color:var(--red)}
+.ind .wrw{display:flex;align-items:center;gap:12px;padding:14px 20px;border-top:1px solid var(--line)}
+.ind .wtop+.wrw{border-top:0}
+.ind .wrw .m{flex:1;min-width:0}.ind .wrw .m>b{display:block;font-size:15px}.ind .wrw .s,.ind .wfx .s{display:block;font-size:12px;color:var(--mut)}
+.ind .wrw .wam{margin-top:4px}
+.ind .wrw .wchip{max-width:46%;text-align:center;line-height:1.25;padding-block:4px}
+.ind .shd{display:flex;align-items:center;gap:4px;margin-top:4px;font-size:12px;font-weight:600;color:var(--blue)}.ind .shd svg{width:14px;height:14px;flex:none}
+.ind .wask{padding:0 20px 16px 72px}.ind .wask p{font-size:14px;font-weight:600;margin:0 0 10px}
+.ind .wask div{display:flex;gap:8px}.ind .wask .abtn{flex:1;margin:0;box-shadow:none}
+.ind .wnote{margin:0;padding:14px 20px;background:var(--sb);font-size:13px;line-height:1.45}.ind .wnote+.wnote{border-top:1px solid #cfe0f8}
+.ind .wchg{display:block;width:100%;min-height:48px;padding:0 20px;border:0;border-top:1px solid var(--line);background:none;font:600 14px/1.3 var(--disp);color:var(--blue);cursor:pointer}
+.ind .wchg:hover{background:var(--panel)}.ind .wchg:focus-visible{outline-offset:-3px}
+.ind .wprf{padding:0 20px 14px 72px}.ind .wprf .abtn{margin:0}
+.ind .wmon .ahd{padding:16px 20px;margin:0}.ind .wmon .wrw{align-items:flex-start}
+.ind .wtot{display:flex;justify-content:space-between;gap:12px;padding:12px 20px;border-top:1px solid var(--line);font-size:15px}
+/* after No */
+.ind .wno{padding-block:4px}
+.ind .wrd{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0;border:0;border-top:1px solid var(--line);background:none;font:400 15px/1.3 var(--disp);color:var(--ink);text-align:left;cursor:pointer}
+.ind .wrd:first-child{border-top:0}.ind .wrd i{flex:none;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 2px #8494a8}
+.ind .wrd.on{font-weight:600}.ind .wrd.on i{box-shadow:inset 0 0 0 6px var(--blue)}
+.ind .wfx{padding:14px 0;border-top:1px solid var(--line)}.ind .wfx label.f{margin-bottom:10px}
+.scr.ind label.f input#noAmt{font:700 20px/1 var(--disp)}
+.ind .wfx textarea{display:block;width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid #dce2e9;border-radius:16px;background:#fff;color:var(--ink);font:400 14px/1.4 var(--disp);resize:vertical}
+.ind .wfx textarea::placeholder{color:var(--mut)}.ind .wfx textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--sb)}
+.ind .wup{position:relative;display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px dashed #b9cdf3;border-radius:16px;cursor:pointer}
+.ind .wup b{display:block;font-size:14px;color:var(--blue);overflow-wrap:anywhere}.ind .wup.ok{border-style:solid;border-color:rgba(22,128,73,.35);background:var(--sg)}.ind .wup.ok b{color:var(--green)}
+.ind .wup:focus-within{outline:2px solid var(--blue);outline-offset:3px}.ind .wup+.s{margin:10px 0 0}
+.ind .wnext{padding:14px 16px;border-radius:16px;background:var(--sb);font-size:13px;line-height:1.45}
+.ind .wnext b{font-size:14px}.ind .wnext ul{margin:6px 0 0;padding-left:18px}.ind .wnext li{margin-top:4px}.ind .wnext li::marker{color:var(--blue)}
 
 /* steps */
 .ind .wtrk{padding:16px 8px;background:#fff}

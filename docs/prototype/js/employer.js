@@ -90,7 +90,7 @@ function empPayroll(){
   const ws=empWs(), ids=ws.map(w=>w.id), all=S.cycles.filter(c=>ids.includes(c.wid));
   const mons=[...new Set(all.map(c=>c.ym))].sort().reverse();
   const cur=S.date.slice(0,7), mon=sub('prlMon',all.filter(c=>salState(c)[0]==='topay').map(c=>c.ym).sort()[0]||mons[0]||cur); /* oldest month that still has something to pay */
-  const st=c=>salState(c)[0], is=(c,k)=>k==='all'||(k==='problem'?['less','none'].includes(st(c)):st(c)===k);
+  const st=c=>salState(c)[0], is=(c,k)=>k==='all'||(k==='problem'?['less','none','inv'].includes(st(c)):st(c)===k);
   const cs=all.filter(c=>c.ym===mon).sort((a,b)=>W_(a.wid).name.localeCompare(W_(b.wid).name)), n=k=>cs.filter(c=>is(c,k)).length;
   const C=curOf(e)[0], M=x=>money(C,x), split=sr.flow==='split', batch=cs.length>1;
   const H=head('Salary','',`<select data-act="prlMon" aria-label="Month" class="monsel">${(mons.length?mons:[cur]).map(m=>`<option value="${m}" ${m===mon?'selected':''}>${monName(m)}</option>`).join('')}</select>`);
@@ -98,18 +98,18 @@ function empPayroll(){
   /* summary */
   const total=r2(cs.filter(c=>!isOff(c)).reduce((x,c)=>x+c.salary,0)), left=r2(cs.reduce((x,c)=>x+salLeft(c),0)), paid=r2(cs.reduce((x,c)=>x+salPaidAmt(c),0)), first=cs.filter(c=>st(c)==='topay').sort((a,b)=>a.due.localeCompare(b.due))[0];
   const pct=total?Math.min(100,Math.round(paid/total*100)):0, nw=n('wait'), np=n('problem');
-  const side=first?payByTxt(first):np?`<span class="st-r">${np} worker${np===1?' reports':'s report'} a problem</span>`:nw?`Waiting for ${nw} worker${nw===1?'':'s'} to confirm`:'All done';
+  const side=first?payByTxt(first):np?`<span class="st-r">${np} problem${np===1?'':'s'}</span>`:nw?`Waiting for ${nw} worker${nw===1?'':'s'} to confirm`:n('unv')?`${n('unv')} unverified`:'All done';
   const sum=`<section class="salsum" aria-label="${monName(mon)} summary"><div class="salsum-t"><div><span class="mut">${left?'Left to pay':'Nothing left to pay'}</span><div class="salbig">${M(left)}</div></div><b>${side}</b></div>
     <div class="salbar" role="img" aria-label="${M(paid)} of ${M(total)} paid"><i style="width:${pct}%"></i></div><span class="mut">${M(paid)} of ${M(total)} paid · ${cs.filter(c=>!isOff(c)).length} worker${cs.filter(c=>!isOff(c)).length===1?'':'s'}</span></section>`;
   /* list: opens on To pay while something is left */
   const d=n('topay')?'topay':'all', f=sub('prlF',d), shown=cs.filter(c=>is(c,f));
-  const tabs=seg('prlF',[['topay','To pay',n('topay')],['wait','Waiting',nw],['paid','Done',n('paid')]].concat(np?[['problem','Problems',np]]:[],[['all','All',cs.length]]),d);
+  const tabs=seg('prlF',[['topay','To pay',n('topay')],['wait','Waiting',nw],['paid','Done',n('paid')]].concat(n('unv')?[['unv','Unverified',n('unv')]]:[],np?[['problem','Problems',np]]:[],[['all','All',cs.length]]),d);
   const big=e.type!=='Household',found=big?shown.filter(c=>findOk('prl',W_(c.wid).name,W_(c.wid).position)):shown,P=big?paged('prl',found,'worker'):{rows:found,foot:''};
   const ok=found.filter(canBatch);PRL_OK=shown.filter(canBatch).map(c=>c.id);PRL_HIT=ok.map(c=>c.id);
   const sel=prlSel().filter(id=>PRL_OK.includes(id)), selAmt=cs.filter(c=>sel.includes(c.id)).reduce((x,c)=>x+c.salary,0), tick=batch&&ok.length>0;
   const selAll=tick?`<label class="chk" style="padding:0;margin:0 0 10px"><input type="checkbox" data-act="prlAll" ${PRL_HIT.every(id=>sel.includes(id))?'checked':''}>${big&&sub('prlQ','').trim()?'Select all found':'Select all not paid yet'} (${ok.length})</label>`:'';
   const stp=(done,l,x)=>`<span class="salstp ${done?'ok':''}"><i aria-hidden="true">${done?'✓':''}</i><span>${l} <b>${x}</b>${done?'<span class="vh"> done</span>':''}</span></span>`;
-  const row=c=>{const w=W_(c.wid),h=homeAmt(c),v=salState(c),ab=autoBy(c),note=v[0]==='topay'?(lateTxt(c)||`Pay by ${fmt(c.due)}`):notYet(c)?nyTxt(c,fName(w)).replace(/\.$/,''):ab?`Done by ${ab} if no reply`:'';return `<tr class="click" data-act="salView" data-id="${c.id}">
+  const row=c=>{const w=W_(c.wid),h=homeAmt(c),v=salState(c),ab=waitBy(c),note=v[0]==='topay'?(lateTxt(c)||`Pay by ${fmt(c.due)}`):v[0]==='wait'&&ab?`Answer by ${fmt(ab)}`:v[0]==='unv'?(c.ans?repTxt(w,c.ans)||'Answered No':'No answer in 7 days'):v[0]==='inv'?'Naya is tracing the payment':'';return `<tr class="click" data-act="salView" data-id="${c.id}">
     ${tick?`<td style="width:1%">${canBatch(c)?`<input type="checkbox" data-act="prlTick" data-id="${c.id}" aria-label="Select ${esc(w.name)}" ${sel.includes(c.id)?'checked':''}>`:''}</td>`:''}<td><b>${esc(w.name)}</b><br><span class="sm mut">${esc(w.position||'')}</span></td>
     <td class="r nw"><b>${mw(w,c.salary)}</b>${c.adj?`<br><span class="sm mut">${adjNote(c)}</span>`:''}</td>
     ${split?`<td>${stp(salDone(c)||c.cashConfirmed!=null,'To worker',mw(w,c.cashDue))}${h?stp(homeDone(c),'Send home',mw(w,h)):''}</td>`:''}
@@ -186,7 +186,7 @@ function paySalModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w
     <div class="mft">${back}<button class="btn p" data-act="hPay" ${sel?'':'disabled'}>Continue to pay</button></div>`}
   if(st==='hpay'){const p=R_(MS.with);return top+stepBar(['Send with','Pay','Done'],1)+`<p class="sm" style="margin:0 0 10px">You pay <b>${esc(p.name)}</b> ${mw(w,h)}. ${esc(p.name)} sends it to ${fn}'s family.</p>`+secureBox(esc(p.name),payBox(w,e,h,p.name))+`<div class="mft"><button class="btn" data-act="psHome">Back</button></div>`}
   if(st==='hdone'){const x=c.homeVia,p=R_(x.prov);return top+stepBar(['Send with','Pay','Done'],3)+`<div class="keybox green" style="margin-bottom:12px"><div class="kl">Sent home</div><div class="kv">${peso(x.php)}</div><div class="ks">to ${esc((w.app&&w.app.wallet)||fn+"'s family")} · arrives ${esc(p.eta.toLowerCase())}</div></div>
-    <dl class="dl"><dt>Sent with</dt><dd>${provTag(p,22)}</dd><dt>Reference</dt><dd>${esc(x.ref)}</dd><dt>You paid</dt><dd>${mw(w,h)}</dd><dt>Fee (paid by ${fn})</dt><dd>${mw(w,x.fee)}</dd></dl><p class="sm mut">Next: ${fn} checks it in the Naya app. No reply in 7 days counts as Done.</p>
+    <dl class="dl"><dt>Sent with</dt><dd>${provTag(p,22)}</dd><dt>Reference</dt><dd>${esc(x.ref)}</dd><dt>You paid</dt><dd>${mw(w,h)}</dd><dt>Fee (paid by ${fn})</dt><dd>${mw(w,x.fee)}</dd></dl><p class="sm mut">Next: ${fn} confirms in the Naya app that the family got it. No answer in 7 days: Naya starts an investigation.</p>
     <div class="mft"><button class="btn p" data-act="psBack">Back to ${fn}'s salary</button></div>`}
   if(st==='choose')return top+(split?'':bar)+(split?`<p class="sm b" style="margin:0 0 8px">Part 1 · Salary to ${fn} · ${mw(w,amt)}</p>`:'')+`<p class="sm" style="margin:0 0 12px">How do you want to pay?</p>`+
     card('psMark','Mark as paid',saudi?(sauM(w)==='Musaned'?'You already paid through Musaned. You can add the Musaned receipt.':'You already paid by bank transfer through Mudad. You can add the Mudad or bank payment record.'):`You already paid ${fn} by bank transfer or cash. You can add the proof.`)+
@@ -194,7 +194,7 @@ function paySalModal(){const c=S.cycles.find(x=>x.id===MS.id),w=W_(c.wid),e=E_(w
     card('','Connect payroll','Your payroll system tells Naya by itself. Nothing to upload.',1)+`<div class="mft">${split?back:'<button class="btn" data-act="close">Cancel</button>'}</div>`;
   if(st==='naya')return top+stepBar(['Pay','Done'],0)+`<p class="sm" style="margin:0 0 10px">Pay <b>${mw(w,amt)}</b> to ${fn}'s bank.</p>`+secureBox(e.country==='Hong Kong'?'FPS or card':'PayNow or card',payBox(w,e,amt))+`<div class="mft"><button class="btn" data-act="psChoose">Back</button></div>`;
   if(st==='done'){const r=c.cashRec||{};return top+stepBar(['Pay','Done'],2)+`<div class="keybox green" style="margin-bottom:12px"><div class="kl">Paid</div><div class="kv">${mw(w,amt)}</div><div class="ks">to ${fn}'s bank · usually within minutes</div></div>
-    <dl class="dl"><dt>Reference</dt><dd>${esc(r.ref||'—')}</dd><dt>Paid on</dt><dd>${fmt(r.on||S.date)}</dd></dl><p class="sm mut">Next: ${fn} checks the amount in the Naya app. No reply in 7 days counts as Done.</p>
+    <dl class="dl"><dt>Reference</dt><dd>${esc(r.ref||'—')}</dd><dt>Paid on</dt><dd>${fmt(r.on||S.date)}</dd></dl><p class="sm mut">Next: ${fn} confirms the amount in the Naya app. No answer in 7 days: the salary shows as unverified.</p>
     <div class="mft">${split?`<button class="btn p" data-act="psBack">Back to ${fn}'s salary</button>`:'<button class="btn p" data-act="close">Done</button>'}</div>`}
   /* mark as paid */
   const f=MS.f, m=f.method;
@@ -238,7 +238,7 @@ function payAllModal(){const cs=MS.ids.map(id=>S.cycles.find(c=>c.id===id)),w0=W
   /* done */
   return top+sb(steps.length)+`<div class="keybox green" style="margin-bottom:12px"><div class="kl">${MS.how==='naya'?'Paid':'Marked as paid'}</div><div class="kv">${M(r2(tSal+(split?tHome:0)))}</div><div class="ks">${n} workers${split&&MS.with?` · sent home with ${esc(R_(MS.with).name)}`:''}</div></div>
   <div class="calc" style="margin-bottom:12px">${cs.map(c=>{const v=salState(c);return `<span>${esc(W_(c.wid).name)} · ${M(c.salary)}</span><span class="r">${pill(v[1],v[2])}</span>`}).join('')}</div>
-  <p class="sm mut">Next: each worker checks their amount in the Naya app. No reply in 7 days counts as Done.</p><div class="mft"><button class="btn p" data-act="close">Done</button></div>`;
+  <p class="sm mut">Next: each worker confirms the salary and the money sent home in the Naya app.</p><div class="mft"><button class="btn p" data-act="close">Done</button></div>`;
 }
 const PTYPE={GCash:'wallet',Maya:'wallet','Online banking':'bank','Credit / debit card':'card'};
 const ETYPE={bank:'bank',card:'card',dd:'dd',paynow:'qr',sadad:'bill'};
