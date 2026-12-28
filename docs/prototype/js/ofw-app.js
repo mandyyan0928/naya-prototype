@@ -256,7 +256,7 @@ function wsMonthView(w,c){const v=wsView(c),p=S.payslips.find(x=>x.wid===w.id&&x
   return `<div class="row" style="flex-wrap:nowrap;gap:12px;margin-top:4px"><button class="ibtn" data-act="wsMonthBack" aria-label="${t('back')}">${svg('back')}</button><h2 style="font-size:22px">${monName(c.ym)}</h2></div>
   <div class="whero wmon"><div class="ahd"><span class="aic ${v[1]}">${svg(v[0])}</span><div><h3 class="${v[3]}">${v[2]}</h3>${sub?`<span class="sm mut">${sub}</span>`:''}${paidLateDays(c)?`<br><span class="pill late" style="margin-top:6px">${t('ws_late',{d:paidLateDays(c)})}</span>`:''}</div></div>
   ${isOff(c)?'':wsRows(w,c,1)}${c.adj?c.adj.lines.map(l=>`<div class="wtot sm"><span class="mut">${esc(l.item)}</span><span>${l.kind==='earn'?'+':'−'} ${mw(w,l.amount)}</span></div>`).join(''):''}<div class="wtot"><b>${t('ws_tot')}</b><b>${mw(w,c.salary)}</b></div>${live?wsFoot(w,c):''}</div>
-  ${live&&ask?`<button class="abtn" data-act="appTab" data-k="home">${t('ws_chk')}</button>`:''}
+  ${live&&ask?`<button class="abtn" data-act="wsFocus" data-id="${c.id}">${t('ws_chk')}</button>`:''}
   <div class="acard"><div class="row sp" style="flex-wrap:nowrap"><div><b>${t('ws_slip')}</b><br><span class="sm mut">${p?t('ws_sent',{d:fmt(p.sent)}):t('ws_noslip')}</span></div>${p?`<button class="btn" data-act="appTab" data-k="pay">${t('ws_open')}</button>`:''}</div></div>`}
 
 /* Revamp (21 Dec, Mandy's drawing "Joy's salary screens"): Home answers "where is my salary, when is my pay".
@@ -270,7 +270,7 @@ const wsSettled=c=>isOff(c)||c.status==='paid'||c.status==='claim'||salDone(c)&&
 const wsCur=w=>appCycles(w).filter(c=>!wsSettled(c)).sort((a,b)=>a.due.localeCompare(b.due))[0];
 function wsTrk(st){return `<div class="wtrk" role="list">${['wh_t1','wh_t2','wh_t3'].map((x,i)=>`<div role="listitem" class="${i<st?'ok':i===st?'on':''}"><i></i>${t(i===0&&st>0?'wh_t1d':x)}</div>`).join('')}</div>`}
 /* This month: full salary, the split bar, then the 2 parts */
-function wsHero(w,c){const pct=splitPct(w),you=c?c.cashDue:r2(w.salary*(100-pct)/100),home=c?c.remitDue:r2(w.salary*pct/100);let due=c?c.due:nextPayFor(w);if(!due)return '';if(!c&&appCycles(w).some(x=>x.due===due&&wsSettled(x)))due=payIn(nextYm(ym(due)),w.payday);
+function wsHero(w,c){const pct=splitPct(w),you=c?c.cashDue:r2(w.salary*(100-pct)/100),home=c?c.remitDue:r2(w.salary*pct/100);let due=c?c.due:nextPayFor(w);const last=appCycles(w)[0];if(!c&&last&&due&&last.due>=due)due=payIn(nextYm(ym(last.due)),w.payday);if(!due)return '';
   if(!c&&srAt(salRuleOf(E_(w.employerId).country),salYm(ym(due),w.payday))!=='active')return '';
   const dn=daysBetween(S.date,due),yp=Math.round(you/(you+home||1)*100),s=c?salA(c):'todo',h=c?homeA(c):home?'todo':'none',unpaid=c?!salDone(c):true,n=(s==='recv')+(h==='recv'),tot=h==='none'?1:2,done=n===tot;
   const line=done?t('wq_done'):unpaid?t(dn>=0?'wh_pd':'wq_was',{d:dm(due)}):s==='wait'&&h==='wait'?t('wq_both'):s==='unv'?t('wq_notv'):n?t('wq_1of2'):t('ws_chk');
@@ -283,18 +283,19 @@ const WAL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 function wsChip(w,c){const v=wsView(c);if(!isOff(c)&&c.status!=='claim'&&salA(c)==='todo'&&homeA(c)==='todo')return `<span class="wchip">${t('wh_due',{d:dm(c.due)})}</span>`;
   return `<span class="wchip ${v[3]==='st-g'?'g':v[3]==='st-r'?'r':v[3]==='st-a'?'a':'n'}">${v[2]}</span>`}
 const wsPaidOn=c=>salDone(c)&&homeDone(c)?[c.cashRec&&c.cashRec.on,c.homeAt].filter(Boolean).sort().pop()||c.due:null;
-function wsRecent(w,cs){return cs.map(c=>{const on=wsPaidOn(c);
-  return `<button class="li wsr" data-act="wsMonth" data-id="${c.id}"><span class="m"><b>${t('wh_msal',{m:mOnly(c.ym)})}</b><span>${on&&!isOff(c)?t('ws_paid',{d:dm(on)}):t('wh_pdr',{d:dm(c.due)})}</span></span>${wsChip(w,c)}${chev}</button>`}).join('')}
-/* Home cards: every month that needs an answer, is late, is under investigation, or was answered today. If nothing needs an answer: also this month. */
-function wsCards(w){const cs=appCycles(w).filter(c=>c.status!=='claim'&&!isOff(c)).sort((a,b)=>a.due.localeCompare(b.due)),td=S.date;
-  const ask=c=>!wsSettled(c)&&(salA(c)==='wait'||homeA(c)==='wait'||c.due<td)||String(S.appS.chg||'').startsWith(c.id+'|');
-  const keep=c=>homeA(c)==='inv'||[c.ans,c.hAns].some(a=>a&&a.on===td)||c.unv===td,L=cs.filter(c=>ask(c)||keep(c)),cur=wsCur(w);
-  if(!cs.some(ask)&&cur&&!L.includes(cur))L.push(cur);return L}
+function wsRecent(w,cs,act='wsMonth'){return cs.map(c=>{const on=wsPaidOn(c);
+  return `<button class="li wsr" data-act="${act}" data-id="${c.id}"><span class="m"><b>${t('wh_msal',{m:mOnly(c.ym)})}</b><span>${on&&!isOff(c)?t('ws_paid',{d:dm(on)}):t('wh_pdr',{d:dm(c.due)})}</span></span>${wsChip(w,c)}${chev}</button>`}).join('')}
+/* Home shows one big card only. Order: the month she tapped · the oldest month that needs an answer or is late · the month she answered today · this month · next month.
+   Other months that need an answer or are under investigation: one small row each. */
+function wsMain(w){const cs=appCycles(w).filter(c=>c.status!=='claim'&&!isOff(c)).sort((a,b)=>a.due.localeCompare(b.due)),td=S.date,foc=String(S.appS.chg||S.appS.foc||'').split('|')[0];
+  const ask=c=>!wsSettled(c)&&(salA(c)==='wait'||homeA(c)==='wait'||c.due<td),today=c=>[c.ans,c.hAns].some(a=>a&&a.on===td)||c.unv===td;
+  const main=cs.find(c=>c.id===foc)||cs.find(ask)||cs.filter(today).pop()||wsCur(w)||null;
+  return {main,more:cs.filter(c=>c!==main&&(ask(c)||homeA(c)==='inv'))}}
 function wsHome(w){
-  const cs=appCycles(w),L=wsCards(w),cl=S.claims.filter(c=>c.wid===w.id&&!['compensated','rejected','withdrawn'].includes(c.status));
-  const one=L.length===1?L[0]:null,bad=one&&(homeA(one)==='inv'||salA(one)==='unv'),st=one?(wsSettled(one)?3:salDone(one)&&homeDone(one)?1:0):0;
-  const shl=w.shield==='active'?'':`<div class="shl"><span class="aic">${svg('shield')}</span>${t('wh_noshield')}</div>`,next=L.length&&!(L.every(wsSettled)&&!wsCur(w))?'':wsHero(w,null);
-  return `${endCard(w)}${L.map(c=>wsHero(w,c)).join('')}${next}${L.length<2&&!bad&&(L.length||next)?wsTrk(st):''}
+  const cs=appCycles(w),{main:one,more}=wsMain(w),cl=S.claims.filter(c=>c.wid===w.id&&!['compensated','rejected','withdrawn'].includes(c.status));
+  const bad=one&&(homeA(one)==='inv'||salA(one)==='unv'),st=one?(wsSettled(one)?3:salDone(one)&&homeDone(one)?1:0):0,hero=wsHero(w,one);
+  const shl=w.shield==='active'?'':`<div class="shl"><span class="aic">${svg('shield')}</span>${t('wh_noshield')}</div>`;
+  return `${endCard(w)}${more.length?`<div class="acard wmore">${wsRecent(w,more,'wsFocus')}</div>`:''}${hero}${hero&&!bad?wsTrk(st):''}
   ${cl.map(c=>`<div class="acard"><div class="ahd"><span class="aic">${svg('shield')}</span><div style="flex:1"><h3>${t('case_open')}</h3><span class="sm mut">${c.id} · ${monShort(c.ym)}</span></div></div>${caseSteps(c)}${lateBox(w,c)}</div>`).join('')}
   <div class="qa">${[['salary','salary','wh_q1',''],['salary','send','wh_q2','green'],['pay','pay','q_pay','amber']].map(([k,i,l,c])=>`<button data-act="appTab" data-k="${k}"><span class="aic ${c}">${svg(i)}</span>${t(l)}</button>`).join('')}</div>
   <div class="sech"><h3>${t('wh_recent')}</h3><button class="link sm" data-act="appTab" data-k="salary">${t('see_all')}</button></div>

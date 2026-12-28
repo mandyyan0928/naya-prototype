@@ -296,7 +296,7 @@ const A={
   phVerify:()=>{const v=S.appS.pv;if(val('pco')!==OTP){v.err=1;return}S.users[S.appS.email].phones[v.i].v=true;S.appS.pv=null;toast(t('ph_ok'))},
   phMain:d=>{S.users[S.appS.email].phones.forEach((p,i)=>p.main=i===+d.k);S.appS.pv=null;toast(t('ph_main_ok'))},
   phRemove:d=>{const ps=S.users[S.appS.email].phones;if(ps[+d.k].main)return;ps.splice(+d.k,1);S.appS.pv=null;toast(t('ph_rm_ok'))},
-  appTab:d=>{const u=S.users[S.appS.email]||{};S.appS.tab=d.k;S.appS.pct=null;S.appS.pctEdit=false;S.appS.notif=false;S.appS.pv=null;S.appS.mon=S.appS.no=S.appS.up=S.appS.chg=S.appS.proof=null},
+  appTab:d=>{const u=S.users[S.appS.email]||{};S.appS.tab=d.k;S.appS.pct=null;S.appS.pctEdit=false;S.appS.notif=false;S.appS.pv=null;S.appS.mon=S.appS.no=S.appS.up=S.appS.chg=S.appS.foc=S.appS.proof=null},
   unvTap:()=>{S.appS.unv=true},
   noop:()=>false,
   unvClose:()=>{S.appS.unv=false},
@@ -563,6 +563,7 @@ Object.assign(A,{
     if(h)homeCase(c,rep);else wsSalNo(c,rep);noEnd()},
   /* Change my answer: ask that part again. No to Yes any time, Yes to No within 7 days. The old answer stays until she answers. */
   wsChange:d=>{const c=wsCyc(d);if(!wsCanChange(c,d.p))return;S.appS.chg=c.id+'|'+d.p;S.appS.mon=null;S.appS.tab='home'},
+  wsFocus:d=>{A.appTab({k:'home'});S.appS.foc=d.id},
   wsMonth:d=>{S.appS.back=S.appS.tab==='home'?'home':'salary';S.appS.tab='salary';S.appS.mon=d.id;S.appS.proof=null},
   wsMonthBack:()=>{S.appS.mon=null;S.appS.tab=S.appS.back||'salary'},
   wsProof:d=>{S.appS.proof=S.appS.proof===d.id?null:d.id}
