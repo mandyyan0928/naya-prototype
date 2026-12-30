@@ -130,7 +130,9 @@
 /* Naya Shield card */
 .ind .hero2{padding:16px 16px 16px 72px;color:var(--ink);background:linear-gradient(to bottom right in oklab,#e5f0ff,#fff 50%,#eaf7ee)}
 .ind .hero2 .deco{display:none}
-.ind .hero2 .emb{left:16px;right:auto;top:16px;width:44px;height:44px;border-radius:50%;background:var(--blue);color:#fff}
+/* Dark icon: only for Naya's own services (Naya Shield, Naya Learn). Design system: naya-tile--feature */
+.ind .aic.feat{background:linear-gradient(135deg,#0d1b2a 0%,#0660dc 50%,#168049 100%);color:#fff}
+.ind .hero2 .emb{left:16px;right:auto;top:16px;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#0d1b2a 0%,#0660dc 50%,#168049 100%);color:#fff}
 .ind .hero2 .emb svg{width:24px;height:24px}
 .ind .hero2 .badge{min-height:24px;padding:0 10px;font-size:11px;font-weight:600;background:#dcf0e3;color:#11683b}
 .ind .hero2 .badge::before{display:none}
