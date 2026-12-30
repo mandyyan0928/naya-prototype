@@ -29,8 +29,18 @@
 .wind .pc:focus-visible,.wind .ibox:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .wind .pill.green.top{background:var(--green);color:#fff}
 .wind .igo{display:grid;place-items:center;width:44px;height:44px;margin-right:-13px;border:0;background:none;cursor:pointer}
-.wind .apphd .iscore{flex:none;gap:0;border:0;min-height:44px;cursor:pointer}
-@media(max-width:389px){.wind .apphd .iscore .lb{display:none}}
+.wind .iscore{position:relative;flex:none;display:flex;align-items:center;gap:6px;height:40px;padding:0 10px 0 6px;border:0;border-radius:99px;background:linear-gradient(135deg,#f7faff 0%,#dce9fc 100%);box-shadow:0 4px 14px -5px rgba(14,27,58,.45),inset 0 0 0 1px rgba(255,255,255,.65);color:#0d1b2a;font:inherit;text-align:left;cursor:pointer}
+.wind .iscore::after{content:"";position:absolute;inset:-2px 0}
+.wind .iscore .rg{position:relative;width:28px;height:28px;flex:none}
+.wind .iscore .rg>svg{display:block;width:28px;height:28px;transform:rotate(-90deg);fill:none;stroke:rgba(13,27,42,.18);stroke-width:4}
+.wind .iscore .rg .v{stroke:#0d1b2a;stroke-linecap:round}
+.wind .iscore .rg i{position:absolute;inset:4px;display:grid;place-items:center;border-radius:50%;background:#0d1b2a;color:#bbd7ff}
+.wind .iscore .rg i svg{width:12px;height:12px;stroke-width:2.6}
+.wind .iscore .tx{display:block;line-height:1}
+.wind .iscore small{display:block;font-size:7.5px;font-weight:700;letter-spacing:.14em;line-height:1;text-transform:uppercase;color:rgba(13,27,42,.7)}
+.wind .iscore b{display:block;margin-top:2px;font-size:12px;font-weight:800;line-height:1;color:#0d1b2a;font-variant-numeric:tabular-nums}
+.wind .iscore em{font-style:normal;font-weight:600;color:rgba(13,27,42,.5)}
+@media(max-width:389px){.wind .iscore{padding-left:10px}.wind .iscore .rg{display:none}}
 .wind .idisc{text-align:center;padding:0 8px}
 .phone .ichat{position:absolute;right:16px;bottom:96px;z-index:5;width:56px;height:56px;border-radius:50%;border:3px solid #0660dc;background:#fff;display:grid;place-items:center;box-shadow:0 2px 4px rgba(11,28,52,.05),0 12px 24px -12px rgba(11,28,52,.22);cursor:pointer}
 .phone .ichat img{width:30px}
