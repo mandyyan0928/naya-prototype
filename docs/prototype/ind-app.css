@@ -11,7 +11,9 @@
   --disp:Inter,system-ui,sans-serif;
   color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .phone:has(.ind){--abg:#f4f7fb}
-.phone:has(.scr.ind .apphd) .notch{background:#0660dc;color:#fff;font-weight:600}
+/* Status strip (30px) and header (68px) share one gradient and one set of rings, so there is no line between them */
+.phone:has(.scr.ind .apphd){--hgrad:linear-gradient(160deg,#0660dc 0%,#0453bb 55%,#034698 100%);--rings:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' fill='none' stroke='%23fff' stroke-width='1.2' opacity='.16'%3E%3Ccircle cx='180' cy='180' r='60'/%3E%3Ccircle cx='180' cy='180' r='100'/%3E%3Ccircle cx='180' cy='180' r='140'/%3E%3Ccircle cx='180' cy='180' r='179'/%3E%3C/svg%3E")}
+.phone:has(.scr.ind .apphd) .notch{background:var(--rings) right -96px top -96px no-repeat,var(--hgrad) 0 0/100% 98px no-repeat #0660dc;color:#fff;font-weight:600}
 .scr.ind{padding:0 16px 28px;font-size:14px;line-height:1.45}
 .scr.ind:has(>.apphd)>*{margin-top:20px!important;margin-bottom:0!important}
 .scr.ind:has(>.apphd)>.sech+*{margin-top:12px!important}
@@ -20,7 +22,7 @@
 
 /* header */
 .scr.ind:has(>.apphd)>.apphd{margin:0 -16px!important;padding:8px 16px 16px;color:#fff;box-shadow:0 10px 30px -16px rgba(11,28,52,.45);
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360' fill='none' stroke='%23fff' stroke-width='1.2' opacity='.16'%3E%3Ccircle cx='180' cy='180' r='60'/%3E%3Ccircle cx='180' cy='180' r='100'/%3E%3Ccircle cx='180' cy='180' r='140'/%3E%3Ccircle cx='180' cy='180' r='179'/%3E%3C/svg%3E") right -96px top -126px no-repeat,linear-gradient(160deg,#0660dc 0%,#0453bb 55%,#034698 100%)}
+  background:var(--rings) right -96px top -126px no-repeat,var(--hgrad) 0 -30px/100% 98px no-repeat #034698}
 .ind .who2{gap:12px}.ind .who2 small{font-size:11px;font-weight:400;color:rgba(255,255,255,.85);line-height:1.25}
 .ind .who2 b{display:block;font-size:15px;font-weight:700;line-height:1.25;margin-top:2px}
 .ind .av{width:40px;height:40px;background:rgba(255,255,255,.2);box-shadow:0 0 0 2px rgba(255,255,255,.4);font-size:14px;font-weight:700}
