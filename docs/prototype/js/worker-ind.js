@@ -2,7 +2,6 @@
    Same app as Worker App PH, other settings. Screens reuse the PH worker app's components (style.css, ind-app.css).
    Content comes from the Naya Indonesia prototype. Built so far: Home, sign up, ID check. */
 const IND_X={
-  learn:'<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
   bank:'<path d="M3 22h18"/><path d="M6 18v-7"/><path d="M10 18v-7"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="m12 2 8 5H4z"/>',
   bookmark:'<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
   file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m9 15 2 2 4-4"/>',
@@ -20,14 +19,14 @@ const IND_WORKERS={
     interview:{emp:'lim',job:'Elderly Caregiver',on:'2026-11-24',at:'3:17 pm WIB'},
     jobs:[['lim','Elderly Caregiver','SGD 850/mo','Singapore',98],['foxconn','Quality Control Inspector','TWD 29,000/mo','Taiwan',86],['sats','Food Preparation Assistant','SGD 1,600/mo','Singapore',86]]},
   bambang:{name:'Bambang Wijaya',note:'Onboarding · Step 5 of 9',hello:'Getting you ready',score:215,mode:'ready'},
-  melati:{name:'Melati Sari',note:'Working in Singapore · Shield active',hello:'Working overseas',score:215,mode:'working'}};
+  yuni:{name:'Yuni Astuti',note:'First day at work',hello:'Working overseas',score:215,mode:'working',work:{emp:'wong',job:'Domestic Helper',to:'Singapore',start:'2026-11-24',end:'2028-11-23',pay:7}},
+  melati:{name:'Melati Sari',note:'Working in Singapore since Jan 2026',hello:'Working overseas',score:215,mode:'working',work:{emp:'lim',job:'Elderly Caregiver',to:'Singapore',start:'2026-01-13',end:'2028-01-12',pay:7,started:1}}};
 const IND_COUNTRIES=[['Singapore',3,'sg'],['Taiwan',2,'tw'],['Saudi Arabia',2,'sa'],['Hong Kong',1,'hk']]; /* pictures: img/ind/city-*.svg, flag-*.svg */
 const IND_EMPLOYERS=[['lim',565,1],['foxconn',450,2],['sats',450,1],['wong',445,1],['tan',325,1],['saud',325,2]];
-const IND_CERTS=[['Certified Domestic Helper','Awarded for completing all foundational domestic work lessons and passing the Naya practical exam.'],['Workplace English (Singapore)','Awarded after completing Speaking, Reading and Listening lessons and passing the Naya English assessment.'],['Food Hygiene & Safety','Safe food handling, storage temperatures, cross-contamination and personal hygiene for kitchen and F&B roles.']];
 /* Saved with the shared demo data, so Reset clears it too */
-const indS=()=>{const s=S.ind||(S.ind={by:'countries'});if(!s.users){s.lang='en';s.users=indUsers();s.appS={stage:'home',email:IND_MAIL[s.w]||IND_MAIL.siti,tab:'home'}}return s};
-const IND_MAIL={siti:'siti.nurhaliza@gmail.com',dewi:'dewi.lestari@gmail.com',bambang:'bambang.wijaya@gmail.com',melati:'melati.sari@gmail.com'};
-const indUsers=()=>Object.fromEntries(Object.entries(IND_MAIL).map(([w,e],i)=>[e,{pass:'demo1234',google:w==='siti',w,name:IND_WORKERS[w].name,psn:['3301055503960001','3201084107940002','3273011209900003','3578026411920004'][i],kyc:true,phones:[{n:'+62 812 0000 000'+(i+1),v:true,main:true}]}]));
+const indS=()=>{const s=S.ind||(S.ind={by:'countries'});if(!s.users){s.lang='en';s.users=indUsers();s.appS={stage:'home',email:IND_MAIL[s.w]||IND_MAIL.siti,tab:'home'}}if(!s.users[IND_MAIL.yuni])s.users[IND_MAIL.yuni]=indUsers()[IND_MAIL.yuni];return s};
+const IND_MAIL={siti:'siti.nurhaliza@gmail.com',dewi:'dewi.lestari@gmail.com',bambang:'bambang.wijaya@gmail.com',melati:'melati.sari@gmail.com',yuni:'yuni.astuti@gmail.com'};
+const indUsers=()=>Object.fromEntries(Object.entries(IND_MAIL).map(([w,e],i)=>[e,{pass:'demo1234',google:w==='siti',w,name:IND_WORKERS[w].name,psn:['3301055503960001','3201084107940002','3273011209900003','3578026411920004','3402085708950005'][i],kyc:true,phones:[{n:'+62 812 0000 000'+(i+1),v:true,main:true}]}]));
 
 /* ---------- Indonesia settings for the shared sign up and ID check ---------- */
 APP.ID={langs:[['id','ID'],['en','EN']],cc:'+62',ccs:[['+62','Indonesia']],phEx:'812 3456 7890',email:'rina.wulandari@gmail.com',support:'support@naya.app',
@@ -102,29 +101,34 @@ const iSec=(t,k,l)=>`<div class="sech"><h3>${t}</h3>${k?`<button class="link sm"
 const iJobs=n=>`${n} ${n===1?'job':'jobs'}`;
 
 /* ---------- Home ---------- */
-function indQuick(){return `<div class="qa q4">${[['brief','Jobs',''],['learn','Naya Learn','feat'],['send','Send Money','green'],['bank','Loan','']].map(([i,l,c])=>`<button ${iSoon(l)}><span class="aic ${c}">${iSvg(i)}${i==='learn'?'<span class="free">Free</span>':''}</span>${l}</button>`).join('')}</div>`}
-function indLearn(){return `<div class="acard"><div class="ahd"><span class="aic feat">${iSvg('learn')}</span><div style="flex:1"><h3>Naya Learn</h3><span class="sm mut">0 certificates · 0/29 lessons</span></div><button class="igo" ${iSoon('Naya Learn')} aria-label="Open Naya Learn">${iChev}</button></div><div class="row sp sm"><span>Next: Porridge Chef (AI Video Exam)</span><span class="mut">0%</span></div>${iBar(0)}</div>`}
 function indInterview(w){const v=w.interview;if(!v||S.date>v.on)return '';const now=S.date===v.on;
   return `<div class="acard"><div class="row sp" style="margin-bottom:12px"><h3>Upcoming interview</h3><span class="pill ${now?'red':'blue'}">${now?'Starts in 10 min':fmt(v.on)}</span></div>
   <div class="ahd">${iPhoto(v.emp)}<div style="flex:1"><h3>${IND_EMP[v.emp][0]}</h3><span class="sm mut">${v.job} · Video interview</span></div></div>
   <p class="note">${fmt(v.on)} · ${v.at}</p><button class="abtn go" ${iSoon('Interview')}>${iSvg('video')}Join now</button></div>`}
-function indMyJobs(w){return `${iSec('My Jobs','My Jobs','View all')}<div class="qa q4">${[['bookmark','Saved',''],['file','Applied','green'],['cal','Invited','amber'],['award','Offered','']].map(([i,l,c],k)=>`<button ${iSoon(l+' jobs')}><span class="aic ${c}">${iSvg(i)}${k===2&&w.my[k]?'<i class="dot"></i>':''}</span><span class="cap"><b>${w.my[k]}</b>${l}</span></button>`).join('')}</div>`}
+/* Shown only after she has saved, applied, been invited or got an offer */
+function indMyJobs(w){return !w.my.some(x=>x)?'':`${iSec('My Jobs','My Jobs','View all')}<div class="qa q4">${[['bookmark','Saved',''],['file','Applied','green'],['cal','Invited','amber'],['award','Offered','']].map(([i,l,c],k)=>`<button ${iSoon(l+' jobs')}><span class="aic ${c}">${iSvg(i)}${k===2&&w.my[k]?'<i class="dot"></i>':''}</span><span class="cap"><b>${w.my[k]}</b>${l}</span></button>`).join('')}</div>`}
 /* Match label: solid green from 90%, light green below */
 const iMatch=m=>`<span class="pill green ${m>=90?'top':''}">${m}% match</span>`;
 function indJobs(w){return `${iSec('Career Opportunities','Jobs')}<div class="acard boxes">${w.jobs.map(([e,t,p,c,m])=>`<button class="ibox" ${iSoon('Job details')}>${iPhoto(e)}<span class="m"><span class="row">${iMatch(m)}<span class="up">${p}</span></span><b>${t}</b><span class="tx">${IND_EMP[e][0]} · ${c}</span></span>${iChev}</button>`).join('')}</div>`}
 function indExplore(){const by=indS().by;
   return `${iSec('Explore by',by==='countries'?'All countries':'All employers')}<div class="lang" role="group" aria-label="Explore by" style="align-self:flex-start;width:max-content">${[['countries','Countries'],['employers','Employers']].map(([k,l])=>`<button class="${by===k?'on':''}" aria-pressed="${by===k}" data-act="indBy" data-k="${k}">${l}</button>`).join('')}</div>
   <div class="pcs">${by==='countries'?IND_COUNTRIES.map(([c,n,k])=>`<button class="pc" ${iSoon('Jobs in '+c)}><img class="pic" src="img/ind/city-${k}.svg" alt=""><img class="flag" src="img/ind/flag-${k}.svg" alt=""><span class="in"><b>${c}</b><span class="tx"><span class="up">${iJobs(n)}</span></span></span></button>`).join(''):IND_EMPLOYERS.slice(0,4).map(([e,s,n])=>`<button class="pc" ${iSoon('Employer profile')}><img class="pic ${IND_EMP[e][2]?'logo':''}" src="img/ind/${IND_EMP[e][1]}" alt=""><span class="in"><b>${IND_EMP[e][0]}</b><span class="tx"><span class="up">${iJobs(n)}</span> · Score ${s}</span></span></button>`).join('')}</div>`}
-function indCareer(){return `${iSec('Career Development','Naya Learn')}<div class="acard boxes">${IND_CERTS.map(([t,s])=>`<button class="ibox" ${iSoon('Certificate')}><span class="aic">${iSvg('award')}</span><span class="m"><b>${t}</b><span class="tx cut">${s}</span><span class="up">+30 Job Score</span></span>${iChev}</button>`).join('')}</div>`}
 function indReady(){const part=(i,t,s,d,n,x)=>`<div class="acard pad"><div class="ahd"><span class="aic">${iSvg(i)}</span><div style="flex:1"><h3>${t}</h3><span class="sm mut">${s}</span></div></div>${iBar(Math.round(d/n*100))}<div class="row sp sm mut" style="margin-top:8px"><span>${x}</span><b style="color:var(--blue)">${d}/${n} steps done</b></div></div>`;
   return `${iSec('Your Journey to Singapore')}<div class="acard pad"><div class="row sp" style="margin-bottom:12px"><h3>You’re hired!</h3><span class="pill green">Deposit paid</span></div>
   <div class="ahd">${iPhoto('lim')}<div style="flex:1"><h3>Lim Family</h3><span class="sm mut">Driver (Family)<br>Bandung, Indonesia → Singapore</span></div></div>
   <div class="chips"><div class="chip"><span class="k">Steps left</span><b>5</b></div><div class="chip"><span class="k">Steps confirmed</span><b>4/9</b></div></div>${iBar(44)}<p class="sm" style="margin-top:8px">Step 5: <b>Work permit application (IPA)</b></p></div>
   ${iSec('Tracking Process','Deployment tracker','View all')}${part('bldg','Origin · Indonesia','P3MI · BP2MI / KP2MI',4,6,'Starting soon')}${part('globe','Destination · Singapore','EA · Ministry of Manpower',0,3,'Now: <b style="color:var(--ink)">Work permit application (IPA)</b>')}
   <button class="abtn" ${iSoon('Deployment tracker')}>See what’s needed at each step</button>`}
-function indWorking(){const row=(i,c,t,s,p)=>`<div class="wrw"><span class="aic ${c}">${iSvg(i)}</span><div class="m"><b>${t}</b><span class="s">${s}</span></div>${p}</div>`;
-  return `<div class="whero"><div class="wtop"><small>Earnings</small><p class="big">S$2,400</p><p class="pd">≈ Rp 28.8M</p></div>
-  ${row('coins','amber',D(S.date).toLocaleDateString('en-GB',{month:'short',timeZone:'UTC'})+' payout','S$800 · Received S$0','<span class="wchip a">Pending S$800</span>')}${row('bank','','Credit','Rp 0M of 30M','')}${row('shieldok','feat','Naya Shield','Protected','<span class="wchip g">Active</span>')}</div>`}
+/* Working overseas: "My work" takes the place of My Jobs. The first day question stays until she says yes. */
+const indNextPay=d=>{const n=D(S.date),x=new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth()+(n.getUTCDate()>d?1:0),d));return x.toISOString().slice(0,10)};
+const indDays=(a,b)=>Math.round((D(b)-D(a))/864e5),inDays=n=>n===0?'Today':n===1?'Tomorrow':n+' days';
+function indLeft(end){const a=D(S.date),b=D(end);b.setUTCDate(b.getUTCDate()+1);if(b<=a)return 'Ended';const m=(b.getUTCFullYear()-a.getUTCFullYear())*12+b.getUTCMonth()-a.getUTCMonth()-(b.getUTCDate()<a.getUTCDate()?1:0);return m>1?m+' months':m===1?'1 month':(n=>n===1?'Last day':n+' days')(indDays(S.date,end)+1)}
+function indFirst(k){const j=IND_WORKERS[k].work,a=(indS().first||{})[k];if(S.date<j.start||S.date>j.end||a==='yes'||a===S.date||j.started)return '';
+  return `<div class="acard"><div class="row sp" style="margin-bottom:12px"><h3>Your first day</h3><span class="pill blue">${S.date===j.start?'Today':fmt(j.start)}</span></div>${indEmp(j)}<p class="b" style="margin-top:4px">${S.date===j.start?'Did you start work today?':'Have you started work?'}</p><div class="yn"><button class="abtn" data-act="indFirst" data-k="yes">Yes, I started</button><button class="abtn sec" data-act="indFirst" data-k="no">Not yet</button></div></div>`}
+const indEmp=j=>`<div class="ahd">${iPhoto(j.emp)}<div style="flex:1"><h3>${IND_EMP[j.emp][0]}</h3><span class="sm mut">${j.job} · ${j.to}</span></div></div>`;
+function indWorking(k){const j=IND_WORKERS[k].work,p=indNextPay(j.pay),chip=(a,b,c)=>`<div class="chip"><span class="k">${a}</span><b>${b}</b><span class="k">${c}</span></div>`,row=(i,c,t,s,x)=>`<div class="mrow"><span class="aic ${c}">${iSvg(i)}</span><div class="m"><b>${t}</b><span>${s}</span></div>${x}</div>`,call=n=>`<button class="btn s" ${iSoon('Call '+n)} aria-label="Call ${n}">Call</button>`;
+  return `${indFirst(k)}${iSec('My work')}<div class="acard pad">${indEmp(j)}<div class="chips">${chip('Next payday',fmt(p).replace(/ \d{4}$/,''),inDays(indDays(S.date,p)))}${chip('Contract left',indLeft(j.end),'Until '+fmt(j.end))}</div></div>
+  <div class="acard wmore"><button class="mrow" ${iSoon('My contract')}><span class="aic">${iSvg('file')}</span><span class="m"><b>My contract</b><span>Salary, rest days, end date</span></span>${iChev}</button>${row('bldg','green','My agency in '+j.to,'Ask about work or my permit',call('my agency in '+j.to))}${row('bldg','amber','My agency in Indonesia','Ask about going home',call('my agency in Indonesia'))}</div>`}
 /* Job Score badge in the header: the ring fills with the score out of 1000 */
 const indScore=n=>`<button class="iscore" ${iSoon('Job Score')} aria-label="Job Score ${n} of 1000"><span class="rg"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle class="v" cx="18" cy="18" r="15" stroke-dasharray="${(n/1000*94.25).toFixed(1)} 94.25"/></svg><i>${iSvg('brief')}</i></span><span class="tx"><small>Job Score</small><b>${n}<em>/1000</em></b></span></button>`;
 /* New account: the same Home. A card on top says what is missing before she can apply. */
@@ -138,7 +142,7 @@ function indSheet(u){if(!u.st||indCan(u))return unvSheet();const k=u.st==='wait'
   return `<div class="shbg" data-act="unvClose"><div class="acard" data-act="noop"><div class="aic amber" style="margin-bottom:12px">${iSvg(k[0])}</div><h2>${t(k[1])}</h2><p class="sub2">${t(k[2],{d:u.from?fmt(u.from):''})}</p><button class="abtn" data-act="unvClose">${t('how_ok')}</button></div></div>`}
 function indHome(){const u=indU(),nw=!u.w,w=nw?{...IND_WORKERS.siti,name:u.name||'',hello:'Welcome'}:IND_WORKERS[u.w],em=indS().appS.email,f=(w.name||em.split(/[@.]/)[0].replace(/^./,c=>c.toUpperCase())).split(' ');
   return `<div class="apphd"><div class="who2"><span class="av">${f[0][0]+(f[1]||'').slice(0,1)}</span><div><small>${w.hello}</small><b>Hi, ${f[0]}</b></div></div><div style="display:flex;gap:8px;align-items:center">${nw?'':indScore(w.score)}<button class="ibtn" ${iSoon('Notifications')} aria-label="Notifications">${iSvg('bell')}<i class="d"></i></button></div></div>
-  ${nw?indUnv(u)+indQuick()+indJobs(w)+indExplore()+indLearn():w.mode==='working'?indWorking()+indLearn():w.mode==='ready'?indQuick()+indReady()+indCareer():indQuick()+indLearn()+indInterview(w)+indMyJobs(w)+indJobs(w)+indExplore()+indCareer()}
+  ${nw?indUnv(u)+indJobs(w)+indExplore():w.mode==='working'?indWorking(u.w):w.mode==='ready'?indReady():indInterview(w)+indJobs(w)+indMyJobs(w)+indExplore()}
   <p class="sm mut idisc">Naya operates as a technology aggregator. All financial and employment services are provided by licensed third-party partners.</p>`}
 
 /* ---------- page: phone and sample workers ---------- */
@@ -157,7 +161,7 @@ function workerIndView(){const s=indS(),a=s.appS,home=a.stage==='home'&&indU(),u
   ${nw&&home&&!u.kyc?row('She taps Apply on a job','Not verified: she is asked to verify first',go('indApply','','Try')):''}${nw&&u.st==='wait'?row('Naya Admin reviews the ID','After 3 tries',go('indApprove','','Approve')):''}</div></div></div>`}
 
 /* ---------- guide (same Guide button, IND steps) ---------- */
-const IND_GUIDE=[['New worker signs up','Rina · Email, code, phone number','welcome','indNew'],['Worker verifies her identity','Rina · KTP, selfie and consent','kyc','indNew'],['Worker looks for a job','Siti · Home with matched jobs','siti'],['Worker has an interview','Dewi · Upcoming interview on Home','dewi'],['Worker gets ready to leave','Bambang · Step 5 of 9','bambang'],['Worker is working overseas','Melati · Earnings, credit and Naya Shield','melati']];
+const IND_GUIDE=[['New worker signs up','Rina · Email, code, phone number','welcome','indNew'],['Worker verifies her identity','Rina · KTP, selfie and consent','kyc','indNew'],['Worker looks for a job','Siti · Home with matched jobs','siti'],['Worker has an interview','Dewi · Upcoming interview on Home','dewi'],['Worker gets ready to leave','Bambang · Step 5 of 9','bambang'],['Worker starts her first day','Yuni · Did you start work today?','yuni'],['Worker is working overseas','Melati · My work, contract and agencies','melati']];
 function indGuide(){return `<div class="guide" role="complementary"><div class="gh"><div><h2>Demo guide · IND</h2><p class="sm mut">Sign up, then Home at each stage. More steps come as the screens are moved.</p></div><button class="x" data-act="guide" aria-label="Close guide">×</button></div>
 <ol>${IND_GUIDE.map(g=>`<li><div><b>${g[0]}</b><span>${g[1]}</span></div><button class="btn s" data-act="${g[3]||'indAs'}" data-k="${g[2]}">Go</button></li>`).join('')}</ol></div>`}
 const indUp=()=>setTimeout(()=>{const x=document.querySelector('.scr');if(x)x.scrollTop=0});

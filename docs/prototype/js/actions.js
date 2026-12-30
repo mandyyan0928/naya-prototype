@@ -608,6 +608,7 @@ Object.assign(A,{
   indNew:d=>{indNew(d.k);indUp()},
   indKtp:d=>{indKtp(d.k);indUp()},
   indApprove:()=>{indApprove();indUp()},
+  indFirst:d=>{const s=indS(),w=indU().w;(s.first||(s.first={}))[w]=d.k==='yes'?'yes':S.date;toast(d.k==='yes'?'Thank you. Your first day is confirmed.':'OK. We will ask you again tomorrow.')},
   indApply:()=>{indApply()},
   kycNext:()=>{S.appS.stage='home';toast('Job profile: coming next')},
   indBy:d=>{indS().by=d.k},

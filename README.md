@@ -51,3 +51,5 @@ Same app and top menu as PH, other settings. It reuses the PH worker app's compo
 - Content comes from the Naya Indonesia prototype (version of 29 Dec 2026).
 - Built so far: Home, for 4 stages (finding a job, interview, getting ready, working overseas). Other buttons show "coming next".
 - Demo date, Next payday, +1 day, +7 days, Guide and Reset are shared with PH.
+
+**IND Home changes with the worker's stage** (`indHome()` in `js/worker-ind.js`). No shortcut icon row and no Naya Learn (not built at this stage). Cards show only when she must do something (`indUnv`, `indInterview`, `indFirst`). `indMyJobs` shows only when one number is above 0. After she starts work, `indWorking` ("My work") takes its place.
