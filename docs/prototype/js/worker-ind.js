@@ -1,6 +1,6 @@
 /* Naya prototype: Worker App IND (Indonesia).
    Same app as Worker App PH, other settings. Screens reuse the PH worker app's components (style.css, ind-app.css).
-   Content comes from the Naya Indonesia prototype. Built so far: Home. */
+   Content comes from the Naya Indonesia prototype. Built so far: Home, sign up, ID check. */
 const IND_X={
   learn:'<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
   bank:'<path d="M3 22h18"/><path d="M6 18v-7"/><path d="M10 18v-7"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="m12 2 8 5H4z"/>',
@@ -25,7 +25,73 @@ const IND_COUNTRIES=[['Singapore',3,'sg'],['Taiwan',2,'tw'],['Saudi Arabia',2,'s
 const IND_EMPLOYERS=[['lim',565,1],['foxconn',450,2],['sats',450,1],['wong',445,1],['tan',325,1],['saud',325,2]];
 const IND_CERTS=[['Certified Domestic Helper','Awarded for completing all foundational domestic work lessons and passing the Naya practical exam.'],['Workplace English (Singapore)','Awarded after completing Speaking, Reading and Listening lessons and passing the Naya English assessment.'],['Food Hygiene & Safety','Safe food handling, storage temperatures, cross-contamination and personal hygiene for kitchen and F&B roles.']];
 /* Saved with the shared demo data, so Reset clears it too */
-const indS=()=>S.ind||(S.ind={w:'siti',by:'countries'});
+const indS=()=>{const s=S.ind||(S.ind={by:'countries'});if(!s.users){s.lang='en';s.users=indUsers();s.appS={stage:'home',email:IND_MAIL[s.w]||IND_MAIL.siti,tab:'home'}}return s};
+const IND_MAIL={siti:'siti.nurhaliza@gmail.com',dewi:'dewi.lestari@gmail.com',bambang:'bambang.wijaya@gmail.com',melati:'melati.sari@gmail.com'};
+const indUsers=()=>Object.fromEntries(Object.entries(IND_MAIL).map(([w,e],i)=>[e,{pass:'demo1234',google:w==='siti',w,name:IND_WORKERS[w].name,psn:['3301055503960001','3201084107940002','3273011209900003','3578026411920004'][i],kyc:true,phones:[{n:'+62 812 0000 000'+(i+1),v:true,main:true}]}]));
+
+/* ---------- Indonesia settings for the shared sign up and ID check ---------- */
+APP.ID={langs:[['id','ID'],['en','EN']],cc:'+62',ccs:[['+62','Indonesia']],phEx:'812 3456 7890',email:'rina.wulandari@gmail.com',support:'support@naya.app',
+  mark:'brief',ben:[['brief','blue'],['wallet','green'],['shieldok','amber']],next:[['id','blue'],['acc','amber'],['brief','green']],idEx:'0000000000000000',consent:true,check:()=>indCheck(),tx:{
+en:{welcome_t:'Work with peace, build a brighter future.',welcome_s:'The trusted app for Indonesian migrant workers.',ben1:'Find overseas jobs that match you',ben2:'Send money home with licensed partners',ben3:'Naya Shield: salary protection',
+ ph_s2:'We use it to contact you about jobs and interviews.',cr_1s:'About 2 minutes. You need your KTP and a selfie.',cr_2t:'Build your job profile',cr_2s:'Employers use it to match you to jobs.',cr_3t:'Find overseas jobs',cr_3s:'See your match % and apply.',
+ kyc_s:'A one-time check. After this you can apply for jobs.',psn:'KTP number (NIK)',idphoto:'Photo of your KTP',cf_kyc:'Send your KTP and selfie for verification?',nv_s:'Verify your identity first. Then you can apply for jobs.',nv_banner:'One-time check, about 2 minutes. Then you can apply for jobs.',
+ nik_bad:'Enter the 16-digit NIK on your KTP.',cons:'I consent to Naya using my <b>KTP and selfie</b> to verify my identity.',cons_how:'How we use it',
+ how_t:'How we use your KTP and selfie',how_1:'What we collect',how_1s:'Your NIK, a photo of your KTP, and your selfie.',how_2:'Why',how_2s:'To check that the KTP is yours and that you are 18 or older.',how_3:'How long we keep it',how_3s:'While your account is active, and up to 7 years after.',how_4:'Your rights',how_4s:'See, correct or withdraw in Profile → Privacy.',how_ok:'OK',
+ kr_ok:'Identity verified',kr_ok_s:'Next, build your job profile so employers can find you.',kr_next:'Build my job profile',
+ kr_photo:'We need a new photo',kr_photo_s:'Your KTP photo is not clear, or it does not match the number. Check the number and take the photo again in good light.',kr_left:'{n} tries left',kr_left1:'1 try left',kr_again:'Try again',
+ kr_wait:'We’re still checking',kr_wait_s:'Naya is reviewing your ID. We’ll send you a notification when it’s done.',kr_wait_n:'You can look at jobs now. You can apply once your ID is verified.',
+ kr_age:'You must be 18 or older',kr_age_s:'You must be 18 or older to apply for overseas jobs. You can verify again from {d}.',
+ kr_used:'This KTP is already used',kr_used_s:'Another Naya account uses this KTP. Contact Naya Admin.'},
+id:{lang:'Bahasa',back:'Kembali',welcome_t:'Bekerja dengan tenang, bangun masa depan lebih cerah.',welcome_s:'Aplikasi tepercaya untuk pekerja migran Indonesia.',ben1:'Temukan pekerjaan di luar negeri yang cocok untuk Anda',ben2:'Kirim uang ke rumah lewat mitra berizin',ben3:'Naya Shield: perlindungan gaji',
+ g_cont:'Lanjutkan dengan Google',em_signup:'Daftar dengan email',have2:'Saya sudah punya akun',step:'Langkah {n} dari 3',create:'Buat akun',reg_s:'Buat akun dengan email dan kata sandi.',email:'Alamat email',password:'Kata sandi',cont:'Lanjutkan',
+ otp_t:'Cek email Anda',otp_s:'Kami mengirim kode 6 digit ke',code:'Kode 6 digit',bad_otp:'Kode salah. Coba 123456.',fill:'Isi kode demo',verify:'Verifikasi',resend_q:'Belum menerima kode?',resend:'Kirim ulang kode',resent_a:'Kode baru dikirim ke ',resent_b:'. Kode lama tidak berlaku lagi.',
+ last_step:'Langkah terakhir',ph_t:'Tambahkan nomor telepon',ph_s2:'Kami memakainya untuk menghubungi Anda soal pekerjaan dan wawancara.',ph_cc:'Kode negara',ph_no:'Nomor telepon',ph_later:'Nomor ini bisa diverifikasi nanti di Akun.',ph_cont:'Lanjutkan',ph_bad:'Masukkan nomor telepon yang benar.',ph_used:'Nomor ini dipakai akun lain. Gunakan nomor lain.',ph_dup_own:'Nomor ini sudah Anda tambahkan.',
+ cr_t:'Akun berhasil dibuat!',cr_s:'Selamat datang di NAYA,',cr_next:'Langkah berikutnya',cr_1t:'Verifikasi identitas Anda',cr_1s:'Sekitar 2 menit. Siapkan KTP dan selfie.',cr_2t:'Buat profil kerja',cr_2s:'Dipakai pemberi kerja untuk mencocokkan Anda dengan pekerjaan.',cr_3t:'Cari kerja di luar negeri',cr_3s:'Lihat % kecocokan Anda dan lamar.',cr_later:'Nanti saja',
+ login_t:'Masuk',login:'Masuk',g_or:'atau',bad_login:'Email atau kata sandi salah.',forgot:'Lupa kata sandi?',g_help:'Tidak bisa masuk dengan Google?',g_pick:'Pilih akun',g_to:'untuk melanjutkan ke NAYA',g_other:'Gunakan akun lain',
+ gh_t:'Tidak bisa masuk dengan Google?',gh_1:'Coba Pemulihan Akun Google dulu.',gh_btn:'Buka Pemulihan Akun Google',gh_2:'Masih tidak bisa masuk? Kirim email ke Bantuan NAYA dari aplikasi email Anda:',gh_3:'Tulis email Google yang Anda pakai untuk NAYA dan penjelasan singkat masalahnya.',gh_4:'Tim Bantuan memeriksa bahwa akun itu milik Anda, lalu mengirim tautan reset sekali pakai. Buka tautannya, buat kata sandi NAYA, lalu masuk dengan email.',
+ fp_t:'Lupa kata sandi',fp_s:'Masukkan email yang Anda pakai untuk NAYA. Kami akan mengirim tautan reset.',fp_none:'Tidak ada akun NAYA dengan email ini.',fp_send:'Kirim tautan reset',rs_sent_t:'Cek email Anda',rs_sent_s:'Kami mengirim tautan reset ke',rs_open:'Buka tautan reset (demo)',rs_t:'Buat kata sandi baru',rs_new:'Kata sandi baru',rs_conf:'Ulangi kata sandi baru',rs_save:'Simpan kata sandi',rs_short:'Gunakan minimal 8 karakter.',rs_match:'Kata sandi tidak sama.',rs_ok:'Kata sandi diperbarui. Silakan masuk.',
+ kyc_t:'Verifikasi identitas Anda',kyc_s:'Cukup sekali. Setelah ini Anda bisa melamar pekerjaan.',psn:'Nomor KTP (NIK)',idphoto:'Foto KTP Anda',upload:'Unggah foto',uploaded:'Sudah diunggah',selfie:'Ambil selfie',selfie_s:'Lihat lurus ke kamera di tempat yang terang.',selfie_ok:'Wajah cocok',cam:'Buka kamera',kyc_go:'Verifikasi saya',cft:'Mohon konfirmasi',cf_kyc:'Kirim KTP dan selfie Anda untuk verifikasi?',secure:'Data Anda dienkripsi dan hanya dipakai untuk memverifikasi Anda.',checking:'Memeriksa identitas Anda…',wait:'Hanya beberapa detik.',home_go:'Ke beranda',
+ nv_t:'Akun belum diverifikasi',nv_s:'Verifikasi identitas Anda dulu. Setelah itu Anda bisa melamar pekerjaan.',nv_banner:'Cukup sekali, sekitar 2 menit. Setelah itu Anda bisa melamar pekerjaan.',nv_go:'Verifikasi sekarang',nv_later:'Nanti',
+ nik_bad:'Masukkan 16 digit NIK di KTP Anda.',cons:'Saya setuju Naya memakai <b>KTP dan selfie</b> saya untuk memverifikasi identitas saya.',cons_how:'Cara kami memakainya',
+ how_t:'Cara kami memakai KTP dan selfie Anda',how_1:'Yang kami kumpulkan',how_1s:'NIK, foto KTP, dan selfie Anda.',how_2:'Tujuannya',how_2s:'Memastikan KTP itu milik Anda dan usia Anda minimal 18 tahun.',how_3:'Berapa lama disimpan',how_3s:'Selama akun Anda aktif, dan paling lama 7 tahun sesudahnya.',how_4:'Hak Anda',how_4s:'Lihat, perbaiki, atau tarik persetujuan di Profil → Privasi.',how_ok:'OK',
+ kr_ok:'Identitas terverifikasi',kr_ok_s:'Berikutnya, buat profil kerja agar pemberi kerja bisa menemukan Anda.',kr_next:'Buat profil kerja',
+ kr_photo:'Kami perlu foto baru',kr_photo_s:'Foto KTP tidak jelas, atau tidak cocok dengan nomornya. Periksa nomornya dan ambil ulang foto di tempat yang terang.',kr_left:'Sisa {n} kali percobaan',kr_left1:'Sisa 1 kali percobaan',kr_again:'Coba lagi',
+ kr_wait:'Masih kami periksa',kr_wait_s:'Naya sedang meninjau identitas Anda. Kami akan mengirim notifikasi jika sudah selesai.',kr_wait_n:'Anda bisa melihat pekerjaan sekarang. Anda bisa melamar setelah identitas terverifikasi.',
+ kr_age:'Usia minimal 18 tahun',kr_age_s:'Anda harus berusia minimal 18 tahun untuk melamar pekerjaan di luar negeri. Anda bisa verifikasi lagi mulai {d}.',
+ kr_used:'KTP ini sudah dipakai',kr_used_s:'Akun Naya lain memakai KTP ini. Hubungi Admin Naya.'}}};
+/* Run a shared worker app function on the IND state, then put the PH state back. A render asked for inside waits until after. */
+let indIn=0,indRe=0;
+function inInd(f){if(indIn)return f();const s=indS(),ph=[S.appS,S.users,S.lang],me=S;indIn=1;appCtry='ID';[S.appS,S.users,S.lang]=[s.appS,s.users,s.lang];
+  try{return f()}finally{[s.appS,s.users,s.lang]=[S.appS,S.users,S.lang];[me.appS,me.users,me.lang]=ph;appCtry='PH';indIn=0;if(indRe){indRe=0;render()}}}
+{const r=render;render=function(){if(indIn){indRe=1;return}r()}}
+/* A page reload in the middle of a check: go back one step */
+{const a=S.ind&&S.ind.appS;if(a){if(a.stage==='checking')a.stage='kyc';if(a.kyc&&a.kyc.selfie==='busy')a.kyc.selfie=null}}
+
+/* ---------- ID check for Indonesia (KTP) ----------
+   NIK = 16 digits: 6 area, 6 birth date DDMMYY (women: day + 40), 4 serial. */
+function nikDob(n){n=String(n||'').replace(/\D/g,'');if(n.length!==16)return null;let d=+n.slice(6,8),m=+n.slice(8,10),y=+n.slice(10,12);if(d>40)d-=40;y+=y>+S.date.slice(2,4)?1900:2000;
+  const x=new Date(Date.UTC(y,m-1,d));return x.getUTCMonth()===m-1&&x.getUTCDate()===d?x.toISOString().slice(0,10):null}
+const plus18=d=>{const x=D(d);x.setUTCFullYear(x.getUTCFullYear()+18);return x.toISOString().slice(0,10)};
+const KYC_TRIES=3;
+const IND_KTP={ok:['3204055205980002','Rina’s KTP','Born 1998 · passes'],age:['3204055501090001','KTP of a 17-year-old','Born 15 Jan 2009 · stopped'],bad:['3204055205980003','Photo not clear','3 tries, then Naya Admin'],used:['3301055503960001','KTP already used','Same KTP as Siti’s account']};
+function indCheck(){const a=S.appS,k=a.kyc;k.psn=val('kp');if(!nikDob(k.psn)){k.err='nik_bad';return}k.err=0;a.stage='checking';render();
+  setTimeout(()=>{inInd(()=>{const a=S.appS;if(a.stage!=='checking')return;const u=S.users[a.email],n=a.kyc.psn.replace(/\D/g,''),from=plus18(nikDob(n));a.stage='result';
+    u.consent={v:1,at:nowTs()};
+    if(Object.entries(S.users).some(([e,x])=>e!==a.email&&x.psn===n))a.res='used';
+    else if(n===IND_KTP.bad[0]){u.tries=(u.tries||0)+1;a.left=KYC_TRIES-u.tries;if(a.left>0){a.res='photo'}else{a.res='wait';u.st='wait'}}
+    else if(from>S.date){a.res='age';a.d=fmt(from);u.st='age';u.from=from}
+    else{a.res='ok';indVer(u,n)}
+    a.kyc=a.res==='photo'?{psn:a.kyc.psn,ok:a.kyc.ok}:{}});render()},1600);return false}
+const indVer=(u,n)=>{u.kyc=true;u.psn=n;u.name='Rina Wulandari';u.st=null};
+
+/* ---------- demo shortcuts beside the phone ---------- */
+const indU=()=>indS().users[indS().appS.email];
+function indOpen(w){const s=indS();s.appS={stage:'home',email:IND_MAIL[w],tab:'home'}}
+function indNew(stage){const s=indS(),e=APP.ID.email;delete s.users[e];if(stage!=='kyc'){s.appS={stage:'welcome',tab:'home'};return}
+  s.users[e]={pass:'demo1234',google:false,kyc:false,phones:[{n:'+62 812 3456 7890',v:false,main:true}]};s.appS={stage:'kyc',email:e,tab:'home',kyc:{}}}
+function indKtp(k){const s=indS(),u=indU();if(!u||u.kyc||u.st)indNew('kyc');const a=s.appS;a.stage='kyc';a.unv=false;a.kyc=Object.assign({ok:a.kyc&&a.kyc.ok},{psn:IND_KTP[k][0],id:'ktp.jpg',selfie:true})}
+function indApprove(){const u=indU();if(u&&u.st==='wait'){indVer(u,IND_KTP.ok[0]);indS().appS.stage='home';toast('Naya Admin approved the ID')}}
+function indApply(){const u=indU(),a=indS().appS;if(u&&!u.kyc&&a.stage==='home')a.unv=true;else toast('Apply for a job: coming next')}
 
 /* ---------- small helpers ---------- */
 const iSoon=n=>`data-act="indSoon" data-k="${esc(n)}"`;
@@ -61,21 +127,37 @@ function indWorking(){const row=(i,c,t,s,p)=>`<div class="wrw"><span class="aic 
   ${row('coins','amber',D(S.date).toLocaleDateString('en-GB',{month:'short',timeZone:'UTC'})+' payout','S$800 · Received S$0','<span class="wchip a">Pending S$800</span>')}${row('bank','','Credit','Rp 0M of 30M','')}${row('shieldok','feat','Naya Shield','Protected','<span class="wchip g">Active</span>')}</div>`}
 /* Job Score badge in the header: the ring fills with the score out of 1000 */
 const indScore=n=>`<button class="iscore" ${iSoon('Job Score')} aria-label="Job Score ${n} of 1000"><span class="rg"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle class="v" cx="18" cy="18" r="15" stroke-dasharray="${(n/1000*94.25).toFixed(1)} 94.25"/></svg><i>${iSvg('brief')}</i></span><span class="tx"><small>Job Score</small><b>${n}<em>/1000</em></b></span></button>`;
-function indHome(){const w=IND_WORKERS[indS().w],f=w.name.split(' ');
-  return `<div class="apphd"><div class="who2"><span class="av">${f[0][0]+f[1][0]}</span><div><small>${w.hello}</small><b>Hi, ${f[0]}</b></div></div><div style="display:flex;gap:8px;align-items:center">${indScore(w.score)}<button class="ibtn" ${iSoon('Notifications')} aria-label="Notifications">${iSvg('bell')}<i class="d"></i></button></div></div>
-  ${w.mode==='working'?indWorking()+indLearn():w.mode==='ready'?indQuick()+indReady()+indCareer():indQuick()+indLearn()+indInterview(w)+indMyJobs(w)+indJobs(w)+indExplore()+indCareer()}
+/* New account: the same Home. A card on top says what is missing before she can apply. */
+const indCan=u=>u.st==='age'&&S.date>=u.from;
+function indUnv(u){const c=(i,x,h,s,b='')=>`<div class="acard"><div class="ahd" style="align-items:flex-start"><span class="aic ${x}">${iSvg(i)}</span><div style="flex:1"><h3>${h}</h3><span class="sm mut">${s}</span></div></div>${b}</div>`;const go=`<button class="abtn" data-act="appStage" data-k="kyc">${t('nv_go')}</button>`;
+  if(u.kyc)return c('acc','',t('cr_2t'),t('cr_2s'),`<button class="abtn" ${iSoon('Job profile')}>${t('kr_next')}</button>`);
+  if(u.st==='wait')return c('clock','amber',t('kr_wait'),t('kr_wait_n'));
+  if(u.st==='age'&&!indCan(u))return c('cal','amber',t('kr_age'),t('kr_age_s',{d:fmt(u.from)}));
+  return c('id','amber',t('cr_1t'),t('nv_banner'),go)}
+function indSheet(u){if(!u.st||indCan(u))return unvSheet();const k=u.st==='wait'?['clock','kr_wait','kr_wait_n']:['cal','kr_age','kr_age_s'];
+  return `<div class="shbg" data-act="unvClose"><div class="acard" data-act="noop"><div class="aic amber" style="margin-bottom:12px">${iSvg(k[0])}</div><h2>${t(k[1])}</h2><p class="sub2">${t(k[2],{d:u.from?fmt(u.from):''})}</p><button class="abtn" data-act="unvClose">${t('how_ok')}</button></div></div>`}
+function indHome(){const u=indU(),nw=!u.w,w=nw?{...IND_WORKERS.siti,name:u.name||'',hello:'Welcome'}:IND_WORKERS[u.w],em=indS().appS.email,f=(w.name||em.split(/[@.]/)[0].replace(/^./,c=>c.toUpperCase())).split(' ');
+  return `<div class="apphd"><div class="who2"><span class="av">${f[0][0]+(f[1]||'').slice(0,1)}</span><div><small>${w.hello}</small><b>Hi, ${f[0]}</b></div></div><div style="display:flex;gap:8px;align-items:center">${nw?'':indScore(w.score)}<button class="ibtn" ${iSoon('Notifications')} aria-label="Notifications">${iSvg('bell')}<i class="d"></i></button></div></div>
+  ${nw?indUnv(u)+indQuick()+indJobs(w)+indExplore()+indLearn():w.mode==='working'?indWorking()+indLearn():w.mode==='ready'?indQuick()+indReady()+indCareer():indQuick()+indLearn()+indInterview(w)+indMyJobs(w)+indJobs(w)+indExplore()+indCareer()}
   <p class="sm mut idisc">Naya operates as a technology aggregator. All financial and employment services are provided by licensed third-party partners.</p>`}
 
 /* ---------- page: phone and sample workers ---------- */
-function workerIndView(){const cur=indS().w;
-  return `<div class="wa"><div class="phone"><div class="notch"><span>9:41</span><span>${fmt(S.date)}</span></div><div class="scr ind wind">${indHome()}</div>
+function workerIndView(){const s=indS(),a=s.appS,home=a.stage==='home'&&indU(),u=indU(),cur=home&&u.w;
+  if(a.stage==='home'&&!u)a.stage='welcome';
+  /* Home texts are English for now, so the parts from the shared screens are shown in English too */
+  const scr=home?`<div class="scr ind wind">${(()=>{const l=s.lang;s.lang='en';try{return inInd(indHome)}finally{s.lang=l}})()}</div>
   <button class="ichat" ${iSoon('Naya chat')} aria-label="Chat with Naya"><img src="${MARK}" alt=""><i></i></button>
-  <nav class="tabs ind">${[['home','Home'],['wallet','Money'],['brief','Jobs'],['buoy','Safety'],['acc','Profile']].map(([i,l],k)=>`<button class="${k?'':'on'}" ${k?iSoon(l):'data-act="indTop"'}><i>${iSvg(i)}</i>${l}</button>`).join('')}</nav></div>
-  <div class="helper"><div class="card"><h2>Worker App IND</h2><p class="sm mut" style="margin-top:4px">What an Indonesian worker sees. Home changes with the worker’s stage.</p></div>
-  <div class="card"><h3>Sample workers</h3>${Object.entries(IND_WORKERS).map(([k,w])=>`<div class="idrow"><span><b class="sm">${w.name}</b><br><span class="sm mut">${w.note}</span></span>${k===cur?pill('Open now','blue'):`<button class="btn s" data-act="indAs" data-k="${k}">Open</button>`}</div>`).join('')}</div></div></div>`}
+  <nav class="tabs ind">${[['home','Home'],['wallet','Money'],['brief','Jobs'],['buoy','Safety'],['acc','Profile']].map(([i,l],k)=>`<button class="${k?'':'on'}" ${k?iSoon(l):'data-act="indTop"'}><i>${iSvg(i)}</i>${l}</button>`).join('')}</nav>${a.unv?(()=>{const l=s.lang;s.lang='en';try{return inInd(()=>`<div class="ind">${indSheet(u)}</div>`)}finally{s.lang=l}})():''}`:inInd(appScreen);
+  const row=(b,m,x)=>`<div class="idrow"><span><b class="sm">${b}</b><br><span class="sm mut">${m}</span></span>${x}</div>`,go=(k,v,l)=>`<button class="btn s" data-act="${k}" data-k="${v}">${l}</button>`;
+  const nw=u&&!u.w;
+  return `<div class="wa"><div class="phone"><div class="notch"><span>9:41</span><span>${fmt(S.date)}</span></div>${scr}</div>
+  <div class="helper"><div class="card"><h2>Worker App IND</h2><p class="sm mut" style="margin-top:4px">What an Indonesian worker sees. Home changes with the worker’s stage. Sign up has Indonesian / English at the top.</p></div>
+  <div class="card"><h3>Sample workers</h3>${Object.entries(IND_WORKERS).map(([k,w])=>row(w.name,w.note,k===cur?pill('Open now','blue'):go('indAs',k,'Open'))).join('')}<button class="btn s" style="margin-top:10px" data-act="appOut">Back to welcome screen</button></div>
+  <div class="card"><h3>New worker: Rina</h3><p class="sm mut" style="margin:2px 0 6px">Sign up, then pick a KTP to see each result. The number, photo and selfie fill in.</p>${row('Sign up from the start','Email, code, phone number',go('indNew','welcome','Start'))}${Object.entries(IND_KTP).map(([k,x])=>row(x[1],x[2],go('indKtp',k,'Use'))).join('')}
+  ${nw&&home&&!u.kyc?row('She taps Apply on a job','Not verified: she is asked to verify first',go('indApply','','Try')):''}${nw&&u.st==='wait'?row('Naya Admin reviews the ID','After 3 tries',go('indApprove','','Approve')):''}</div></div></div>`}
 
 /* ---------- guide (same Guide button, IND steps) ---------- */
-const IND_GUIDE=[['Worker looks for a job','Siti · Home with matched jobs','siti'],['Worker has an interview','Dewi · Upcoming interview on Home','dewi'],['Worker gets ready to leave','Bambang · Step 5 of 9','bambang'],['Worker is working overseas','Melati · Earnings, credit and Naya Shield','melati']];
-function indGuide(){return `<div class="guide" role="complementary"><div class="gh"><div><h2>Demo guide · IND</h2><p class="sm mut">See Home at each stage. More steps come as the screens are moved.</p></div><button class="x" data-act="guide" aria-label="Close guide">×</button></div>
-<ol>${IND_GUIDE.map(g=>`<li><div><b>${g[0]}</b><span>${g[1]}</span></div><button class="btn s" data-act="indAs" data-k="${g[2]}">Go</button></li>`).join('')}</ol></div>`}
+const IND_GUIDE=[['New worker signs up','Rina · Email, code, phone number','welcome','indNew'],['Worker verifies her identity','Rina · KTP, selfie and consent','kyc','indNew'],['Worker looks for a job','Siti · Home with matched jobs','siti'],['Worker has an interview','Dewi · Upcoming interview on Home','dewi'],['Worker gets ready to leave','Bambang · Step 5 of 9','bambang'],['Worker is working overseas','Melati · Earnings, credit and Naya Shield','melati']];
+function indGuide(){return `<div class="guide" role="complementary"><div class="gh"><div><h2>Demo guide · IND</h2><p class="sm mut">Sign up, then Home at each stage. More steps come as the screens are moved.</p></div><button class="x" data-act="guide" aria-label="Close guide">×</button></div>
+<ol>${IND_GUIDE.map(g=>`<li><div><b>${g[0]}</b><span>${g[1]}</span></div><button class="btn s" data-act="${g[3]||'indAs'}" data-k="${g[2]}">Go</button></li>`).join('')}</ol></div>`}
 const indUp=()=>setTimeout(()=>{const x=document.querySelector('.scr');if(x)x.scrollTop=0});

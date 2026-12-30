@@ -297,3 +297,10 @@ body:has(.scr.ind) #cf .btn{border-radius:22px;font-weight:600;min-height:44px}
 .ind p>svg{flex:none}
 .ind .kstep h3{line-height:1.35;padding-top:4px}
 .ind .wsp .nw{flex:none}
+/* Consent box before the ID check, and the "How we use it" sheet (design system: naya-check) */
+.ind .ck{display:flex;align-items:flex-start;gap:12px;margin:14px 0 0;padding:14px 12px;border:1px solid var(--line);border-radius:18px;background:#fff;font-size:14px;line-height:1.45;cursor:pointer}
+.ind .ck input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--blue)}
+.ind .ck .link{display:inline;padding:0;min-height:0;font-size:14px}
+.shbg{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;background:rgba(9,16,32,.55)}
+.shbg>.acard{width:100%;margin:0!important;padding:24px 20px 28px!important;border-radius:24px 24px 0 0!important;box-sizing:border-box}
+.shbg h2{font-size:20px;margin-bottom:8px}

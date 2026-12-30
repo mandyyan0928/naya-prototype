@@ -268,16 +268,16 @@ const A={
   // worker app
   lang:d=>{S.lang=d.k},
   appStage:d=>{S.appS.stage=d.k;S.appS.err=0;S.appS.unv=false;if(d.k==='home')S.appS.tab='home'},
-  appReg:()=>{const e=val('ae').trim().toLowerCase();if(!/\S+@\S+\.\S+/.test(e))return false;if(S.appS.inv){S.appS={stage:'phone',inv:1,email:e,pass:val('ap'),ph:{step:'enter',cc:'+63'},tab:'home',kyc:S.appS.kyc||{}};return}S.appS={stage:'otp',email:e,pass:val('ap'),tab:'home',kyc:S.appS.kyc}},
+  appReg:()=>{const e=val('ae').trim().toLowerCase();if(!/\S+@\S+\.\S+/.test(e))return false;if(S.appS.inv){S.appS={stage:'phone',inv:1,email:e,pass:val('ap'),ph:{step:'enter',cc:app().cc},tab:'home',kyc:S.appS.kyc||{}};return}S.appS={stage:'otp',email:e,pass:val('ap'),tab:'home',kyc:S.appS.kyc}},
   appResend:()=>{S.appS.err=0;toast(t('resent_a')+S.appS.email+t('resent_b'))},
-  appOtp:()=>{if(val('ao')!==OTP){S.appS.err=1;return}S.appS={stage:'phone',email:S.appS.email,pass:S.appS.pass,ph:{step:'enter',cc:'+63'},tab:'home',kyc:S.appS.kyc||{}}},
+  appOtp:()=>{if(val('ao')!==OTP){S.appS.err=1;return}S.appS={stage:'phone',email:S.appS.email,pass:S.appS.pass,ph:{step:'enter',cc:app().cc},tab:'home',kyc:S.appS.kyc||{}}},
   appLogin:()=>{const e=val('le').trim().toLowerCase(),u=S.users[e];if(!u||u.pass!==val('lp')){S.appS.err=1;S.appS.email=e;return}
     S.appS={stage:'home',email:e,wid:u.wid,tab:'home',kyc:{psn:S.appS.kyc?.psn||''}}},
   useId:d=>{const w=W_(d.id);if(S.appS.stage!=='kyc'){S.appS={stage:'register',email:(w.signupEmail||w.name.toLowerCase().replace(/\s+/g,'.')+'@gmail.com').toLowerCase(),tab:'home',kyc:{psn:w.psn}};toast('Create the account, then this ID fills in at KYC')}else{S.appS.kyc=Object.assign(S.appS.kyc||{},{psn:w.psn})}},
   appAs:d=>{const u=S.users[d.k];S.appS={stage:'home',email:d.k,wid:u.wid,tab:'home'}},
   appOut:()=>{S.appS={stage:'welcome',tab:'home'}},
   appGoogle:d=>{const e=(d.k||val('ge')).trim().toLowerCase();if(!/\S+@\S+\.\S+/.test(e))return false;let u=S.users[e];
-    if(!u){S.appS={stage:'phone',g:1,email:e,ph:{step:'enter',cc:'+63'},tab:'home',kyc:{psn:S.appS.kyc?.psn||''}};return}
+    if(!u){S.appS={stage:'phone',g:1,email:e,ph:{step:'enter',cc:app().cc},tab:'home',kyc:{psn:S.appS.kyc?.psn||''}};return}
     u.google=true;S.appS={stage:'home',email:e,wid:u.wid,tab:'home',kyc:{psn:S.appS.kyc?.psn||''}}},
   appGRec:()=>{toast('Opens Google Account Recovery (accounts.google.com/signin/recovery)');return false},
   appForgot:()=>{const e=val('fe').trim().toLowerCase();S.appS.email=e;if(!S.users[e]){S.appS.err=1;return}S.appS.err=0;S.appS.stage='sent'},
@@ -285,7 +285,7 @@ const A={
     S.users[S.appS.email].pass=a;S.appS={stage:'login',email:S.appS.email,tab:'home',err:0};toast(t('rs_ok'))},
   regPhone:()=>{const a=S.appS,cc=val('pcc'),num=val('pno');a.ph.cc=cc;a.ph.num=num;const e=phCheck(a.email,cc,num);if(e){a.ph.err=e;return}
     S.users[a.email]={pass:a.g?null:(a.pass||'demo1234'),google:!!a.g,wid:null,kyc:false,phones:[{n:cc+' '+num.trim(),v:false,main:true}]};S.appS={stage:'created',email:a.email,wid:null,tab:'home',kyc:a.kyc||{}}},
-  phAdd:()=>{S.appS.pv={view:'add',cc:'+63'}},
+  phAdd:()=>{S.appS.pv={view:'add',cc:app().cc}},
   phBack:()=>{S.appS.pv=null},
   phOpen:(d,el,ev)=>{if(ev&&ev.target.closest('button'))return false;S.appS.pv={view:'detail',i:+d.k}},
   phSave:()=>{const v=S.appS.pv,cc=val('pcc'),num=val('pno');v.cc=cc;v.num=num;const e=phCheck(S.appS.email,cc,num);if(e){v.err=e;return}
@@ -302,8 +302,12 @@ const A={
   unvClose:()=>{S.appS.unv=false},
   appChpw:()=>{const u=S.users[S.appS.email],a=val('rp1'),b=val('rp2');if(val('cp0')!==u.pass){S.appS.err='bad_cur';return}if(a.length<8){S.appS.err='rs_short';return}if(a!==b){S.appS.err='rs_match';return}u.pass=a;S.appS.err=0;S.appS.stage='home';S.appS.tab='acc';toast(t('pw_ok'))},
   appNotif:()=>{const a=S.appS;a.notif=!a.notif;if(!a.notif)S.notes.filter(n=>n.to==='worker:'+a.wid).forEach(n=>n.read=true)},
-  selfie:()=>{S.appS.kyc=Object.assign(S.appS.kyc||{},{psn:val('kp')});S.appS.kyc.selfie='busy';render();setTimeout(()=>{S.appS.kyc.selfie=true;render()},1500);return false},
-  kycGo:()=>{const psn=val('kp').replace(/\D/g,''),a=S.appS;a.stage='checking';render();
+  selfie:()=>{S.appS.kyc=Object.assign(S.appS.kyc||{},{psn:val('kp')});S.appS.kyc.selfie='busy';const a=S.appS;render();setTimeout(()=>{a.kyc.selfie=true;render()},1500);return false},
+  kycOk:(d,el)=>{S.appS.kyc=Object.assign(S.appS.kyc||{},{ok:el.checked,psn:val('kp')})},
+  kycHow:()=>{S.appS.kyc=Object.assign(S.appS.kyc||{},{psn:val('kp')});S.appS.how=1},
+  kycHowX:()=>{S.appS.how=0},
+  kycId:(d,el)=>{S.appS.kyc=Object.assign(S.appS.kyc||{},{id:el.files[0]?.name||'id.jpg',psn:val('kp')})},
+  kycGo:()=>{if(app().check)return app().check();const psn=val('kp').replace(/\D/g,''),a=S.appS;a.stage='checking';render();
     setTimeout(()=>{const u=S.users[a.email],jobs=jobsFor(a.email);u.psn=val('kp')||psn;u.kyc=true;let linked=null,mis=false;
       jobs.forEach(w=>{if(normId(w.psn)===normId(psn)){linkW(w,a.email);linked=linked||w}else{w.idMis={email:a.email,psn:u.psn,at:nowTs()};mis=true;notify('admin',`ID doesn’t match: ${w.name}’s placement (${P_(w.praId).name})`)}});
       a.wid=linked?linked.id:null;u.wid=a.wid;a.mis=!linked&&mis;a.stage='result';render()},1600);return false},
@@ -350,7 +354,8 @@ document.addEventListener('change',e=>{
   if(el.dataset.addpage){const it=(MS.up||[]).find(x=>x.id==el.dataset.addpage);if(it)it.pages.push(...[...el.files].map(f=>f.name));render();return}
   if(el.dataset.pfiles){upAdd([...el.files].map(f=>({name:f.name})));el.value='';return}
   if(el.dataset.file){const n=el.files[0]?.name||'document';if(S.role==='pra'&&!S.praId){S.praAuth.docs=S.praAuth.docs||{};S.praAuth.docs[el.dataset.file]=n;keepCo();render()}else{MS.files=MS.files||{};MS.files[el.dataset.file]=n;render()}}
-  if(el.dataset.kycid){S.appS.kyc=Object.assign(S.appS.kyc||{},{id:el.files[0]?.name||'id.jpg',psn:val('kp')});render()}
+  if(el.dataset.kycid){A.kycId(null,el);render()}
+  if(el.dataset.kycok){A.kycOk(null,el);render()}
   if(el.dataset.plogo&&el.files[0]){const rd=new FileReader();rd.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d'),s2=Math.min(img.width,img.height);x.drawImage(img,(img.width-s2)/2,(img.height-s2)/2,s2,s2,0,0,96,96);P_(S.praId).logo=c.toDataURL('image/png');render();toast('Logo updated')};img.src=rd.result};rd.readAsDataURL(el.files[0]);return}
   if(el.dataset.logo&&el.files[0]){const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=96;const x=c.getContext('2d'),s=Math.min(img.width,img.height);x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,96,96);keepCo();S.praAuth.draft.logo=c.toDataURL('image/png');render()};img.src=r.result};r.readAsDataURL(el.files[0])}
 });
@@ -597,8 +602,15 @@ Object.assign(A,{
 
 /* Worker App IND */
 Object.assign(A,{
-  indAs:d=>{indS().w=d.k;indUp()},
+  indAs:d=>{indOpen(d.k);indUp()},
+  indNew:d=>{indNew(d.k);indUp()},
+  indKtp:d=>{indKtp(d.k);indUp()},
+  indApprove:()=>{indApprove();indUp()},
+  indApply:()=>{indApply()},
+  kycNext:()=>{S.appS.stage='home';toast('Job profile: coming next')},
   indBy:d=>{indS().by=d.k},
   indTop:()=>{indUp();return false},
   indSoon:d=>{toast(d.k+': coming next');return false}
 });
+/* Worker App IND runs the same sign up and ID check functions on its own demo state (S.ind) */
+['lang','appStage','appReg','appResend','appOtp','appLogin','appOut','appGoogle','appForgot','appReset','regPhone','unvTap','unvClose','selfie','kycId','kycOk','kycHow','kycHowX','kycGo','kycNext'].forEach(k=>{const f=A[k];A[k]=(...x)=>PAGE_ROLE==='workerInd'?inInd(()=>f(...x)):f(...x)});
