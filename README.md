@@ -23,6 +23,7 @@ The prototype is split into one page per portal in `docs/prototype/`.
 | Naya Admin | `admin.html` | `js/admin.js` |
 | Employer | `employer.html` | `js/employer.js` |
 | OFW app | `ofw-app.html` | `js/ofw-app.js` |
+| Worker App IND (branch `ind-worker-app`) | `worker-app-ind.html` | `js/worker-ind.js`, `worker-ind.css`, `img/ind/` |
 | Insurer | `insurer.html` | `js/insurer.js` |
 | Remittance partner | `remit.html` | `js/remit.js` |
 | FPA | `fpa.html` | `js/fpa.js` |
@@ -38,3 +39,9 @@ To find a screen: open the portal's `.js` file and search the function name give
 
 All pages share one demo state in the browser, so a flow can move from one portal page to the next.
 Live link: https://claude.ai/artifact/5HWtXyEfEYxcWv1Hb8XZa9
+
+## Worker App IND (branch `ind-worker-app`)
+Same app and top menu as PH, other settings. It reuses the PH worker app's components; `worker-ind.css` holds only the few pieces PH does not have.
+- Content comes from the Naya Indonesia prototype (version of 29 Dec 2026).
+- Built so far: Home, for 4 stages (finding a job, interview, getting ready, working overseas). Other buttons show "coming next".
+- Demo date, Next payday, +1 day, +7 days, Guide and Reset are shared with PH.

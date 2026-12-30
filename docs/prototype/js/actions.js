@@ -594,3 +594,11 @@ Object.assign(A,{
 });
 /* Revamp: keep what the OFW typed on the proof screen when the page redraws (for example after choosing a file) */
 ['input','change'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.id==='wuAmt'||e.target.id==='wuOn')wuKeep()}));
+
+/* Worker App IND */
+Object.assign(A,{
+  indAs:d=>{indS().w=d.k;indUp()},
+  indBy:d=>{indS().by=d.k},
+  indTop:()=>{indUp();return false},
+  indSoon:d=>{toast(d.k+': coming next');return false}
+});

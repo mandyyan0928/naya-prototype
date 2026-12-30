@@ -1,0 +1,23 @@
+/* Worker App IND: only the few pieces the PH worker app does not have. Everything else reuses style.css and ind-app.css. */
+.wind .qa.q4{grid-template-columns:repeat(4,1fr)}
+.wind .qa.q4 .aic{position:relative}
+.wind .qa .cap{color:var(--ink);text-align:center}.wind .qa .cap b{display:block;font-size:15px}
+.wind .qa .dot{position:absolute;top:-3px;right:-3px;width:10px;height:10px;border-radius:50%;background:var(--red);border:2px solid #fff;box-sizing:content-box}
+.wind .qa .free{position:absolute;top:-8px;right:-14px;padding:2px 6px;border-radius:99px;background:var(--sg);color:var(--green);font-size:11px;font-weight:600;line-height:1.2;box-shadow:0 0 0 2px #fff}
+.wind .iph{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;background:var(--panel)}
+.wind .iph.logo{object-fit:contain;background:#fff;box-shadow:inset 0 0 0 1px var(--line)}
+.wind .ichev{display:inline-flex;width:18px;height:18px;flex:none;transform:rotate(180deg);color:var(--mut)}
+.wind .bar{height:8px;margin-top:8px}.wind .bar span{background:#2cc06e}
+.wind .sech+.acard.pad{padding:16px!important}
+.wind .itap{width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.wind .itap:last-child{border-bottom:0}
+.wind .itap .m{min-width:0}.wind .itap .cut{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wind .itap .up{color:var(--blue)!important;font-weight:600}
+.wind .itap .m .pill{color:var(--green)}
+.wind .apphd .iscore{border:0;min-height:44px;cursor:pointer}
+.wind .idisc{text-align:center;padding:0 8px}
+.phone .ichat{position:absolute;right:16px;bottom:96px;z-index:5;width:56px;height:56px;border-radius:50%;border:3px solid #0660dc;background:#fff;display:grid;place-items:center;box-shadow:0 2px 4px rgba(11,28,52,.05),0 12px 24px -12px rgba(11,28,52,.22);cursor:pointer}
+.phone .ichat img{width:30px}
+.phone .ichat i{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#2cc06e;border:2px solid #fff}
+.phone .ichat:focus-visible{outline:2px solid #0660dc;outline-offset:3px}
+.phone:has(.ichat) .scr{padding-bottom:84px}
