@@ -303,6 +303,8 @@ const A={
   appChpw:()=>{const u=S.users[S.appS.email],a=val('rp1'),b=val('rp2');if(val('cp0')!==u.pass){S.appS.err='bad_cur';return}if(a.length<8){S.appS.err='rs_short';return}if(a!==b){S.appS.err='rs_match';return}u.pass=a;S.appS.err=0;S.appS.stage='home';S.appS.tab='acc';toast(t('pw_ok'))},
   appNotif:()=>{const a=S.appS;a.notif=!a.notif;if(!a.notif)S.notes.filter(n=>n.to==='worker:'+a.wid).forEach(n=>n.read=true)},
   selfie:()=>{S.appS.kyc=Object.assign(S.appS.kyc||{},{psn:val('kp')});S.appS.kyc.selfie='busy';const a=S.appS;render();setTimeout(()=>{a.kyc.selfie=true;render()},1500);return false},
+  /* Prototype only: number, photo and selfie in one tap. Consent stays for the worker to tick. */
+  kycFill:()=>{S.appS.kyc=Object.assign(S.appS.kyc||{},{psn:app().demoId(),id:'id.jpg',selfie:true,err:0})},
   kycOk:(d,el)=>{S.appS.kyc=Object.assign(S.appS.kyc||{},{ok:el.checked,psn:val('kp')})},
   kycHow:()=>{S.appS.kyc=Object.assign(S.appS.kyc||{},{psn:val('kp')});S.appS.how=1},
   kycHowX:()=>{S.appS.how=0},
@@ -613,4 +615,4 @@ Object.assign(A,{
   indSoon:d=>{toast(d.k+': coming next');return false}
 });
 /* Worker App IND runs the same sign up and ID check functions on its own demo state (S.ind) */
-['lang','appStage','appReg','appResend','appOtp','appLogin','appOut','appGoogle','appForgot','appReset','regPhone','unvTap','unvClose','selfie','kycId','kycOk','kycHow','kycHowX','kycGo','kycNext'].forEach(k=>{const f=A[k];A[k]=(...x)=>PAGE_ROLE==='workerInd'?inInd(()=>f(...x)):f(...x)});
+['lang','appStage','appReg','appResend','appOtp','appLogin','appOut','appGoogle','appForgot','appReset','regPhone','unvTap','unvClose','selfie','kycId','kycFill','kycOk','kycHow','kycHowX','kycGo','kycNext'].forEach(k=>{const f=A[k];A[k]=(...x)=>PAGE_ROLE==='workerInd'?inInd(()=>f(...x)):f(...x)});
