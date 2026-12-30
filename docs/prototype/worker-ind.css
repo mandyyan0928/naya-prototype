@@ -9,9 +9,6 @@
 .wind .ichev{display:inline-flex;width:18px;height:18px;flex:none;transform:rotate(180deg);color:var(--mut)}
 .wind .bar{height:8px;margin-top:8px}.wind .bar span{background:#2cc06e}
 .wind .sech+.acard.pad{padding:16px!important}
-.wind .itap{width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
-.wind .itap:last-child{border-bottom:0}
-.wind .itap .m{min-width:0}
 /* Boxed list (design system: naya-row--boxed) */
 .wind .acard.boxes{padding:12px!important;display:grid;gap:8px}
 .wind .ibox{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:0;border-radius:14px;background:#f4f7fb;font:inherit;color:inherit;text-align:left;cursor:pointer}
@@ -20,9 +17,20 @@
 .wind .ibox b{display:block;font-size:14px;font-weight:600}.wind .ibox .row+b{margin-top:4px}
 .wind .ibox .tx{display:block;margin-top:2px;font-size:12px;color:var(--mut)}.wind .ibox .cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wind .ibox .up{font-size:13px;font-weight:600;color:var(--blue)}
+/* Picture cards (design system: naya-picture) */
+.wind .pcs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.wind .pc{position:relative;display:block;padding:0;border:0;border-radius:22px;background:#fff;overflow:hidden;font:inherit;color:inherit;text-align:left;cursor:pointer;box-shadow:0 1px 2px rgba(11,28,52,.035),0 8px 24px -14px rgba(11,28,52,.14)}
+.wind .pc .pic{display:block;width:100%;aspect-ratio:160/88;object-fit:cover;object-position:50% 12%}
+.wind .pc .pic.logo{box-sizing:border-box;padding:16px 30px;object-fit:contain;object-position:center;border-bottom:1px solid var(--line)}
+.wind .pc .flag{position:absolute;right:12px;top:0;width:28px;height:28px;margin-top:calc(55% - 14px);border-radius:50%;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(11,28,52,.2)}
+.wind .pc .in{display:block;padding:10px 12px 12px}
+.wind .pc b{display:block;font-size:14px;font-weight:600}
+.wind .pc .tx{display:block;margin-top:2px;font-size:12px;color:var(--mut)}.wind .pc .up{font-weight:600;color:var(--blue)}
+.wind .pc:focus-visible,.wind .ibox:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .wind .pill.green.top{background:var(--green);color:#fff}
 .wind .igo{display:grid;place-items:center;width:44px;height:44px;margin-right:-13px;border:0;background:none;cursor:pointer}
-.wind .apphd .iscore{border:0;min-height:44px;cursor:pointer}
+.wind .apphd .iscore{flex:none;gap:0;border:0;min-height:44px;cursor:pointer}
+@media(max-width:389px){.wind .apphd .iscore .lb{display:none}}
 .wind .idisc{text-align:center;padding:0 8px}
 .phone .ichat{position:absolute;right:16px;bottom:96px;z-index:5;width:56px;height:56px;border-radius:50%;border:3px solid #0660dc;background:#fff;display:grid;place-items:center;box-shadow:0 2px 4px rgba(11,28,52,.05),0 12px 24px -12px rgba(11,28,52,.22);cursor:pointer}
 .phone .ichat img{width:30px}
