@@ -308,7 +308,7 @@ const A={
   kycHowX:()=>{S.appS.how=0},
   kycId:(d,el)=>{S.appS.kyc=Object.assign(S.appS.kyc||{},{id:el.files[0]?.name||'id.jpg',psn:val('kp')})},
   kycGo:()=>{if(app().check)return app().check();const psn=val('kp').replace(/\D/g,''),a=S.appS;a.stage='checking';render();
-    setTimeout(()=>{const u=S.users[a.email],jobs=jobsFor(a.email);u.psn=val('kp')||psn;u.kyc=true;let linked=null,mis=false;
+    setTimeout(()=>{const u=S.users[a.email],jobs=jobsFor(a.email);u.psn=val('kp')||psn;u.kyc=true;u.consent={v:1,at:nowTs()};let linked=null,mis=false;
       jobs.forEach(w=>{if(normId(w.psn)===normId(psn)){linkW(w,a.email);linked=linked||w}else{w.idMis={email:a.email,psn:u.psn,at:nowTs()};mis=true;notify('admin',`ID doesn’t match: ${w.name}’s placement (${P_(w.praId).name})`)}});
       a.wid=linked?linked.id:null;u.wid=a.wid;a.mis=!linked&&mis;a.stage='result';render()},1600);return false},
   pct:(d,el)=>{const v=+el.value,w=W_(S.appS.wid);S.appS.pct=v;$('#sp1').textContent=mw(w,w.salary*v/100);$('#sp2').textContent=mw(w,w.salary*(100-v)/100);$('#sp3').textContent=phw(w,w.salary*v/100);$('#dpct').textContent=v+'%';$('#donut').style.setProperty('--p',v);return false},
