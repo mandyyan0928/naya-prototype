@@ -40,6 +40,12 @@ To find a screen: open the portal's `.js` file and search the function name give
 All pages share one demo state in the browser, so a flow can move from one portal page to the next.
 Live link: https://claude.ai/artifact/5HWtXyEfEYxcWv1Hb8XZa9
 
+**Sign up and ID check are shared by PH and IND.** Same screens (`appScreen()` in `js/ofw-app.js`) and same functions (`js/actions.js`). Only the settings differ: `APP.PH` in `js/core.js`, `APP.ID` in `js/worker-ind.js` (languages, +63 / +62, ID name, consent box, texts). IND keeps its own demo accounts in `S.ind`.
+
+- Shared name for the ID: **National ID**. PH shows "National ID number", IND shows "KTP number (NIK)".
+- `indCheck()`: 16-digit NIK, birth date read from the NIK, under 18 stopped (account kept), 3 tries then Naya Admin, KTP used by another account blocked.
+- Result screens: `kycRes()` in `js/ofw-app.js`.
+
 ## Worker App IND (branch `ind-worker-app`)
 Same app and top menu as PH, other settings. It reuses the PH worker app's components; `worker-ind.css` holds only the few pieces PH does not have.
 - Content comes from the Naya Indonesia prototype (version of 29 Dec 2026).
