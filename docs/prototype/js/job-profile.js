@@ -92,7 +92,7 @@ function jpSlide(el){const v=+el.value,w=JSON.parse(el.dataset.w)[v-1],b=el.clos
 function jpSteps(a){const u=S.users[a.email],p=jpOf(u),n=a.jp.n,er=e=>a.jp.err===e?`<p class="sm pfe" role="alert">${t(e)}</p>`:'';
   if(a.jp.cf)return jpCfPage(a);
   if(a.jp.xf)return jpXfPage(a);
-  if(n==='done')return `<div style="text-align:center"><div class="res" style="margin:60px auto 0">${svg('check')}</div><h1 class="ttl2" style="margin-top:36px">${t('jp_dt')}</h1><p class="sub2">${t('jp_ds')}</p></div>
+  if(n==='done')return `<div style="text-align:center"><div class="res" style="margin:60px auto 0">${svg('check')}</div><h1 class="ttl2" style="margin-top:36px">${t('jp_dt')}</h1><p class="sub2">${t(u.kyc?'jp_ds':'nv_s')}</p></div>
     ${jpExtra(p,`<p class="jlb">${t('jp_dx')}</p>`)}<button class="abtn" data-act="jpLater">${t('jp_go')}</button>`;
   const sb=a.jp.s||0,pro=p.kind==='pro',hk=n===1?(sb===0?'jp_k':sb===1?(pro?'jp_f':'jp_1'):'jp_t'):(n===4||n===5)&&pro?`jp_${n}p`:'jp_'+n;
   const top=`<div class="back"><button class="ibtn" data-act="jpBack" aria-label="${t('back')}">${svg('back')}</button><span style="flex:1"></span>${a.jp.edit?'':`<button class="link" data-act="jpLater">${t('jp_later')}</button>`}</div>${a.jp.edit?'':`<div class="jbar" aria-hidden="true">${[1,2,3,4,5,6].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div><p class="sm mut">${t('jp_step',{n})}</p>`}<h1 class="ttl2" ${a.jp.edit?'style="margin-top:10px"':''}>${t(hk+'t')}</h1><p class="sub2" style="margin-bottom:6px">${t(hk+'s')}</p><button class="link" style="margin-bottom:12px" data-act="jpFill">${t('jp_fill')}</button>`;

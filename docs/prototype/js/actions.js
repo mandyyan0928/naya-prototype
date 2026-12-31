@@ -268,7 +268,7 @@ const A={
   // worker app
   lang:d=>{S.lang=d.k},
   appStage:d=>{S.appS.stage=d.k;S.appS.err=0;S.appS.unv=false;if(d.k==='home')S.appS.tab='home'},
-  appReg:()=>{const e=val('ae').trim().toLowerCase();if(!/\S+@\S+\.\S+/.test(e))return false;if(S.appS.inv){S.appS={stage:'phone',inv:1,email:e,pass:val('ap'),ph:{step:'enter',cc:app().cc},tab:'home',kyc:S.appS.kyc||{}};return}S.appS={stage:'otp',email:e,pass:val('ap'),tab:'home',kyc:S.appS.kyc}},
+  appReg:()=>{const e=val('ae').trim().toLowerCase();if(!/\S+@\S+\.\S+/.test(e))return false;{const er=!S.appS.inv&&S.users[e]?'reg_used':val('ap').length<8?'rs_short':0;if(er){Object.assign(S.appS,{email:e,pass:val('ap'),err:er});return}}if(S.appS.inv){S.appS={stage:'phone',inv:1,email:e,pass:val('ap'),ph:{step:'enter',cc:app().cc},tab:'home',kyc:S.appS.kyc||{}};return}S.appS={stage:'otp',email:e,pass:val('ap'),tab:'home',kyc:S.appS.kyc}},
   appResend:()=>{S.appS.err=0;toast(t('resent_a')+S.appS.email+t('resent_b'))},
   appOtp:()=>{if(val('ao')!==OTP){S.appS.err=1;return}S.appS={stage:'phone',email:S.appS.email,pass:S.appS.pass,ph:{step:'enter',cc:app().cc},tab:'home',kyc:S.appS.kyc||{}}},
   appLogin:()=>{const e=val('le').trim().toLowerCase(),u=S.users[e];if(!u||u.pass!==val('lp')){S.appS.err=1;S.appS.email=e;return}

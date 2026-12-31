@@ -24,13 +24,13 @@ const IND_WORKERS={
 const IND_COUNTRIES=[['Singapore',3,'sg'],['Taiwan',2,'tw'],['Saudi Arabia',2,'sa'],['Hong Kong',1,'hk']]; /* pictures: img/ind/city-*.svg, flag-*.svg */
 const IND_EMPLOYERS=[['lim',565,1],['foxconn',450,2],['sats',450,1],['wong',445,1],['tan',325,1],['saud',325,2]];
 /* Saved with the shared demo data, so Reset clears it too */
-const indS=()=>{const s=S.ind||(S.ind={by:'countries'});if(!s.users){s.lang='en';s.users=indUsers();s.appS={stage:'home',email:IND_MAIL[s.w]||IND_MAIL.siti,tab:'home'}}if(!s.users[IND_MAIL.yuni])s.users[IND_MAIL.yuni]=indUsers()[IND_MAIL.yuni];return s};
+const indS=()=>{const s=S.ind||(S.ind={by:'countries'});if(!s.users){s.lang='id';s.users=indUsers();s.appS={stage:'home',email:IND_MAIL[s.w]||IND_MAIL.siti,tab:'home'}}if(!s.users[IND_MAIL.yuni])s.users[IND_MAIL.yuni]=indUsers()[IND_MAIL.yuni];return s};
 const IND_MAIL={siti:'siti.nurhaliza@gmail.com',dewi:'dewi.lestari@gmail.com',bambang:'bambang.wijaya@gmail.com',melati:'melati.sari@gmail.com',yuni:'yuni.astuti@gmail.com'};
 const indUsers=()=>Object.fromEntries(Object.entries(IND_MAIL).map(([w,e],i)=>[e,{pass:'demo1234',google:w==='siti',w,name:IND_WORKERS[w].name,psn:['3301055503960001','3201084107940002','3273011209900003','3578026411920004','3402085708950005'][i],kyc:true,phones:[{n:'+62 812 0000 000'+(i+1),v:true,main:true}]}]));
 
 /* ---------- Indonesia settings for the shared sign up and ID check ---------- */
 APP.ID={langs:[['id','ID'],['en','EN']],cc:'+62',ccs:[['+62','Indonesia']],phEx:'812 3456 7890',email:'rina.wulandari@gmail.com',support:'support@naya.app',
-  mark:'brief',ben:[['brief','blue'],['wallet','green'],['shieldok','amber']],next:[['id','blue'],['acc','amber'],['brief','green']],idEx:'0000000000000000',consent:true,demoId:()=>IND_KTP.ok[0],jobProfile:true,canVerify:u=>!u.st||indCan(u),home:'Indonesia',homeBanks:['BCA','BRI','BNI','Bank Mandiri','BSI'], /* sample: the real list comes from the payment partner */
+  mark:'brief',ben:[['brief','blue'],['wallet','green'],['shieldok','amber']],next:[['acc','amber',2],['brief','green',3]],idEx:'0000000000000000',consent:true,demoId:()=>IND_KTP.ok[0],jobProfile:true,canVerify:u=>!u.st||indCan(u),home:'Indonesia',homeBanks:['BCA','BRI','BNI','Bank Mandiri','BSI'], /* sample: the real list comes from the payment partner */
   me:()=>{const u=S.users[S.appS.email];return {name:u.name,dob:nikDob(u.psn),id:u.psn}},
   work:()=>{const u=S.users[S.appS.email],j=u.w&&IND_WORKERS[u.w].work;if(!j)return null;const e=IND_EMP[j.emp][0],a=u.acct||(u.acct={...j.acct});
     return {emp:e,to:j.to,rows:[['bldg','',t('emp'),e],['brief','amber',t('d_job'),j.job],['globe','green',t('d_to'),j.to]].concat(j.end?[['cal','',t('contract'),fmt(j.start)+' – '+fmt(j.end)]]:[]),sal:a.sal,home:a.home,save:(k,v)=>{a[k]=v}}},
@@ -45,7 +45,7 @@ en:{pf_det_s:'Name, birth date, KTP',pf_det_n:'Filled in from your KTP after you
  kr_wait:'We’re still checking',kr_wait_s:'Naya is reviewing your ID. We’ll send you a notification when it’s done.',kr_wait_n:'You can look at jobs now. You can apply once your ID is verified.',
  kr_age:'You must be 18 or older',kr_age_s:'You must be 18 or older to apply for overseas jobs. You can verify again from {d}.',
  kr_used:'This KTP is already used',kr_used_s:'Another Naya account uses this KTP. Contact Naya Admin.'},
-id:{pf_me:'Profil saya',pf_money:'Uang saya',pf_acct:'Akun',pf_det:'Data pribadi',pf_det_s:'Nama, tanggal lahir, KTP',pf_det_n:'Diisi dari KTP setelah Anda verifikasi.',pf_det_p:'Dari KTP Anda. Untuk mengubahnya, hubungi Admin Naya.',d_name:'Nama lengkap',d_dob:'Tanggal lahir',
+id:{reg_used:'Email ini sudah punya akun. Silakan masuk.',pf_me:'Profil saya',pf_money:'Uang saya',pf_acct:'Akun',pf_det:'Data pribadi',pf_det_s:'Nama, tanggal lahir, KTP',pf_det_n:'Diisi dari KTP setelah Anda verifikasi.',pf_det_p:'Dari KTP Anda. Untuk mengubahnya, hubungi Admin Naya.',d_name:'Nama lengkap',d_dob:'Tanggal lahir',
  pf_job:'Profil kerja',pf_job_s:'Keterampilan, pengalaman, negara',pf_job_0:'Belum dimulai',pf_work:'Pekerjaan saya',d_job:'Pekerjaan',d_to:'Negara',emp:'Pemberi kerja',agency:'Agensi',contract:'Kontrak',
  sal_t:'Rekening gaji',sal_0:'Tambahkan hanya jika pemberi kerja membayar Anda lewat Naya.',sal_p:'Rekening Anda sendiri di {c}. Tambahkan hanya jika pemberi kerja membayar Anda lewat Naya.',home_t:'Rekening kirim uang',home_0:'Diperlukan untuk mengirim uang ke rumah.',home_p:'Rekening di {c} yang menerima uang kiriman Anda.',
  own_q:'Rekening siapa ini?',own_me:'Milik saya',own_fam:'Keluarga saya',bk:'Bank',bk_w:'Bank atau e-wallet',bk_no:'Nomor rekening',bk_nm:'Nama pemilik rekening',bk_nm_s:'Harus sama dengan nama di KTP Anda.',bk_nm_f:'Sama dengan data di bank.',rel_q:'Siapa orang ini?',rel:'Ibu|Ayah|Suami atau istri|Anak|Kakak atau adik|Lainnya',ac_cons:'Saya setuju Naya membagikan rekening ini kepada mitra pembayaran berizin, hanya untuk pembayaran saya.',e_no:'Masukkan nomor rekening yang benar.',e_nm:'Masukkan nama pemilik rekening.',e_cons:'Centang kotak untuk melanjutkan.',ac_now:'Rekening sekarang',
@@ -154,7 +154,7 @@ const indScore=n=>`<button class="iscore" ${iSoon('Job Score')} aria-label="Job 
 /* New account: the same Home. A card on top says what is missing before she can apply. */
 const indCan=u=>u.st==='age'&&S.date>=u.from;
 function indUnv(u){const c=(i,x,h,s,b='')=>`<div class="acard"><div class="ahd" style="align-items:flex-start"><span class="aic ${x}">${iSvg(i)}</span><div style="flex:1"><h3>${h}</h3><span class="sm mut">${s}</span></div></div>${b}</div>`;const go=`<button class="abtn" data-act="appStage" data-k="kyc">${t('nv_go')}</button>`;
-  if(u.kyc){const n=jpNext(u);return n?c('acc','',t('cr_2t'),jpBegun(u)?t('jp_left',{n}):t('cr_2s'),`<button class="abtn" data-act="jpStart">${t(jpBegun(u)?'jp_cont':'kr_next')}</button>`):''}
+  if(u.kyc||(!u.st&&jpNext(u))){const n=jpNext(u);return n?c('acc','',t('cr_2t'),jpBegun(u)?t('jp_left',{n}):t('cr_2s'),`<button class="abtn" data-act="jpStart">${t(jpBegun(u)?'jp_cont':'kr_next')}</button>`):''}
   if(u.st==='wait')return c('clock','amber',t('kr_wait'),t('kr_wait_n'));
   if(u.st==='age'&&!indCan(u))return c('cal','amber',t('kr_age'),t('kr_age_s',{d:fmt(u.from)}));
   return c('id','amber',t('cr_1t'),t('nv_banner'),go)}
