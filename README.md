@@ -53,3 +53,5 @@ Same app and top menu as PH, other settings. It reuses the PH worker app's compo
 - Demo date, Next payday, +1 day, +7 days, Guide and Reset are shared with PH.
 
 **IND Home changes with the worker's stage** (`indHome()` in `js/worker-ind.js`). No shortcut icon row and no Naya Learn (not built at this stage). Cards show only when she must do something (`indUnv`, `indInterview`, `indFirst`). `indMyJobs` shows only when one number is above 0. After she starts work, `indWorking` ("My work") takes its place.
+
+**Profile page is one page for PH and IND** (`js/profile.js`). Menu `pfMenu()`, sub pages `pfScreen()`, account form `pfAcct()`. Country settings: `APP.PH` / `APP.ID` (`jobProfile`, `me()`, `work()`, `homeBanks`). Two accounts for every hired worker: Salary account (optional) and Send home account. The app does not track how the employer pays.

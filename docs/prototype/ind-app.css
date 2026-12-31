@@ -304,3 +304,19 @@ body:has(.scr.ind) #cf .btn{border-radius:22px;font-weight:600;min-height:44px}
 .shbg{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;background:rgba(9,16,32,.55)}
 .shbg>.acard{width:100%;margin:0!important;padding:24px 20px 28px!important;border-radius:24px 24px 0 0!important;box-sizing:border-box}
 .shbg h2{font-size:20px;margin-bottom:8px}
+/* Profile page (PH and IND) */
+.phone:has(.pfh) .notch{background:var(--rings) right -96px top -96px no-repeat,var(--hgrad) 0 0/100% 230px no-repeat #0660dc}
+.scr.ind:has(>.apphd)>.apphd.pfh{display:block;position:relative;background:var(--rings) right -96px top -126px no-repeat,var(--hgrad) 0 -30px/100% 230px no-repeat #034698}
+.pfh .who2 .av{position:relative;width:64px;height:64px;padding:0;font-size:20px;border:0;cursor:pointer}
+.pfh .av i{position:absolute;right:-4px;bottom:-4px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff;color:var(--blue)}.pfh .av i svg{width:15px;height:15px}
+.pfh .who2>div{min-width:0}.pfh .who2 b,.pfh .who2 small{overflow-wrap:anywhere}
+.pfp{display:inline-block;margin-top:6px;padding:4px 10px;border-radius:12px;background:rgba(255,255,255,.18);font-size:12px;font-weight:600}
+.ind .pfh .abtn{margin-top:14px;background:#fff;color:var(--blue);box-shadow:none}
+.ind .pfs .lbl2{margin:0 4px 8px;text-transform:uppercase;letter-spacing:.03em}.ind .pfs .acard{margin:0!important;padding-block:4px}
+.ind button.pfr{width:100%;border-width:0 0 1px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}.ind button.pfr:last-child{border-bottom:0}.ind button.pfr .m{display:block}.ind button.pfr .m b,.ind button.pfr .m span{display:block}
+.ind .mrow>svg{width:16px;height:16px;color:var(--mut);flex:none}
+.ind .pfe{color:var(--red);margin:-4px 0 12px}.ind .pfn{margin:-4px 0 14px}.ind .pfq{margin:0 0 8px}
+.pfc{display:flex;gap:8px;margin-bottom:16px}.pfc button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);font:inherit;font-size:15px;cursor:pointer}.pfc .on{box-shadow:inset 0 0 0 2px var(--blue);background:#eef5ff;color:var(--blue);font-weight:600}.pfc svg{width:16px;height:16px}
+
+.scr.ind .ck+.abtn,.scr.ind .ck+.pfe+.abtn{margin-top:16px}.scr.ind .ck+.pfe{margin:8px 0 0}
+.scr.ind>.acard+.pfn{margin-top:12px}

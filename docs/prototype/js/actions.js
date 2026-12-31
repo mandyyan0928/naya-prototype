@@ -1,6 +1,8 @@
 /* Naya PH prototype — click/change handlers (A) and start-up. Loaded last on every page. */
 function openM(fn,state={}){MS=Object.assign({},state);modal=fn;render()}
 function closeM(){modal=null;MS={wf:MS.wf,pay:MS.pay,sm:MS.sm,am:MS.am,wv:MS.wv};render()}
+/* Keep what she typed when the account form is drawn again */
+function acKeep(){const v=S.appS.pv,f=v.f||(v.f={own:'me'});f.b=val('acb');f.no=val('acn');f.nm=val('acm');const r=document.getElementById('acr');if(r)f.r=r.value;f.ok=!!(document.getElementById('acc')||{}).checked}
 const A={
   role:d=>{S.role=d.k;Object.keys(S.sub||{}).forEach(k=>{if(/^(vs|prl[QPZ])/.test(k))delete S.sub[k]});bellOpen=false;modal=null},
   tab:d=>{S.tab[S.role]=d.k;bellOpen=false},
@@ -152,8 +154,6 @@ const A={
   commRemind:d=>{notify((d.g==='ins'?'insurer:':'remit:')+d.id,`Reminder: Naya’s commission for ${monName(d.k)} is due`);toast('Reminder sent')},
   pmRemove:d=>{S.pm=S.pm.filter(p=>p.id!==d.id);toast('Payment method removed')},
   mdCancel:d=>{const m=S.mandates.find(x=>x.id===d.id);m.status='cancelled';S.pm=S.pm.filter(p=>!(p.emp===m.emp&&p.type==='dd'));toast('Mandate cancelled')},
-  appPayEdit:()=>{S.appS.editPay=!S.appS.editPay},
-  appPaySave:()=>{const w=W_(S.appS.wid),n=val('apn').replace(/\D/g,'');if(n.length<4){toast(S.lang==='tl'?'Ilagay ang account number':'Enter the account number');return false}w.app.wallet=w.payout=val('apt')+' •••• '+n.slice(-4);S.appS.editPay=false;notify('pra:'+w.praId,`${w.name} updated their payout account to ${w.payout}`);toast(t('saved'))},
   agView:d=>{openM(agencyModal,{id:d.id,wide:1});return false},
   collView:d=>{openM(collModal,{id:d.id,wide:1});return false},
   compView:d=>{openM(compModal,{id:d.id,wide:1});return false},
@@ -286,16 +286,25 @@ const A={
   regPhone:()=>{const a=S.appS,cc=val('pcc'),num=val('pno');a.ph.cc=cc;a.ph.num=num;const e=phCheck(a.email,cc,num);if(e){a.ph.err=e;return}
     S.users[a.email]={pass:a.g?null:(a.pass||'demo1234'),google:!!a.g,wid:null,kyc:false,phones:[{n:cc+' '+num.trim(),v:false,main:true}]};S.appS={stage:'created',email:a.email,wid:null,tab:'home',kyc:a.kyc||{}}},
   phAdd:()=>{S.appS.pv={view:'add',cc:app().cc}},
-  phBack:()=>{S.appS.pv=null},
+  /* Profile page: open a row, go back one level */
+  pfOpen:d=>{if(d.k==='job'){toast(t('soon',{x:t('pf_job')}));return}S.appS.pv={view:d.k}},
+  pfSoon:d=>{toast(t('soon',{x:d.k}))},
+  pfHow:()=>{S.appS.how=1},
+  chpwX:()=>{S.appS.stage='home';S.appS.tab='acc';S.appS.err=0;S.appS.pv={view:'login'}},
+  acEdit:()=>{S.appS.pv={view:S.appS.pv.view,edit:1}},
+  acOwn:d=>{const v=S.appS.pv;acKeep();v.f.own=d.k;v.f.nm=d.k==='me'?app().me().name:'';v.err=0},
+  acSave:()=>{const v=S.appS.pv;acKeep();const f=v.f,n=f.no.replace(/\D/g,'');v.err=n.length<6||n.length>20?'e_no':!f.nm.trim()?'e_nm':!f.ok?'e_cons':0;if(v.err)return;
+    app().work().save(v.view,f.b+' •••• '+n.slice(-4));S.appS.pv=null;toast(t('saved'))},
+  phBack:()=>{const v=S.appS.pv;S.appS.pv=v&&['detail','verify','add','added'].includes(v.view)?{view:'phones'}:null},
   phOpen:(d,el,ev)=>{if(ev&&ev.target.closest('button'))return false;S.appS.pv={view:'detail',i:+d.k}},
   phSave:()=>{const v=S.appS.pv,cc=val('pcc'),num=val('pno');v.cc=cc;v.num=num;const e=phCheck(S.appS.email,cc,num);if(e){v.err=e;return}
     const ps=S.users[S.appS.email].phones;ps.push({n:cc+' '+num.trim(),v:false,main:false});S.appS.pv={view:'added',i:ps.length-1}},
   phStartV:d=>{S.appS.pv={view:'verify',i:+d.k,via:'wa'};toast(t('ph_sent_wa'))},
   phResend:()=>{const v=S.appS.pv;v.err=0;toast(t(v.via==='sms'?'ph_resent_sms':'ph_resent_wa'))},
   phSwitch:()=>{const v=S.appS.pv;v.via=v.via==='sms'?'wa':'sms';v.err=0;toast(t(v.via==='sms'?'ph_sms_s':'ph_sent_wa'))},
-  phVerify:()=>{const v=S.appS.pv;if(val('pco')!==OTP){v.err=1;return}S.users[S.appS.email].phones[v.i].v=true;S.appS.pv=null;toast(t('ph_ok'))},
-  phMain:d=>{S.users[S.appS.email].phones.forEach((p,i)=>p.main=i===+d.k);S.appS.pv=null;toast(t('ph_main_ok'))},
-  phRemove:d=>{const ps=S.users[S.appS.email].phones;if(ps[+d.k].main)return;ps.splice(+d.k,1);S.appS.pv=null;toast(t('ph_rm_ok'))},
+  phVerify:()=>{const v=S.appS.pv;if(val('pco')!==OTP){v.err=1;return}S.users[S.appS.email].phones[v.i].v=true;S.appS.pv={view:'phones'};toast(t('ph_ok'))},
+  phMain:d=>{S.users[S.appS.email].phones.forEach((p,i)=>p.main=i===+d.k);S.appS.pv={view:'phones'};toast(t('ph_main_ok'))},
+  phRemove:d=>{const ps=S.users[S.appS.email].phones;if(ps[+d.k].main)return;ps.splice(+d.k,1);S.appS.pv={view:'phones'};toast(t('ph_rm_ok'))},
   appTab:d=>{const u=S.users[S.appS.email]||{};S.appS.tab=d.k;S.appS.pct=null;S.appS.pctEdit=false;S.appS.notif=false;S.appS.pv=null;S.appS.mon=S.appS.no=S.appS.up=S.appS.chg=S.appS.foc=S.appS.proof=null},
   unvTap:()=>{S.appS.unv=true},
   noop:()=>false,
@@ -616,4 +625,4 @@ Object.assign(A,{
   indSoon:d=>{toast(d.k+': coming next');return false}
 });
 /* Worker App IND runs the same sign up and ID check functions on its own demo state (S.ind) */
-['lang','appStage','appReg','appResend','appOtp','appLogin','appOut','appGoogle','appForgot','appReset','regPhone','unvTap','unvClose','selfie','kycId','kycFill','kycOk','kycHow','kycHowX','kycGo','kycNext'].forEach(k=>{const f=A[k];A[k]=(...x)=>PAGE_ROLE==='workerInd'?inInd(()=>f(...x)):f(...x)});
+['lang','appStage','appReg','appResend','appOtp','appLogin','appOut','appGoogle','appForgot','appReset','regPhone','unvTap','unvClose','selfie','kycId','kycFill','kycOk','kycHow','kycHowX','kycGo','kycNext','appTab','appChpw','chpwX','pfOpen','pfSoon','pfHow','acEdit','acOwn','acSave','phOpen','phAdd','phSave','phBack','phStartV','phVerify','phMain','phRemove','phResend','phSwitch'].forEach(k=>{const f=A[k];A[k]=(...x)=>PAGE_ROLE==='workerInd'?inInd(()=>f(...x)):f(...x)});
