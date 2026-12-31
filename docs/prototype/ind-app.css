@@ -355,3 +355,6 @@ body:has(.scr.ind) #cf .btn{border-radius:22px;font-weight:600;min-height:44px}
 .jdt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.jdt .f{min-width:0}.jdt input{min-width:0;width:100%}
 .scr.ind .jrw+.abtn,.scr.ind .jct4+.abtn,.scr.ind .jcr+.abtn,.scr.ind .sm+.abtn,.scr.ind .jdt+.abtn,.scr.ind label.f+.abtn{margin-top:18px}
 .scr.ind .jch+label.f,.scr.ind .jxt+label.f,.scr.ind .jxt+.pfe,.scr.ind .jxt+.pfe+label.f{margin-top:14px}.jct4 .row{flex-wrap:nowrap;gap:10px}.jct4 .row .btn{flex:none}.jcr .mrow{padding-bottom:10px}.jcr .mrow:last-child{padding-bottom:4px}
+/* Past jobs and education */
+.jnw{margin-top:12px}.jdt select{min-width:0;width:100%}.scr.ind .jex+.pfe,.scr.ind .jch+.pfe{margin:10px 0 0}.scr.ind .jch+.f,.scr.ind .jch+div.f{margin-top:14px}.scr.ind textarea{width:100%;box-sizing:border-box;margin-top:6px;padding:12px 16px;border:1px solid var(--line);border-radius:18px;background:#fff;font:inherit;font-size:15px;font-weight:400;letter-spacing:0;text-transform:none;color:inherit;resize:vertical}.scr.ind textarea:focus{outline:2px solid var(--blue);outline-offset:0}.scr.ind textarea+*{margin-top:18px}.jrw .m span+span{margin-top:2px}
+.scr.ind .jch+.jdt{margin-top:14px}.scr.ind .jdt+.pfe{margin:8px 0 0}.scr.ind .jdt+.jnw{margin-top:12px}

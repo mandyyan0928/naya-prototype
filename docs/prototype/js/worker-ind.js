@@ -107,7 +107,7 @@ function indApply(){const u=indU(),a=indS().appS;if(u&&a.stage==='home'&&(!u.kyc
 
 /* Match (demo). P3MI yes or no comes after the match. The "no P3MI" checklist waits for the lawyer: do not build it for real users yet. */
 function indMatch(k){const u=indU(),a=indS().appS;if(!u||!u.kyc||!inInd(()=>jpDone(u))){toast('Finish the job profile first');return}u.mt={p3:k==='p3'?'P3MI A':'',ck:{}};inInd(()=>A.jpMt())}
-function indCheckP(){const u=indU();if(!u||!u.mt||!u.mt.p3)return;const p=inInd(()=>jpOf(u));[...Object.values(p.ct),p.dip].forEach(x=>{if(x&&x!=='n'&&!(x.exp&&x.exp<S.date)){x.by=u.mt.p3;x.at=S.date}});inInd(()=>A.jpMt());toast(u.mt.p3+' checked the papers')}
+function indCheckP(){const u=indU();if(!u||!u.mt||!u.mt.p3)return;const p=inInd(()=>jpOf(u));[...Object.values(p.ct),...p.edu.filter(x=>x.file)].forEach(x=>{if(x&&x!=='n'&&!(x.exp&&x.exp<S.date)){x.by=u.mt.p3;x.at=S.date}});inInd(()=>A.jpMt());toast(u.mt.p3+' checked the papers')}
 
 /* ---------- small helpers ---------- */
 const iSoon=n=>`data-act="indSoon" data-k="${esc(n)}"`;
