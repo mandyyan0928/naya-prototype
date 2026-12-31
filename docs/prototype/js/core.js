@@ -444,7 +444,7 @@ function render(){try{checkLinks()}catch(_){}
   patch($('#app'),top+body+(S.guide?guideView():''));
   const ovHtml=modal?`<div class="ov" data-act="ovclose"><div class="modal ${MS.wide?'w':''} ${MS.xw?'xw':''}" role="dialog" aria-modal="true">${modal()}</div></div>`:'';
   const ovk=modal?modal.name+'|'+(MS.step||'')+'|'+(MS.id||''):'';if(ovk&&ovk===ovKey)patch($('#ov'),ovHtml);else $('#ov').innerHTML=ovHtml;ovKey=ovk;
-  const a=(PAGE_ROLE==='workerInd'?(S.ind||{}).appS:S.appS)||{},sk=[PAGE_ROLE,tab2(),a.stage,a.tab,a.mon,a.wrong,a.pv,a.notif].join();if(sk!==scrKey){scrKey=sk;const x=document.querySelector('.scr');if(x)x.scrollTop=0}
+  const a=(PAGE_ROLE==='workerInd'?(S.ind||{}).appS:S.appS)||{},sk=[PAGE_ROLE,tab2(),a.stage,a.tab,a.mon,a.wrong,a.pv&&a.pv.view,a.notif,a.jp&&a.jp.n].join();if(sk!==scrKey){scrKey=sk;const x=document.querySelector('.scr');if(x)x.scrollTop=0}
   if(!noSave)save();noSave=false;
 }
 

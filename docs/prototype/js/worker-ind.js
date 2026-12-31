@@ -70,6 +70,7 @@ id:{pf_me:'Profil saya',pf_money:'Uang saya',pf_acct:'Akun',pf_det:'Data pribadi
  kr_wait:'Masih kami periksa',kr_wait_s:'Naya sedang meninjau identitas Anda. Kami akan mengirim notifikasi jika sudah selesai.',kr_wait_n:'Anda bisa melihat pekerjaan sekarang. Anda bisa melamar setelah identitas terverifikasi.',
  kr_age:'Usia minimal 18 tahun',kr_age_s:'Anda harus berusia minimal 18 tahun untuk melamar pekerjaan di luar negeri. Anda bisa verifikasi lagi mulai {d}.',
  kr_used:'KTP ini sudah dipakai',kr_used_s:'Akun Naya lain memakai KTP ini. Hubungi Admin Naya.'}}};
+Object.assign(APP.ID.tx.id,JP_ID);
 /* Run a shared worker app function on the IND state, then put the PH state back. A render asked for inside waits until after. */
 let indIn=0,indRe=0;
 function inInd(f){if(indIn)return f();const s=indS(),ph=[S.appS,S.users,S.lang],me=S;indIn=1;appCtry='ID';[S.appS,S.users,S.lang]=[s.appS,s.users,s.lang];
@@ -98,11 +99,11 @@ const indVer=(u,n)=>{u.kyc=true;u.psn=n;u.name='Rina Wulandari';u.st=null};
 /* ---------- demo shortcuts beside the phone ---------- */
 const indU=()=>indS().users[indS().appS.email];
 function indOpen(w){const s=indS();s.appS={stage:'home',email:IND_MAIL[w],tab:'home'}}
-function indNew(stage){const s=indS(),e=APP.ID.email;delete s.users[e];if(stage!=='kyc'){s.appS={stage:'welcome',tab:'home'};return}
-  s.users[e]={pass:'demo1234',google:false,kyc:false,phones:[{n:'+62 812 3456 7890',v:false,main:true}]};s.appS={stage:'kyc',email:e,tab:'home',kyc:{}}}
+function indNew(stage){const s=indS(),e=APP.ID.email;delete s.users[e];if(stage==='welcome'){s.appS={stage:'welcome',tab:'home'};return}
+  s.users[e]={pass:'demo1234',google:false,kyc:false,phones:[{n:'+62 812 3456 7890',v:false,main:true}]};s.appS={stage:'kyc',email:e,tab:'home',kyc:{}};if(stage==='jobp'){indVer(s.users[e],IND_KTP.ok[0]);s.appS.stage='job';s.appS.jp={n:1}}}
 function indKtp(k){const s=indS(),u=indU();if(!u||u.kyc||u.st)indNew('kyc');const a=s.appS;a.stage='kyc';a.unv=false;a.kyc=Object.assign({ok:a.kyc&&a.kyc.ok},{psn:IND_KTP[k][0],id:'ktp.jpg',selfie:true})}
 function indApprove(){const u=indU();if(u&&u.st==='wait'){indVer(u,IND_KTP.ok[0]);indS().appS.stage='home';toast('Naya Admin approved the ID')}}
-function indApply(){const u=indU(),a=indS().appS;if(u&&!u.kyc&&a.stage==='home')a.unv=true;else toast('Apply for a job: coming next')}
+function indApply(){const u=indU(),a=indS().appS;if(u&&a.stage==='home'&&(!u.kyc||!inInd(()=>jpDone(u)))){a.unv=true;a.tab='home'}else toast('Apply for a job: coming next')}
 
 /* ---------- small helpers ---------- */
 const iSoon=n=>`data-act="indSoon" data-k="${esc(n)}"`;
@@ -146,11 +147,11 @@ const indScore=n=>`<button class="iscore" ${iSoon('Job Score')} aria-label="Job 
 /* New account: the same Home. A card on top says what is missing before she can apply. */
 const indCan=u=>u.st==='age'&&S.date>=u.from;
 function indUnv(u){const c=(i,x,h,s,b='')=>`<div class="acard"><div class="ahd" style="align-items:flex-start"><span class="aic ${x}">${iSvg(i)}</span><div style="flex:1"><h3>${h}</h3><span class="sm mut">${s}</span></div></div>${b}</div>`;const go=`<button class="abtn" data-act="appStage" data-k="kyc">${t('nv_go')}</button>`;
-  if(u.kyc)return c('acc','',t('cr_2t'),t('cr_2s'),`<button class="abtn" ${iSoon('Job profile')}>${t('kr_next')}</button>`);
+  if(u.kyc){const n=jpNext(u);return n?c('acc','',t('cr_2t'),jpBegun(u)?t('jp_left',{n}):t('cr_2s'),`<button class="abtn" data-act="jpStart">${t(jpBegun(u)?'jp_cont':'kr_next')}</button>`):''}
   if(u.st==='wait')return c('clock','amber',t('kr_wait'),t('kr_wait_n'));
   if(u.st==='age'&&!indCan(u))return c('cal','amber',t('kr_age'),t('kr_age_s',{d:fmt(u.from)}));
   return c('id','amber',t('cr_1t'),t('nv_banner'),go)}
-function indSheet(u){if(!u.st||indCan(u))return unvSheet();const k=u.st==='wait'?['clock','kr_wait','kr_wait_n']:['cal','kr_age','kr_age_s'];
+function indSheet(u){if(u.kyc)return `<div class="shbg" data-act="unvClose"><div class="acard" data-act="noop"><div class="aic" style="margin-bottom:12px">${iSvg('acc')}</div><h2>${t('cr_2t')}</h2><p class="sub2">${t('jp_need')}</p><button class="abtn" data-act="jpStart">${t(jpBegun(u)?'jp_cont':'kr_next')}</button><button class="abtn ghost" data-act="unvClose">${t('nv_later')}</button></div></div>`;if(!u.st||indCan(u))return unvSheet();const k=u.st==='wait'?['clock','kr_wait','kr_wait_n']:['cal','kr_age','kr_age_s'];
   return `<div class="shbg" data-act="unvClose"><div class="acard" data-act="noop"><div class="aic amber" style="margin-bottom:12px">${iSvg(k[0])}</div><h2>${t(k[1])}</h2><p class="sub2">${t(k[2],{d:u.from?fmt(u.from):''})}</p><button class="abtn" data-act="unvClose">${t('how_ok')}</button></div></div>`}
 function indHome(){const u=indU(),nw=!u.w,w=nw?{...IND_WORKERS.siti,name:u.name||'',hello:'Welcome'}:IND_WORKERS[u.w],em=indS().appS.email,f=(w.name||em.split(/[@.]/)[0].replace(/^./,c=>c.toUpperCase())).split(' ');
   return `<div class="apphd"><div class="who2"><span class="av">${f[0][0]+(f[1]||'').slice(0,1)}</span><div><small>${w.hello}</small><b>Hi, ${f[0]}</b></div></div><div style="display:flex;gap:8px;align-items:center">${nw?'':indScore(w.score)}<button class="ibtn" ${iSoon('Notifications')} aria-label="Notifications">${iSvg('bell')}<i class="d"></i></button></div></div>
@@ -172,11 +173,11 @@ function workerIndView(){const s=indS(),a=s.appS,home=a.stage==='home'&&indU(),u
   return `<div class="wa"><div class="phone"><div class="notch"><span>9:41</span><span>${fmt(S.date)}</span></div>${scr}</div>
   <div class="helper"><div class="card"><h2>Worker App IND</h2><p class="sm mut" style="margin-top:4px">What an Indonesian worker sees. Home changes with the worker’s stage. Sign up has Indonesian / English at the top.</p></div>
   <div class="card"><h3>Sample workers</h3>${Object.entries(IND_WORKERS).map(([k,w])=>row(w.name,w.note,k===cur?pill('Open now','blue'):go('indAs',k,'Open'))).join('')}<button class="btn s" style="margin-top:10px" data-act="appOut">Back to welcome screen</button></div>
-  <div class="card"><h3>New worker: Rina</h3><p class="sm mut" style="margin:2px 0 6px">Sign up, then pick a KTP to see each result. The number, photo and selfie fill in.</p>${row('Sign up from the start','Email, code, phone number',go('indNew','welcome','Start'))}${Object.entries(IND_KTP).map(([k,x])=>row(x[1],x[2],go('indKtp',k,'Use'))).join('')}
-  ${nw&&home&&!u.kyc?row('She taps Apply on a job','Not verified: she is asked to verify first',go('indApply','','Try')):''}${nw&&u.st==='wait'?row('Naya Admin reviews the ID','After 3 tries',go('indApprove','','Approve')):''}</div></div></div>`}
+  <div class="card"><h3>New worker: Rina</h3><p class="sm mut" style="margin:2px 0 6px">Sign up, then pick a KTP to see each result. The number, photo and selfie fill in.</p>${row('Sign up from the start','Email, code, phone number',go('indNew','welcome','Start'))}${row('Job profile','Already verified, 5 steps',go('indNew','jobp','Start'))}${Object.entries(IND_KTP).map(([k,x])=>row(x[1],x[2],go('indKtp',k,'Use'))).join('')}
+  ${nw&&home?row('She taps Apply on a job',!u.kyc?'Not verified: she is asked to verify first':inInd(()=>jpDone(u))?'Ready: she can apply':'Job profile not finished: she is asked to finish it first',go('indApply','','Try')):''}${nw&&u.st==='wait'?row('Naya Admin reviews the ID','After 3 tries',go('indApprove','','Approve')):''}</div></div></div>`}
 
 /* ---------- guide (same Guide button, IND steps) ---------- */
-const IND_GUIDE=[['New worker signs up','Rina · Email, code, phone number','welcome','indNew'],['Worker verifies her identity','Rina · KTP, selfie and consent','kyc','indNew'],['Worker looks for a job','Siti · Home with matched jobs','siti'],['Worker has an interview','Dewi · Upcoming interview on Home','dewi'],['Worker gets ready to leave','Bambang · Step 5 of 9','bambang'],['Worker starts her first day','Yuni · Did you start work today?','yuni'],['Worker is working overseas','Melati · My work, contract and agencies','melati']];
+const IND_GUIDE=[['New worker signs up','Rina · Email, code, phone number','welcome','indNew'],['Worker verifies her identity','Rina · KTP, selfie and consent','kyc','indNew'],['Worker builds her job profile','Rina · 5 short steps','jobp','indNew'],['Worker looks for a job','Siti · Home with matched jobs','siti'],['Worker has an interview','Dewi · Upcoming interview on Home','dewi'],['Worker gets ready to leave','Bambang · Step 5 of 9','bambang'],['Worker starts her first day','Yuni · Did you start work today?','yuni'],['Worker is working overseas','Melati · My work, contract and agencies','melati']];
 function indGuide(){return `<div class="guide" role="complementary"><div class="gh"><div><h2>Demo guide · IND</h2><p class="sm mut">Sign up, then Home at each stage. More steps come as the screens are moved.</p></div><button class="x" data-act="guide" aria-label="Close guide">×</button></div>
 <ol>${IND_GUIDE.map(g=>`<li><div><b>${g[0]}</b><span>${g[1]}</span></div><button class="btn s" data-act="${g[3]||'indAs'}" data-k="${g[2]}">Go</button></li>`).join('')}</ol></div>`}
 const indUp=()=>setTimeout(()=>{const x=document.querySelector('.scr');if(x)x.scrollTop=0});
