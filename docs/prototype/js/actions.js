@@ -289,6 +289,17 @@ const A={
   /* Profile page: open a row, go back one level */
   pfOpen:d=>{const a=S.appS;if(d.k==='job'&&!jpBegun(S.users[a.email])){a.stage='job';a.jp={n:1};return}a.pv={view:d.k}},
   /* Job profile (js/job-profile.js) */
+  jpKind:d=>{const p=jpOf(S.users[S.appS.email]);if(p.kind!==d.k)Object.assign(p,{kind:d.k,jobs:[],field:'',titles:[],skills:[]});S.appS.jp.all=0;S.appS.jp.err=0},
+  jpField:d=>{const p=jpOf(S.users[S.appS.email]);if(p.field!==d.v)Object.assign(p,{field:d.v,titles:[],skills:[]});S.appS.jp.err=0},
+  jpTi:d=>{const l=jpOf(S.users[S.appS.email]).titles,i=l.indexOf(d.v);if(i>=0)l.splice(i,1);else if(l.length>2){toast(t('jp_t3'));return}else l.push(d.v);S.appS.jp.err=0},
+  jpCn:d=>{jpOf(S.users[S.appS.email]).ct[d.k]='n';S.appS.jp.err=0},
+  jpCf:d=>{const a=S.appS,p=jpOf(S.users[a.email]),pf=a.stage!=='job',k=d.k==='x'?'x'+Date.now():d.k,x=k==='dip'?p.dip:p.ct[k]==='n'?null:p.ct[k],du=jpDuties(p).find(y=>y.k===k);if(pf){a.stage='job';a.jp={n:4}}a.jp.cf={k,pf,old:!!x,err:0,f:x?{...x}:{ty:du?du.ty:''}}},
+  jpCfX:()=>{const a=S.appS,pf=a.jp.cf.pf;a.jp.cf=null;a.jp.err=0;if(pf){a.stage='home';a.tab='acc';a.pv={view:'certs'};a.jp=null}},
+  jpCfD:()=>{const c=jpCfKeep();if(c.k==='dip')c.f={...JP_SAMPLE_PRO.dip};else c.f={...JP_SAMPLE_CT,ty:c.f.ty||'BNSP competency certificate'};c.err=0},
+  jpCfS:()=>{const c=jpCfKeep(),f=c.f,p=jpOf(S.users[S.appS.email]);c.err=!f.file?'ct_e_f':c.k==='dip'?(!f.sc?'ct_e_sc':!f.wh?'ct_e_wh':!/^(19|20)\d\d$/.test(f.yr)||f.yr>S.date.slice(0,4)?'ct_e_yr':''):!f.ty?'ct_e_ty':!f.no?'ct_e_no':!f.iss||f.iss>S.date?'ct_e_iss':!f.exp||f.exp<=f.iss?'ct_e_exp':'';if(c.err)return;delete f.by;delete f.at;if(c.k==='dip')p.dip=f;else p.ct[c.k]=f;A.jpCfX();toast(t('saved'))},
+  jpCfR:()=>{const c=S.appS.jp.cf,p=jpOf(S.users[S.appS.email]);if(c.k==='dip')delete p.dip;else if(/^x\d/.test(c.k))delete p.ct[c.k];else p.ct[c.k]='n';A.jpCfX()},
+  jpMt:()=>{const a=S.appS;a.stage='home';a.tab='acc';a.pv={view:'match'}},
+  jpCk:d=>{const c=S.users[S.appS.email].mt.ck;c[d.k]=c[d.k]?0:1},
   jpStart:()=>{const a=S.appS,u=S.users[a.email];a.unv=false;a.stage='job';a.jp={n:jpNext(u)||1}},
   jpOpen:d=>{S.appS.stage='job';S.appS.jp={n:+d.k,edit:1}},
   jpAll:()=>{S.appS.jp.all=1},
@@ -296,18 +307,21 @@ const A={
   jpSet:d=>{jpOf(S.users[S.appS.email])[d.k]=d.v;S.appS.jp.err=0},
   jpLv:(d,el)=>{jpOf(S.users[S.appS.email]).langs[el.dataset.jpl]=+el.value;S.appS.jp.err=0},
   jpLx:d=>{const l=jpOf(S.users[S.appS.email]).langs;if(d.k==='en')l.en=0;else delete l[d.k];S.appS.jp.err=0},
-  jpSheet:d=>{const p=jpOf(S.users[S.appS.email]);S.appS.jp.sh=d.k==='exp'?{k:'exp',i:d.v,x:d.v===''?{job:p.jobs[0]||'dh',at:'idn',yr:'y1'}:{...p.exp[+d.v]}}:{k:d.k}},
+  jpSheet:d=>{const p=jpOf(S.users[S.appS.email]);S.appS.jp.sh=d.k==='exp'?{k:'exp',i:d.v,x:d.v===''?{job:p.kind==='pro'?p.titles[0]||'':p.jobs[0]||'dh',at:'idn',yr:'y1'}:{...p.exp[+d.v]}}:{k:d.k}},
   jpSheetX:()=>{S.appS.jp.sh=null},
   jpOwn:()=>{const v=val('jps').trim(),p=jpOf(S.users[S.appS.email]);if(!v)return false;if(!p.own.includes(v))p.own.push(v);S.appS.jp.sh=null;S.appS.jp.err=0},
   jpLg:d=>{jpOf(S.users[S.appS.email]).langs[d.k]=0;S.appS.jp.sh=null},
-  jpX:(d,el)=>{S.appS.jp.sh.x[d.k]=el.tagName==='SELECT'?el.value:d.v},
-  jpXs:()=>{const j=S.appS.jp,l=jpOf(S.users[S.appS.email]).exp;if(j.sh.i==='')l.push(j.sh.x);else l[+j.sh.i]=j.sh.x;j.sh=null;j.err=0},
+  jpX:(d,el)=>{const j=document.getElementById('jpxj');if(j)S.appS.jp.sh.x.job=j.value;S.appS.jp.sh.x[d.k]=el.tagName==='SELECT'?el.value:d.v},
+  jpXs:()=>{const j=S.appS.jp,tx=document.getElementById('jpxj');if(tx){j.sh.x.job=tx.value.trim();if(!j.sh.x.job){tx.focus();return false}}const l=jpOf(S.users[S.appS.email]).exp;if(j.sh.i==='')l.push(j.sh.x);else l[+j.sh.i]=j.sh.x;j.sh=null;j.err=0},
   jpXd:()=>{const j=S.appS.jp;jpOf(S.users[S.appS.email]).exp.splice(+j.sh.i,1);j.sh=null},
-  jpFile:(d,el)=>{const k=el.dataset.jpf,f=el.files[0],e=S.appS.email;if(!f)return;if(k!=='photo'){jpOf(S.users[e])[k]=1;return}const us=S.users;jpShrink(f,x=>{jpOf(us[e]).photo=x;const a=PAGE_ROLE==='workerInd'?S.ind.appS:S.appS;if(a.jp)a.jp.err=0;render()})},
-  jpNext:()=>{const a=S.appS,u=S.users[a.email],j=a.jp,e=jpErr(jpOf(u),j.n);if(e){j.err=e;return}if(j.edit){a.stage='home';a.tab='acc';a.pv={view:'job'};a.jp=null;toast(t('saved'));return}const n=j.n<5?j.n+1:jpNext(u);a.jp={n:n||'done'}},
-  jpBack:()=>{const a=S.appS,j=a.jp;if(j.edit){a.stage='home';a.tab='acc';a.pv={view:'job'};a.jp=null}else if(j.n>1)a.jp={n:j.n-1};else{a.stage='home';a.jp=null}},
+  jpFile:(d,el)=>{const k=el.dataset.jpf,f=el.files[0],e=S.appS.email;if(!f)return;if(k==='cf'){const c=jpCfKeep();c.f.file=f.name;c.err=0;return}if(k!=='photo'){jpOf(S.users[e])[k]=1;return}const us=S.users;jpShrink(f,x=>{jpOf(us[e]).photo=x;const a=PAGE_ROLE==='workerInd'?S.ind.appS:S.appS;if(a.jp)a.jp.err=0;render()})},
+  jpNext:()=>{const a=S.appS,u=S.users[a.email],j=a.jp,sb=j.s||0,p0=jpOf(u);if(j.n===1){const e1=jpErr1(p0,sb);if(e1){j.err=e1;return}if(sb<jpLast(p0)){j.s=sb+1;j.all=0;j.err=0;return}}const e=jpErr(p0,j.n);if(e){j.err=e;return}if(j.edit){a.stage='home';a.tab='acc';a.pv={view:'job'};a.jp=null;toast(t('saved'));return}const n=j.n<6?j.n+1:jpNext(u);a.jp={n:n||'done'}},
+  jpBack:()=>{const a=S.appS,j=a.jp;if(j.n===1&&j.s){j.s--;j.err=0;j.all=0}else if(j.edit){a.stage='home';a.tab='acc';a.pv={view:'job'};a.jp=null}else if(j.n>1)a.jp=j.n===2?{n:1,s:jpLast(jpOf(S.users[a.email]))}:{n:j.n-1};else{a.stage='home';a.jp=null}},
   jpLater:()=>{const a=S.appS;a.stage='home';a.tab='home';a.pv=null;a.jp=null},
-  jpFill:()=>{const p=jpOf(S.users[S.appS.email]),x=JSON.parse(JSON.stringify(JP_SAMPLE)),n=S.appS.jp.n;Object.assign(p,n===1?{jobs:x.jobs}:n===2?{to:x.to,when:x.when}:n===3?{skills:x.skills,langs:x.langs}:n===4?{worked:x.worked,exp:x.exp,school:x.school}:{photo:'demo',video:1});S.appS.jp.err=0},
+  jpFill:()=>{const p=jpOf(S.users[S.appS.email]),j=S.appS.jp,n=j.n,c=x=>JSON.parse(JSON.stringify(x)),pro=p.kind==='pro',x=c(pro?{...JP_SAMPLE,...JP_SAMPLE_PRO}:JP_SAMPLE);
+    if(n===1){if(!p.kind)p.kind='home';if(pro){if(j.s!==2||!p.field)p.field=x.field;if(j.s===2)p.titles=[JP_F[p.field][4][0]]}else if(j.s)p.jobs=p.kind==='home'?x.jobs:['weld']}
+    else if(n===4){if(pro){p.cv=1;p.dip=x.dip}else jpDuties(p).forEach((d,i)=>{p.ct[d.k]=i?'n':{...JP_SAMPLE_CT,ty:d.ty||d.l}})}
+    else Object.assign(p,n===2?{to:x.to,when:x.when}:n===3?{skills:pro?JP_JS[p.field].slice(0,3):p.kind==='home'?x.skills:p.jobs.flatMap(k=>JP_JS[k].slice(0,2)),langs:x.langs}:n===5?{worked:x.worked,exp:pro?[{job:p.titles[0],at:'idn',yr:'y3'}]:p.kind==='home'?x.exp:[{job:p.jobs[0],at:'idn',yr:'y3'}],school:x.school}:{photo:'demo',video:1});j.err=0},
   pfSoon:d=>{toast(t('soon',{x:d.k}))},
   pfHow:()=>{S.appS.how=1},
   chpwX:()=>{S.appS.stage='home';S.appS.tab='acc';S.appS.err=0;S.appS.pv={view:'login'}},
@@ -641,15 +655,17 @@ Object.assign(A,{
   indApprove:()=>{indApprove();indUp()},
   indFirst:d=>{const s=indS(),w=indU().w;(s.first||(s.first={}))[w]=d.k==='yes'?'yes':S.date;toast(d.k==='yes'?'Thank you. Your first day is confirmed.':'OK. We will ask you again tomorrow.')},
   indApply:()=>{indApply()},
+  indMatch:d=>{indMatch(d.k);indUp()},
+  indCheckP:()=>{indCheckP();indUp()},
   kycNext:()=>{A.jpStart()},
   indBy:d=>{indS().by=d.k},
   indTop:()=>{indUp();return false},
   indSoon:d=>{toast(d.k+': coming next');return false}
 });
 /* Worker App IND runs the same sign up and ID check functions on its own demo state (S.ind) */
-['lang','appStage','appReg','appResend','appOtp','appLogin','appOut','appGoogle','appForgot','appReset','regPhone','unvTap','unvClose','selfie','kycId','kycFill','kycOk','kycHow','kycHowX','kycGo','kycNext','appTab','appChpw','chpwX','pfOpen','pfSoon','pfHow','acEdit','acOwn','acSave','jpStart','jpOpen','jpAll','jpTog','jpSet','jpLv','jpLx','jpSheet','jpSheetX','jpOwn','jpLg','jpX','jpXs','jpXd','jpFile','jpNext','jpBack','jpLater','jpFill','phOpen','phAdd','phSave','phBack','phStartV','phVerify','phMain','phRemove','phResend','phSwitch'].forEach(k=>{const f=A[k];A[k]=(...x)=>PAGE_ROLE==='workerInd'?inInd(()=>f(...x)):f(...x)});
+['lang','appStage','appReg','appResend','appOtp','appLogin','appOut','appGoogle','appForgot','appReset','regPhone','unvTap','unvClose','selfie','kycId','kycFill','kycOk','kycHow','kycHowX','kycGo','kycNext','appTab','appChpw','chpwX','pfOpen','pfSoon','pfHow','acEdit','acOwn','acSave','jpStart','jpOpen','jpAll','jpTog','jpSet','jpLv','jpLx','jpSheet','jpSheetX','jpOwn','jpLg','jpX','jpXs','jpXd','jpFile','jpNext','jpBack','jpLater','jpFill','jpKind','jpField','jpTi','jpCn','jpCf','jpCfX','jpCfD','jpCfS','jpCfR','jpMt','jpCk','phOpen','phAdd','phSave','phBack','phStartV','phVerify','phMain','phRemove','phResend','phSwitch'].forEach(k=>{const f=A[k];A[k]=(...x)=>PAGE_ROLE==='workerInd'?inInd(()=>f(...x)):f(...x)});
 /* Job profile language bar: words follow the finger, saved on release. The click is for the first stop, where the value does not change. */
 function jpSet3(el){const k=el.dataset.jpl;A.jpLv(null,el);render();document.querySelector(`[data-jpl="${k}"]`)?.focus({preventScroll:true})}
-document.addEventListener('input',e=>{if(e.target.dataset.jpl)jpSlide(e.target)});
+document.addEventListener('input',e=>{if(e.target.dataset.jpl)jpSlide(e.target);if(e.target.id==='jpq'){const v=e.target.value,l=document.getElementById('jpql');if(l)l.innerHTML=inInd(()=>jpSug(jpOf(S.users[S.appS.email]),v))}});
 document.addEventListener('click',e=>{const el=e.target;if(el.dataset&&el.dataset.jpl&&el.closest('.jbr.no'))jpSet3(el)});
 document.addEventListener('keydown',e=>{const el=e.target;if((e.key==='Enter'||e.key===' ')&&el.dataset&&el.dataset.jpl&&el.closest('.jbr.no')){e.preventDefault();jpSet3(el)}});

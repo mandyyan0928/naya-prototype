@@ -11,7 +11,7 @@ const IND_X={
 const iSvg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IND_X[k]||IND_ICON[k]}</svg>`;
 
 /* ---------- demo data ---------- */
-const IND_EMP={lim:['Lim Family','emp-lim-family.jpg'],wong:['Wong Household','emp-wong-household.jpg'],tan:['Tan Household','emp-tan-household.jpg'],saud:['Al Saud Family','emp-al-saud.jpg'],foxconn:['Foxconn Taiwan','emp-foxconn-logo.png',1],sats:['SATS Ltd','emp-sats-logo.png',1]};
+const IND_EMP={lim:['Lim Family','emp-lim-family.jpg'],wong:['Wong Household','emp-wong-household.jpg'],tan:['Tan Household','emp-tan-household.jpg'],saud:['Al Saud Family','emp-al-saud.jpg'],co:['Example Company',''],foxconn:['Foxconn Taiwan','emp-foxconn-logo.png',1],sats:['SATS Ltd','emp-sats-logo.png',1]};
 const IND_WORKERS={
   siti:{name:'Siti Nurhaliza',note:'Verified · Ready to find jobs',hello:'Welcome back',score:190,mode:'jobs',my:[0,0,0,0],
     jobs:[['wong','Domestic Helper','SGD 750/mo','Singapore',96],['tan','Infant Care Helper','HKD 4,990/mo','Hong Kong',86],['lim','Elderly Caregiver','SGD 850/mo','Singapore',86]]},
@@ -105,13 +105,20 @@ function indKtp(k){const s=indS(),u=indU();if(!u||u.kyc||u.st)indNew('kyc');cons
 function indApprove(){const u=indU();if(u&&u.st==='wait'){indVer(u,IND_KTP.ok[0]);indS().appS.stage='home';toast('Naya Admin approved the ID')}}
 function indApply(){const u=indU(),a=indS().appS;if(u&&a.stage==='home'&&(!u.kyc||!inInd(()=>jpDone(u)))){a.unv=true;a.tab='home'}else toast('Apply for a job: coming next')}
 
+/* Match (demo). P3MI yes or no comes after the match. The "no P3MI" checklist waits for the lawyer: do not build it for real users yet. */
+function indMatch(k){const u=indU(),a=indS().appS;if(!u||!u.kyc||!inInd(()=>jpDone(u))){toast('Finish the job profile first');return}u.mt={p3:k==='p3'?'P3MI A':'',ck:{}};inInd(()=>A.jpMt())}
+function indCheckP(){const u=indU();if(!u||!u.mt||!u.mt.p3)return;const p=inInd(()=>jpOf(u));[...Object.values(p.ct),p.dip].forEach(x=>{if(x&&x!=='n'&&!(x.exp&&x.exp<S.date)){x.by=u.mt.p3;x.at=S.date}});inInd(()=>A.jpMt());toast(u.mt.p3+' checked the papers')}
+
 /* ---------- small helpers ---------- */
 const iSoon=n=>`data-act="indSoon" data-k="${esc(n)}"`;
 const iChev=`<span class="ichev">${iSvg('back')}</span>`;
-const iPhoto=k=>`<img class="iph ${IND_EMP[k][2]?'logo':''}" src="img/ind/${IND_EMP[k][1]}" alt="">`;
+const iPhoto=k=>!IND_EMP[k][1]?`<span class="aic" style="width:48px;height:48px">${jpI('building-2')}</span>`:`<img class="iph ${IND_EMP[k][2]?'logo':''}" src="img/ind/${IND_EMP[k][1]}" alt="">`;
 const iBar=p=>`<div class="bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><span style="width:${p}%"></span></div>`;
 const iSec=(t,k,l)=>`<div class="sech"><h3>${t}</h3>${k?`<button class="link sm" ${iSoon(k)}>${l||'See all'}</button>`:''}</div>`;
 const iJobs=n=>`${n} ${n===1?'job':'jobs'}`;
+
+/* New worker: sample jobs follow the kind of work she picked. Pay is sample data. */
+const indNewJobs=u=>{const p=u.jp&&jpOf(u),pro=p&&p.kind==='pro',l=!p?[]:pro?p.titles:p.kind==='skill'?p.jobs.map(j=>JP_JOB[j][0]):[];return l.length?l.slice(0,3).map((x,i)=>['co',esc(x),pro?'SGD 6,500/mo':'SGD 1,600/mo','Singapore',[94,88,84][i]]):IND_WORKERS.siti.jobs};
 
 /* ---------- Home ---------- */
 function indInterview(w){const v=w.interview;if(!v||S.date>v.on)return '';const now=S.date===v.on;
@@ -153,9 +160,9 @@ function indUnv(u){const c=(i,x,h,s,b='')=>`<div class="acard"><div class="ahd" 
   return c('id','amber',t('cr_1t'),t('nv_banner'),go)}
 function indSheet(u){if(u.kyc)return `<div class="shbg" data-act="unvClose"><div class="acard" data-act="noop"><div class="aic" style="margin-bottom:12px">${iSvg('acc')}</div><h2>${t('cr_2t')}</h2><p class="sub2">${t('jp_need')}</p><button class="abtn" data-act="jpStart">${t(jpBegun(u)?'jp_cont':'kr_next')}</button><button class="abtn ghost" data-act="unvClose">${t('nv_later')}</button></div></div>`;if(!u.st||indCan(u))return unvSheet();const k=u.st==='wait'?['clock','kr_wait','kr_wait_n']:['cal','kr_age','kr_age_s'];
   return `<div class="shbg" data-act="unvClose"><div class="acard" data-act="noop"><div class="aic amber" style="margin-bottom:12px">${iSvg(k[0])}</div><h2>${t(k[1])}</h2><p class="sub2">${t(k[2],{d:u.from?fmt(u.from):''})}</p><button class="abtn" data-act="unvClose">${t('how_ok')}</button></div></div>`}
-function indHome(){const u=indU(),nw=!u.w,w=nw?{...IND_WORKERS.siti,name:u.name||'',hello:'Welcome'}:IND_WORKERS[u.w],em=indS().appS.email,f=(w.name||em.split(/[@.]/)[0].replace(/^./,c=>c.toUpperCase())).split(' ');
+function indHome(){const u=indU(),nw=!u.w,w=nw?{...IND_WORKERS.siti,name:u.name||'',hello:'Welcome',jobs:indNewJobs(u)}:IND_WORKERS[u.w],em=indS().appS.email,f=(w.name||em.split(/[@.]/)[0].replace(/^./,c=>c.toUpperCase())).split(' ');
   return `<div class="apphd"><div class="who2"><span class="av">${f[0][0]+(f[1]||'').slice(0,1)}</span><div><small>${w.hello}</small><b>Hi, ${f[0]}</b></div></div><div style="display:flex;gap:8px;align-items:center">${nw?'':indScore(w.score)}<button class="ibtn" ${iSoon('Notifications')} aria-label="Notifications">${iSvg('bell')}<i class="d"></i></button></div></div>
-  ${nw?indUnv(u)+indJobs(w)+indExplore():w.mode==='working'?indWorking(u.w):w.mode==='ready'?indReady():indInterview(w)+indJobs(w)+indMyJobs(w)+indExplore()}
+  ${u.mt?`<div class="acard act"><h3>You matched!</h3><p class="sm mut">${u.mt.p3?u.mt.p3+' will help you with your papers.':'See the steps before you go.'}</p><button class="abtn go" data-act="jpMt">See my new job</button></div>`:''}${nw?indUnv(u)+indJobs(w)+indExplore():w.mode==='working'?indWorking(u.w):w.mode==='ready'?indReady():indInterview(w)+indJobs(w)+indMyJobs(w)+indExplore()}
   <p class="sm mut idisc">Naya operates as a technology aggregator. All financial and employment services are provided by licensed third-party partners.</p>`}
 
 /* ---------- page: phone and sample workers ---------- */
@@ -173,11 +180,11 @@ function workerIndView(){const s=indS(),a=s.appS,home=a.stage==='home'&&indU(),u
   return `<div class="wa"><div class="phone"><div class="notch"><span>9:41</span><span>${fmt(S.date)}</span></div>${scr}</div>
   <div class="helper"><div class="card"><h2>Worker App IND</h2><p class="sm mut" style="margin-top:4px">What an Indonesian worker sees. Home changes with the worker’s stage. Sign up has Indonesian / English at the top.</p></div>
   <div class="card"><h3>Sample workers</h3>${Object.entries(IND_WORKERS).map(([k,w])=>row(w.name,w.note,k===cur?pill('Open now','blue'):go('indAs',k,'Open'))).join('')}<button class="btn s" style="margin-top:10px" data-act="appOut">Back to welcome screen</button></div>
-  <div class="card"><h3>New worker: Rina</h3><p class="sm mut" style="margin:2px 0 6px">Sign up, then pick a KTP to see each result. The number, photo and selfie fill in.</p>${row('Sign up from the start','Email, code, phone number',go('indNew','welcome','Start'))}${row('Job profile','Already verified, 5 steps',go('indNew','jobp','Start'))}${Object.entries(IND_KTP).map(([k,x])=>row(x[1],x[2],go('indKtp',k,'Use'))).join('')}
-  ${nw&&home?row('She taps Apply on a job',!u.kyc?'Not verified: she is asked to verify first':inInd(()=>jpDone(u))?'Ready: she can apply':'Job profile not finished: she is asked to finish it first',go('indApply','','Try')):''}${nw&&u.st==='wait'?row('Naya Admin reviews the ID','After 3 tries',go('indApprove','','Approve')):''}</div></div></div>`}
+  <div class="card"><h3>New worker: Rina</h3><p class="sm mut" style="margin:2px 0 6px">Sign up, then pick a KTP to see each result. The number, photo and selfie fill in.</p>${row('Sign up from the start','Email, code, phone number',go('indNew','welcome','Start'))}${row('Job profile','Already verified, 6 steps',go('indNew','jobp','Start'))}${Object.entries(IND_KTP).map(([k,x])=>row(x[1],x[2],go('indKtp',k,'Use'))).join('')}
+  ${nw&&home?row('She taps Apply on a job',!u.kyc?'Not verified: she is asked to verify first':inInd(()=>jpDone(u))?'Ready: she can apply':'Job profile not finished: she is asked to finish it first',go('indApply','','Try')):''}${home&&u.kyc&&!(u.w&&IND_WORKERS[u.w].work)?row('She matched. P3MI is needed','P3MI A helps her',go('indMatch','p3','Show'))+(u.mt&&u.mt.p3?row('P3MI A checks her papers','Unverified becomes Verified',go('indCheckP','','Check')):'')+row('She matched. No P3MI','Own checklist. Not decided yet, waits for the lawyer',go('indMatch','self','Show')):''}${nw&&u.st==='wait'?row('Naya Admin reviews the ID','After 3 tries',go('indApprove','','Approve')):''}</div></div></div>`}
 
 /* ---------- guide (same Guide button, IND steps) ---------- */
-const IND_GUIDE=[['New worker signs up','Rina · Email, code, phone number','welcome','indNew'],['Worker verifies her identity','Rina · KTP, selfie and consent','kyc','indNew'],['Worker builds her job profile','Rina · 5 short steps','jobp','indNew'],['Worker looks for a job','Siti · Home with matched jobs','siti'],['Worker has an interview','Dewi · Upcoming interview on Home','dewi'],['Worker gets ready to leave','Bambang · Step 5 of 9','bambang'],['Worker starts her first day','Yuni · Did you start work today?','yuni'],['Worker is working overseas','Melati · My work, contract and agencies','melati']];
+const IND_GUIDE=[['New worker signs up','Rina · Email, code, phone number','welcome','indNew'],['Worker verifies her identity','Rina · KTP, selfie and consent','kyc','indNew'],['Worker builds her job profile','Rina · 6 short steps','jobp','indNew'],['Worker looks for a job','Siti · Home with matched jobs','siti'],['Worker has an interview','Dewi · Upcoming interview on Home','dewi'],['Worker gets ready to leave','Bambang · Step 5 of 9','bambang'],['Worker starts her first day','Yuni · Did you start work today?','yuni'],['Worker is working overseas','Melati · My work, contract and agencies','melati']];
 function indGuide(){return `<div class="guide" role="complementary"><div class="gh"><div><h2>Demo guide · IND</h2><p class="sm mut">Sign up, then Home at each stage. More steps come as the screens are moved.</p></div><button class="x" data-act="guide" aria-label="Close guide">×</button></div>
 <ol>${IND_GUIDE.map(g=>`<li><div><b>${g[0]}</b><span>${g[1]}</span></div><button class="btn s" data-act="${g[3]||'indAs'}" data-k="${g[2]}">Go</button></li>`).join('')}</ol></div>`}
 const indUp=()=>setTimeout(()=>{const x=document.querySelector('.scr');if(x)x.scrollTop=0});

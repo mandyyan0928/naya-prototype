@@ -321,7 +321,7 @@ body:has(.scr.ind) #cf .btn{border-radius:22px;font-weight:600;min-height:44px}
 .scr.ind .ck+.abtn,.scr.ind .ck+.pfe+.abtn{margin-top:16px}.scr.ind .ck+.pfe{margin:8px 0 0}
 .scr.ind>.acard+.pfn{margin-top:12px}
 /* Job profile steps */
-.jbar{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:4px 0 10px}.jbar i{height:4px;border-radius:2px;background:#e1e7ee}.jbar .on{background:var(--blue)}
+.jbar{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:4px 0 10px}.jbar i{height:4px;border-radius:2px;background:#e1e7ee}.jbar .on{background:var(--blue)}
 .jlb{font-size:14px;font-weight:700;margin:22px 0 10px}
 .jg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .jop,.jrw{position:relative;border:0;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);font:inherit;font-size:15px;font-weight:600;line-height:1.3;color:inherit;text-align:left;cursor:pointer}
@@ -348,4 +348,10 @@ body:has(.scr.ind) #cf .btn{border-radius:22px;font-weight:600;min-height:44px}
 /* Countries: the same chips, with the flag in front */
 .jct button{min-height:40px;padding:0 14px 0 8px;gap:8px;border-radius:20px}.jct img{width:24px;height:24px;border-radius:50%;object-fit:cover}
 .jop:focus-visible,.jrw:focus-visible,.jch button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-
+/* Kind of work, certificates and papers */
+.jrw.on{box-shadow:inset 0 0 0 2px var(--blue);background:#eef5ff}.jtk2{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff}.jtk2 svg{width:14px;height:14px;stroke-width:3}
+.scr.ind .jct4{margin:0 0 12px!important}.jct4>b{display:block;margin-bottom:10px;font-size:14px;font-weight:600}.jct4 .jch button{flex:1;justify-content:center;min-height:44px;border-radius:22px}
+.scr.ind .jcr{margin:0 0 12px!important}.jcr .mrow{padding:4px 0}.jcr>.sm,.jcr>.link{display:block;margin-top:8px}.jcr .pill{flex:none}
+.jdt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.jdt .f{min-width:0}.jdt input{min-width:0;width:100%}
+.scr.ind .jrw+.abtn,.scr.ind .jct4+.abtn,.scr.ind .jcr+.abtn,.scr.ind .sm+.abtn,.scr.ind .jdt+.abtn,.scr.ind label.f+.abtn{margin-top:18px}
+.scr.ind .jch+label.f,.scr.ind .jxt+label.f,.scr.ind .jxt+.pfe,.scr.ind .jxt+.pfe+label.f{margin-top:14px}.jct4 .row{flex-wrap:nowrap;gap:10px}.jct4 .row .btn{flex:none}.jcr .mrow{padding-bottom:10px}.jcr .mrow:last-child{padding-bottom:4px}
