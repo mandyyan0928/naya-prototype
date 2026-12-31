@@ -327,9 +327,9 @@ body:has(.scr.ind) #cf .btn{border-radius:22px;font-weight:600;min-height:44px}
 .jop,.jrw{position:relative;border:0;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);font:inherit;font-size:15px;font-weight:600;line-height:1.3;color:inherit;text-align:left;cursor:pointer}
 .jop,.jrw{font-size:14px}
 .jop{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:96px;padding:14px}
-.jrw{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:12px 14px;margin-bottom:10px}.jrw>img{width:28px;height:28px;border-radius:50%;object-fit:cover}.jrw .m{flex:1;min-width:0}.jrw .m b,.jrw .m span{display:block}.jrw .m span{font-weight:400}
-.jop.on,.jrw.on{box-shadow:inset 0 0 0 2px var(--blue);background:#eef5ff}
-.jtk{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff}.jrw .jtk{top:17px}.jtk svg{width:14px;height:14px;stroke-width:3}
+.jrw{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:12px 14px;margin-bottom:10px}.jrw .m{flex:1;min-width:0}.jrw .m b,.jrw .m span{display:block}.jrw .m span{font-weight:400}
+.jop.on{box-shadow:inset 0 0 0 2px var(--blue);background:#eef5ff}
+.jtk{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff}.jtk svg{width:14px;height:14px;stroke-width:3}
 .jch{display:flex;flex-wrap:wrap;gap:8px}.jch button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border:0;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1px var(--line);font:inherit;font-size:13px;font-weight:500;color:inherit;cursor:pointer}.jch .on{color:var(--blue);background:#e6f0ff;box-shadow:none}.jch svg{width:13px;height:13px}
 .scr.ind .jlg{margin:0!important}.jlg b{font-size:13px}
 .jbr{padding:14px 0}.jbr+.jbr,.jbr+.link{border-top:1px solid var(--line)}.scr.ind .jlg{padding-block:2px 12px}.jbh,.jbf{display:flex;justify-content:space-between;align-items:center;gap:12px}.jbl{font-size:13px;font-weight:600;color:var(--blue)}.no .jbl{color:var(--mut)}.jbf{font-size:13px;color:var(--mut);min-height:20px}.scr.ind .jbf .link{flex:none;margin:0;font-size:12px}
@@ -345,5 +345,7 @@ body:has(.scr.ind) #cf .btn{border-radius:22px;font-weight:600;min-height:44px}
 .scr.ind .jxt{margin-top:0!important;padding-block:4px}.scr.ind .acard+.jxt{margin-top:16px!important}
 .jms{font-style:normal;color:#a15c00;font-weight:600}
 .scr.ind :is(.jg,.jch,.jup,.jex,.jlg,.jxt,.link,.jrw)+.abtn{margin-top:22px}.scr.ind :is(.jg,.jch,.jlg,.jex,.jrw,.link)+.pfe{margin:10px 0 0}.scr.ind .jup+.pfe{margin:0 0 12px}.scr.ind .pfe+.abtn{margin-top:16px}
+/* Countries: the same chips, with the flag in front */
+.jct button{min-height:40px;padding:0 14px 0 8px;gap:8px;border-radius:20px}.jct img{width:24px;height:24px;border-radius:50%;object-fit:cover}
 .jop:focus-visible,.jrw:focus-visible,.jch button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 
