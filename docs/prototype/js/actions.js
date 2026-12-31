@@ -294,11 +294,12 @@ const A={
   jpAll:()=>{S.appS.jp.all=1},
   jpTog:d=>{const p=jpOf(S.users[S.appS.email]),l=p[d.k],i=l.indexOf(d.v);i<0?l.push(d.v):l.splice(i,1);S.appS.jp.err=0},
   jpSet:d=>{jpOf(S.users[S.appS.email])[d.k]=d.v;S.appS.jp.err=0},
-  jpLv:d=>{const l=jpOf(S.users[S.appS.email]).langs;l[d.k]=l[d.k]===+d.v?0:+d.v;S.appS.jp.err=0},
+  jpLv:(d,el)=>{jpOf(S.users[S.appS.email]).langs[el.dataset.jpl]=+el.value;S.appS.jp.err=0},
+  jpLx:d=>{const l=jpOf(S.users[S.appS.email]).langs;if(d.k==='en')l.en=0;else delete l[d.k];S.appS.jp.err=0},
   jpSheet:d=>{const p=jpOf(S.users[S.appS.email]);S.appS.jp.sh=d.k==='exp'?{k:'exp',i:d.v,x:d.v===''?{job:p.jobs[0]||'dh',at:'idn',yr:'y1'}:{...p.exp[+d.v]}}:{k:d.k}},
   jpSheetX:()=>{S.appS.jp.sh=null},
   jpOwn:()=>{const v=val('jps').trim(),p=jpOf(S.users[S.appS.email]);if(!v)return false;if(!p.own.includes(v))p.own.push(v);S.appS.jp.sh=null;S.appS.jp.err=0},
-  jpLg:d=>{jpOf(S.users[S.appS.email]).langs[d.k]=2;S.appS.jp.sh=null},
+  jpLg:d=>{jpOf(S.users[S.appS.email]).langs[d.k]=0;S.appS.jp.sh=null},
   jpX:(d,el)=>{S.appS.jp.sh.x[d.k]=el.tagName==='SELECT'?el.value:d.v},
   jpXs:()=>{const j=S.appS.jp,l=jpOf(S.users[S.appS.email]).exp;if(j.sh.i==='')l.push(j.sh.x);else l[+j.sh.i]=j.sh.x;j.sh=null;j.err=0},
   jpXd:()=>{const j=S.appS.jp;jpOf(S.users[S.appS.email]).exp.splice(+j.sh.i,1);j.sh=null},
@@ -384,6 +385,7 @@ document.addEventListener('change',e=>{
   if(el.dataset.addpage){const it=(MS.up||[]).find(x=>x.id==el.dataset.addpage);if(it)it.pages.push(...[...el.files].map(f=>f.name));render();return}
   if(el.dataset.pfiles){upAdd([...el.files].map(f=>({name:f.name})));el.value='';return}
   if(el.dataset.file){const n=el.files[0]?.name||'document';if(S.role==='pra'&&!S.praId){S.praAuth.docs=S.praAuth.docs||{};S.praAuth.docs[el.dataset.file]=n;keepCo();render()}else{MS.files=MS.files||{};MS.files[el.dataset.file]=n;render()}}
+  if(el.dataset.jpl)jpSet3(el);
   if(el.dataset.jpf){A.jpFile(null,el);render()}
   if(el.dataset.kycid){A.kycId(null,el);render()}
   if(el.dataset.kycok){A.kycOk(null,el);render()}
@@ -645,4 +647,9 @@ Object.assign(A,{
   indSoon:d=>{toast(d.k+': coming next');return false}
 });
 /* Worker App IND runs the same sign up and ID check functions on its own demo state (S.ind) */
-['lang','appStage','appReg','appResend','appOtp','appLogin','appOut','appGoogle','appForgot','appReset','regPhone','unvTap','unvClose','selfie','kycId','kycFill','kycOk','kycHow','kycHowX','kycGo','kycNext','appTab','appChpw','chpwX','pfOpen','pfSoon','pfHow','acEdit','acOwn','acSave','jpStart','jpOpen','jpAll','jpTog','jpSet','jpLv','jpSheet','jpSheetX','jpOwn','jpLg','jpX','jpXs','jpXd','jpFile','jpNext','jpBack','jpLater','jpFill','phOpen','phAdd','phSave','phBack','phStartV','phVerify','phMain','phRemove','phResend','phSwitch'].forEach(k=>{const f=A[k];A[k]=(...x)=>PAGE_ROLE==='workerInd'?inInd(()=>f(...x)):f(...x)});
+['lang','appStage','appReg','appResend','appOtp','appLogin','appOut','appGoogle','appForgot','appReset','regPhone','unvTap','unvClose','selfie','kycId','kycFill','kycOk','kycHow','kycHowX','kycGo','kycNext','appTab','appChpw','chpwX','pfOpen','pfSoon','pfHow','acEdit','acOwn','acSave','jpStart','jpOpen','jpAll','jpTog','jpSet','jpLv','jpLx','jpSheet','jpSheetX','jpOwn','jpLg','jpX','jpXs','jpXd','jpFile','jpNext','jpBack','jpLater','jpFill','phOpen','phAdd','phSave','phBack','phStartV','phVerify','phMain','phRemove','phResend','phSwitch'].forEach(k=>{const f=A[k];A[k]=(...x)=>PAGE_ROLE==='workerInd'?inInd(()=>f(...x)):f(...x)});
+/* Job profile language bar: words follow the finger, saved on release. The click is for the first stop, where the value does not change. */
+function jpSet3(el){const k=el.dataset.jpl;A.jpLv(null,el);render();document.querySelector(`[data-jpl="${k}"]`)?.focus({preventScroll:true})}
+document.addEventListener('input',e=>{if(e.target.dataset.jpl)jpSlide(e.target)});
+document.addEventListener('click',e=>{const el=e.target;if(el.dataset&&el.dataset.jpl&&el.closest('.jbr.no'))jpSet3(el)});
+document.addEventListener('keydown',e=>{const el=e.target;if((e.key==='Enter'||e.key===' ')&&el.dataset&&el.dataset.jpl&&el.closest('.jbr.no')){e.preventDefault();jpSet3(el)}});
